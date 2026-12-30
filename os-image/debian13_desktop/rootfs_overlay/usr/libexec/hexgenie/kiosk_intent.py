@@ -10,6 +10,7 @@ import base64
 from contextlib import contextmanager
 from dataclasses import dataclass, field, replace
 import hashlib
+import http.client
 import json
 import os
 import re
@@ -420,9 +421,11 @@ class NativeIntent:
         while True:
             try:
                 return self.status()[1]      # and it checks the profile
-            except OSError:
+            except (OSError, http.client.HTTPException, ValueError):      # too late, or cut off in the middle
+                if stop_marked(HARDWARE_STOP):
+                    raise IntentError("STOP was pressed again and is on. Close this window and open Trollie again to review it.") from None
                 if time.monotonic() > end:
-                    raise IntentError("STOP was cleared, but the PC is too busy to check it once more. "
+                    raise IntentError("STOP was cleared, but the PC is too busy to check that it is still off. "
                                       "Close this window and open Trollie again in a minute.") from None
                 time.sleep(1)
 

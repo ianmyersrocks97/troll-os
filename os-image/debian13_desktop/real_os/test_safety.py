@@ -1,6 +1,7 @@
 """STOP, the running watchdog and the basic screen (lane S). Needs Linux; runs as a normal user in folders of its own.
 python3 -B -m unittest test_safety"""
 import contextlib
+import http.client
 import importlib.util
 import io
 import json
@@ -741,11 +742,12 @@ class OwnersYes(StopFolder):
         """30 Dec 2026, virtual PC: STOP was off, and the window said "The local connection failed" because the next answer came late."""
         kiosk, review = self.kiosk, self.kiosk.StopReview(1, 2, 3, None)
         row = {"ok": True, "stop_latched": False, "control_state": {"generation": 3}, "safe_mode": {"active": False}}
-        for answers, want in (([TimeoutError(), ConnectionResetError(), ({}, None)], None), ([({}, None)], None), ([TimeoutError(), ({}, review)], "couldn't verify"),
-                              ([TimeoutError()] * 9, "STOP was cleared, but the PC is too busy"), ([kiosk.SessionChanged("other profile")], "other profile")):
+        for answers, want in (([TimeoutError(), ConnectionResetError(), json.JSONDecodeError("cut off", "{", 1), http.client.IncompleteRead(b"{"), ({}, None)], None), ([({}, None)], None), ([TimeoutError(), ({}, review)], "couldn't verify"),
+                              ([TimeoutError()] * 9, "STOP was cleared, but the PC is too busy"), ([kiosk.SessionChanged("other profile")], "other profile"), ([TimeoutError()] * 9, "pressed again and is on")):
             me, now = kiosk.NativeIntent.__new__(kiosk.NativeIntent), [0]
             me.profile_kind = "adult"
             with mock.patch.multiple(me, create=True, status=mock.Mock(side_effect=[({}, review), *answers]), _exchange=lambda *a, **k: row, _owners_yes=lambda *a: contextlib.nullcontext()), \
+                 mock.patch.object(kiosk, "stop_marked", lambda *a: want == "pressed again and is on"), \
                  mock.patch.object(kiosk.time, "sleep", lambda s: now.__setitem__(0, now[0] + 10)), mock.patch.object(kiosk.time, "monotonic", lambda: now[0]):
                 if want:
                     with self.assertRaisesRegex(kiosk.IntentError, want):
