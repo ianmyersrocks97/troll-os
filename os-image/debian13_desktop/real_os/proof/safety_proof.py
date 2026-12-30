@@ -311,8 +311,8 @@ def cut_restore(name, pc, other, second, key, first_cut, undo):
 
 def own_identity(old, rows):
     """A restored PC is still itself: the backup leaves the old PC's machine id out, so two PCs never share one."""
-    new = {r["facts"].get("machine") for r in rows}
-    return len(new) == 1 and all(isinstance(m, str) and len(m) == 32 for m in (*new, old.get("machine"))) and old["machine"] not in new
+    ids = [old.get("machine"), *(r["facts"].get("machine") for r in rows)]
+    return len(ids) > 1 and all(isinstance(m, str) and len(m) == 32 for m in ids) and ids[0] != ids[1] and ids[1:] == ids[1:2] * len(rows)
 
 
 def backup(t, other):
