@@ -616,6 +616,7 @@ class CoreTellsStop(StopFolder):
                 else:
                     self.assertRaises(OSError, go); time.sleep(2.5)
                     self.assertTrue(self.own.exists() and self.mark.exists()); self.assertNotIn("start_ai", self.pc.did)
+                    self.assertTrue(until(lambda: self.stop.state()["complete"]))      # the service has nothing left to write
                 self.assertEqual(seen, [True, True]); self.assertFalse(self.stop.clearing.exists())
 
     def test_a_clear_that_the_core_gave_up_during_the_look_is_no_clear(self):
