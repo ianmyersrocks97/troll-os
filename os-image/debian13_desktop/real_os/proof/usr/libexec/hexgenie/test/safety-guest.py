@@ -743,9 +743,24 @@ def copy_a():
     (src / "large.iso").touch(); os.truncate(src / "large.iso", 6 << 30)
     sh(f"chown -hR trolltest: '{INBOX}' {src} {precious}")
     tool = ["env", "HOME=/home/trolltest", "/usr/libexec/hexgenie/troll-copy.py"]
-    def timed(name):                                               # each waits until the drive has it, and the drive may be busy with the spare copy
+    def timed(name):
+        """Each waits until the drive has it, and the drive may be busy with the spare copy. Every half second: what does it wait for?"""
+        waits, over = {}, threading.Event()
+        def look():
+            while not over.wait(0.5):
+                for pid in sh("pgrep -f '[t]roll-copy.py'")[1].split():
+                    try:                                           # the program itself, or the one it started (a message on the desktop)
+                        kids = Path(f"/proc/{pid}/task/{pid}/children").read_text().split()
+                        at = [Path(f"/proc/{p}/comm").read_text().strip() + ":" + Path(f"/proc/{p}/wchan").read_text() for p in (kids or [pid])]
+                    except OSError:
+                        continue
+                    waits[" ".join(at)] = waits.get(" ".join(at), 0) + 0.5
+        watch = threading.Thread(target=look); watch.start()
+        disk = lambda: [int(r.split()[9]) >> 11 for r in Path("/proc/diskstats").read_text().splitlines() if re.fullmatch(r"nvme\d+n\d+|[sv]d[a-z]", r.split()[2])]
+        begin = disk(), sh("systemctl is-active troll-spare.service")[1].strip()
         got, seconds = answers_in(lambda: tp.tried([*tool, str(src / name)], tp.PERSON, t=600))
-        return {**got, "seconds": seconds}
+        over.set(); watch.join()
+        return {**got, "seconds": seconds, "waited_for": waits, "all_drives_wrote_mib": [b - a for a, b in zip(begin[0], disk())], "spare_copy": [begin[1], sh("systemctl is-active troll-spare.service")[1].strip()]}
     R["copied"] = [timed(n) for n in ("photo.jpg", "notes.txt")]
     two = [threading.Thread(target=lambda: R.setdefault("at_once", []).append(tp.tried([*tool, str(src / "both.bin")], tp.PERSON, t=300))) for _ in range(2)]
     [t.start() for t in two]; [t.join() for t in two]
