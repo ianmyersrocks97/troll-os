@@ -383,7 +383,7 @@ def kill():
 def basic():
     ready()
     R["cmdline"] = "troll.graphics=basic" in Path("/proc/cmdline").read_text().split()
-    R["draws"] = safe.part("troll-health").shell_drawing()
+    R["draws"] = safe.part("troll-health").shell_shown()
     R["said"] = until(lambda: (safe.NOTICES / "graphics.json").exists(), 60)
     R["shown"] = "asic screen" in tp.messages()
     R["page"] = step("state", lambda: door(do="state")).get("graphics")

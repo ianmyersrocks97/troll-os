@@ -3,6 +3,7 @@ import contextlib
 import threading
 import time
 from contextlib import closing
+from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
@@ -373,3 +374,17 @@ def test_only_the_persons_desktop_says_whether_a_game_is_running(start, monkeypa
         assert tell(full=False, at=now + .001) == 200 and full() is False
         monkeypatch.setattr(vram_broker.time, "monotonic", lambda: now + 80)
         assert full() is None                                     # an old word counts for nothing
+
+
+def test_no_tuning_and_no_hive_review_on_the_basic_screen(start, monkeypatch):
+    """There other programs could press keys. The kernel line says which start this is; the clock goes on, and the reason is told."""
+    real = Path.read_text
+    for line, want in (("ro quiet troll.graphics=basic nomodeset\n", "Troll OS is on its basic or safe screen"), ("ro quiet\n", None)):
+        monkeypatch.setattr(Path, "read_text", lambda p, *a, line=line, **k: line if p.as_posix() == "/proc/cmdline" else real(p, *a, **k))
+        with start() as c:
+            assert c.app.state.tuner._busy() == want
+            hive = c.app.state.hive_workers
+            assert hive.busy() == want
+            before = hive.last_beat
+            hive.beat()
+            assert hive.last_beat >= before

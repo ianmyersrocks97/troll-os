@@ -10,6 +10,8 @@ ConditionPathExists=!/var/lib/hexgenie/STOP
 ConditionPathExists=!/var/lib/hexgenie/coordinator/stop_pending.json
 ConditionPathExists=!/run/hexgenie/STOP
 ConditionPathExists=!/run/troll-stop-keys/STOP
+# Not on the basic and the safe screen: there a program of the person can press keys for them (troll-graphics.py).
+ConditionKernelCommandLine=!troll.graphics=basic
 
 [Service]
 Type=exec

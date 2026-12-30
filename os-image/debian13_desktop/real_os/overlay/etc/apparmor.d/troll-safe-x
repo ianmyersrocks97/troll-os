@@ -1,0 +1,35 @@
+# The X server under the safe screen (troll-safe-x.service), and nothing else. Enforcing.
+abi <abi/4.0>,
+include <tunables/global>
+
+profile troll-safe-x flags=(attach_disconnected) {
+  include <abstractions/base>
+
+  network unix,
+  network netlink,
+  unix,
+  signal (receive),
+  signal (send) peer=troll-safe-x,
+
+  / r,
+  /usr/** mr,
+  /usr/bin/{dash,grep,head,mv,rm,Xorg,xkbcomp} ix,
+  /usr/lib/xorg/Xorg ix,
+  /etc/{X11,libinput,glvnd,drirc,fonts}/{,**} r,
+  /sys/** r,
+  /run/udev/{,**} r,
+  @{PROC}/{cmdline,mtrr,modules} r,
+  owner @{PROC}/@{pid}/{cmdline,status,stat,maps} r,
+
+  # The picture, the keyboards and mice, and its own text console.
+  /dev/fb0 rw,
+  /dev/input/{,event*} rw,
+  /dev/tty7 rw,
+
+  owner /run/troll-screen/{,key,key.new} rw,
+  owner /tmp/.X11-unix/{,X0} rw,
+  owner /tmp/.{,t}X0-lock rwl,
+  owner /tmp/server-0.xkm rw,
+  /tmp/ r,
+  /var/lib/xkb/{,**} r,
+}

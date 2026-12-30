@@ -25,18 +25,32 @@ import troll_safe as safe
 WHY = safe.STATE / "graphics.json"
 UPDATE = safe.STATE / "update.json"
 BASIC = Path("/usr/share/troll-os/basic")
-# The way back comes first: a notification shows one line until it is opened.
+# The way back comes first: a notification shows one line until it is opened. These words are also on the Safety page, and in a
+# normal start they are about the next one.
 BACK = "To go back: Trollie, Safety,  Try the graphics card again . "
-SLOW = " The desktop works, but slower, and games and graphics card work do not. AI models and downloads are off, because on this screen other programs could press keys for you."
 SAY = {
     "unsigned": "To go back: open Terminal, type  sudo troll-sign  and follow the steps. Secure Boot is on in this PC, and the NVIDIA driver is not "
-                "signed with your own key yet." + SLOW,
-    "driver": BACK + "The NVIDIA driver did not start." + SLOW,
-    "dark": BACK + "The last start showed no picture. If that comes again, this screen comes back by itself." + SLOW,
+                "signed with your own key yet.",
+    "driver": BACK + "The NVIDIA driver did not start.",
+    "dark": BACK + "The last start showed no picture. If that comes again, this screen comes back by itself.",
     "either": BACK + "You chose this screen, or a start ended before there was a picture. If the PC only lost power, nothing is broken. If a start "
-              "stays dark, this screen comes back by itself." + SLOW,
-    "chosen": "The next start is a normal one. You chose this screen in the start menu." + SLOW,
+              "stays dark, this screen comes back by itself.",
+    "chosen": "The next start is a normal one. You chose this screen in the start menu.",
 }
+# Only said while it is so: with troll.graphics=basic on the kernel line (the units, and _tuning_wait in the AI core).
+NOW = (" The desktop works, but slower, and games and graphics card work do not. On this screen other programs could press keys for you, so local AI "
+       "models, model downloads, self-tuning and HIVE reviews are off. Speech to text still works.")
+
+
+def text(why, now):
+    """The whole message. now: this start is on the basic screen. The Safety page shows the same words, because a notification is cut."""
+    return (SAY.get(why, "") + (NOW if now else "")).strip() or None
+
+
+def basic_now():
+    return "troll.graphics=basic" in Path("/proc/cmdline").read_text().split()
+
+
 LAST = """
 
   TROLL OS HAS NO PICTURE TO SHOW
@@ -66,9 +80,10 @@ def secure_boot(efi=Path("/sys/firmware/efi")):
 
 
 def decide(slot, drew, basic, card, driver, secure, fresh, person, last=False):
-    """(changes for the start menu, why, restart now). person: somebody works on a text console. last: this is the safe screen."""
+    """(changes for the start menu, why, restart now). fresh: a new version on trial, and the old one can start.
+    person: somebody is logged in by hand. last: this is the safe screen."""
     if drew:
-        fine = ["HX_DRAWN=1", "HX_EARLY="]
+        fine = ["HX_DRAWN=1", f"HX_PRE_{slot}="]
         if card and not driver and not basic:
             return [f"HX_GFX_{slot}=basic", *fine], "unsigned" if secure else "driver", False
         return fine, None, False
@@ -80,6 +95,13 @@ def decide(slot, drew, basic, card, driver, secure, fresh, person, last=False):
         return ["HX_NEXT=safe"], "dark", not person
     # The start itself is not blamed: this copy is tried once more, without the graphics driver.
     return [f"HX_GFX_{slot}=basic", f"{slot}_TRY=0"], "unsigned" if card and not driver and secure else "dark", not person
+
+
+def next_copy(env):
+    """The copy that the start menu takes next (grub.cfg)."""
+    order = [*env.get("ORDER", "").split(), "A", "B"]
+    may = [s for s in order if s in ("A", "B") and env.get(s + "_OK") == "1" and env.get("HX_PRE_" + s) != "xxx"]
+    return next((s for s in may if env.get(s + "_TRY") == "0"), may[0] if may else None)
 
 
 def due(basic, run=Path("/run")):
@@ -113,12 +135,20 @@ def main():
     if sys.argv[1:] == ["due"]:
         return due(basic and not last)
     health, slot = safe.part("troll-health"), safe.slot()
-    drew = health.wait(health.safe_drawing if last else health.shell_drawing, health.patience(120, time.monotonic()))
+    drew = health.wait(health.safe_shown if last else health.shell_shown, health.patience(120, time.monotonic()))
     card, driver = nvidia_card(), os.path.exists("/proc/driver/nvidia/version")
     update = safe.load(UPDATE)
-    # A desktop that nobody ever saw holds no open work, also when it logged somebody in by itself.
-    person = not drew and safe.seat().get("Type") == "tty"
-    env, why, again = decide(slot, drew, basic, card, driver, secure_boot(), update.get("state") == "trying" and update.get("slot") == slot, person, last)
+    # Who logged in at the login screen has seen it, whatever the check says. The automatic login saw nothing and has no open work.
+    person = None if drew else health.people()
+    drew = drew or person == "screen"
+    dark = not drew and not last and health.unplugged()
+    try:
+        fresh = update.get("state") == "trying" and update.get("slot") == slot and health.other_ready(slot, safe.grub_env())
+    except Exception:
+        fresh = False
+    env, why, again = decide(slot, drew, basic, card, driver, secure_boot(), fresh, person, last)
+    if dark:                             # no screen is switched on. That says nothing about this copy or its driver
+        env, why, again = [f"{slot}_TRY=0", "HX_DRAWN="], None, False
     said = safe.load(WHY)
     if env:
         try:
@@ -126,7 +156,7 @@ def main():
         except Exception as exc:         # nothing was changed, so starting again would only go round in circles
             print("the start menu could not be changed:", type(exc).__name__, flush=True)
             again = False
-            if not drew and not person:
+            if not drew and not person and not dark:
                 last_words("The safe screen" if last else "The basic screen" if basic else "The normal screen")
     try:
         if why:
@@ -147,8 +177,8 @@ def main():
                 safe.save(WHY, {"why": key, "slot": slot, "at": int(time.time())})      # for the Safety page
             except Exception as exc:
                 print("why could not be written down:", type(exc).__name__, flush=True)
-        safe.notice("graphics", "Basic screen" if basic else "The next start uses the basic screen", SAY[key])
-    safe.tell("HX_TROLL_GRAPHICS:" + json.dumps({"slot": slot, "drew": drew, "basic": basic, "safe": last, "nvidia_card": card, "driver": driver,
+        safe.notice("graphics", "Basic screen" if basic else "The next start uses the basic screen", text(key, basic))
+    safe.tell("HX_TROLL_GRAPHICS:" + json.dumps({"slot": slot, "drew": drew, "basic": basic, "safe": last, "no_screen_on": dark, "nvidia_card": card, "driver": driver,
                                                  "changed": env, "why": why, "restarting": again}))
     if again:
         safe.run("systemctl", "reboot")

@@ -39,8 +39,6 @@ profile hexgenie-sway flags=(attach_disconnected) {
 
   deny /run/hxpolicy/** rw,
 
-  include if exists <local/hexgenie-sway>
-
   profile bwrap flags=(attach_disconnected) {
     include <abstractions/base>
 

@@ -1,4 +1,0 @@
-# The safe screen of the real PC draws through an X server of its own on the firmware's picture (troll-safe-screen.sh).
-  /dev/fb0 rw,
-  /dev/input/event* rw,
-  owner /tmp/** rwlk,
