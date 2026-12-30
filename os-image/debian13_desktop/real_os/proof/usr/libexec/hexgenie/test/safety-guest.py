@@ -65,7 +65,7 @@ def door(**row):
     if str(row.get("do")).startswith("clear-stop"):   # the page asks from a window of this login, and only there it may ask for the password
         p = subprocess.run([*tp.AS, "systemd-run", "--user", "--pipe", "--wait", "--collect", "-q", "python3", "-Ic", SAY, "/run/troll-safety/sock", json.dumps(row)],
                            capture_output=True, text=True, timeout=1500)
-        return json.loads(p.stdout.splitlines()[-1]) if p.stdout.strip() else {"broken": p.stderr[-300:]}
+        return json.loads(p.stdout.strip().splitlines()[-1]) if p.stdout.strip() else {"broken": p.stderr[-300:]}
     got = tell("/run/troll-safety/sock", json.dumps(row))
     return json.loads(got["says"].splitlines()[-1]) if got["ran"] and got["code"] == 0 else {"broken": got}
 
