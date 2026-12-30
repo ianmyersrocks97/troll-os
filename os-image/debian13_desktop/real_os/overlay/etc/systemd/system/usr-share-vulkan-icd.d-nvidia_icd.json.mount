@@ -1,0 +1,14 @@
+# The same for Vulkan, which GNOME's programs ask first.
+[Unit]
+Description=Troll OS basic screen: no NVIDIA Vulkan
+ConditionKernelCommandLine=troll.graphics=basic
+Before=display-manager.service hexgenie-sway.service troll-safe-x.service
+
+[Mount]
+What=/run/systemd/inaccessible/reg
+Where=/usr/share/vulkan/icd.d/nvidia_icd.json
+Type=none
+Options=bind
+
+[Install]
+WantedBy=local-fs.target

@@ -64,6 +64,23 @@ class Words(unittest.TestCase):
             with self.subTest(words):
                 self.assertIn(words, page(s)[title][0])
 
+    def test_the_screen_is_not_switched_while_the_start_is_checked(self):
+        """29 Dec 2026, Codex: pressed too early it changed the other copy, and the next start was the same again."""
+        for basic, name in ((True, "Try the graphics card again"), (False, "Use the basic screen next time")):
+            for settled in (True, False):
+                text, buttons = page(but("graphics", basic=basic, settled=settled))["Screen"]
+                self.assertEqual((name in buttons, "still being checked" in text, "Use the safe screen next time" in buttons), (settled, not settled, True))
+        for do in (door.graphics_card, door.graphics_basic):
+            for tried, check, may in (("0", "activating", True), ("1", "activating", False), ("1", "inactive", False), ("1", "failed", True)):
+                with mock.patch.multiple(door.safe, slot=lambda: "A", grub_env=lambda: {"ORDER": "A B", "A_OK": "1", "B_OK": "1", "A_TRY": tried, "B_TRY": "0"}, run=lambda *a, **k: (0, check),
+                                         set_grub_env=mock.DEFAULT, notice=mock.DEFAULT) as m:
+                    if may:
+                        self.assertIn("next start", do(None, None)["say"])
+                    else:
+                        with self.assertRaisesRegex(door.No, "still being checked"):
+                            do(None, None)
+                    self.assertEqual(m["set_grub_env"].called, may, (tried, check))
+
     def test_a_restart_is_only_promised_once_stop_is_saved(self):
         """The drive can hang, or the STOP service can be away. Then one mark in memory is all there is, and a restart loses it."""
         on = {**GOOD, "stopped": True, "stop_confirmed": True}

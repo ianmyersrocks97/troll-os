@@ -133,7 +133,7 @@ def state(peer=None, row=None):
     tell_plain = safe.part("troll-evidence").tell_plain
     b, u, env = safe.load(safe.STATE / "backup-status.json"), safe.load(update.STATUS), safe.grub_env()
     on = update.switched_on()
-    basic = env.get(f"HX_GFX_{slot}") == "basic"
+    basic, now = env.get(f"HX_GFX_{slot}") == "basic", graphics.basic_now()
     paper, running = safe.load(safe.STATE / "backup/config.json").get("recovery") or {}, busy("troll-backup.service")
     stopped = safe.stopped()                              # also yes when the drive only did not say so in time
     said = safe.ask_stop("state") if stopped else {}      # what is certain about it. No answer: nothing is
@@ -149,7 +149,7 @@ def state(peer=None, row=None):
                    "key_waiting": paper.get("waiting") is not False},
         "update": {"on": on, "why": None if on else update.OFF, "version": update.version_of(), "state": u.get("state"), "new": u.get("version"), "checked": safe.load(update.HOME / "checked.json").get("version"),
                    "problem": u.get("why") if u.get("state") == "failed" else None, "ready": update.FILE.exists()},
-        "graphics": {"basic": basic, "why": graphics.SAY.get(safe.load(graphics.WHY).get("why")) if basic else None, "secure_boot": graphics.secure_boot(),
+        "graphics": {"basic": basic or now, "settled": settled(slot, env), "why": graphics.text(safe.load(graphics.WHY).get("why") if basic else "chosen", now) if basic or now else None, "secure_boot": graphics.secure_boot(),
                      "signed": safe.part("troll-sign").covered()},
         "help": safe.part("troll-help").state(),
         "events": [tell_plain(r) for r in safe.notes()[-20:]][::-1],
@@ -252,14 +252,28 @@ def update_install(peer, row):
     return {}
 
 
+def settled(slot, env):
+    """The start check is done with this start, so the start menu's choice for the next one no longer changes. A start that was not
+    approved is settled too, or the person could never leave its screen."""
+    return env.get(slot + "_TRY") != "1" or safe.run("systemctl", "show", "-P", "ActiveState", "troll-health.service")[1] == "failed"
+
+
+def settle():
+    if not settled(safe.slot(), safe.grub_env()):
+        raise No("This start is still being checked. Try again in a few minutes.")
+
+
 def graphics_card(peer, row):
-    safe.set_grub_env(f"HX_GFX_{safe.slot()}=")
+    settle()
+    copy = safe.part("troll-graphics").next_copy(safe.grub_env()) or safe.slot()
+    safe.set_grub_env(f"HX_GFX_{copy}=")
     safe.notice("graphics")
-    return {"say": "The next start tries the graphics card again. If it shows no picture, the basic screen comes back by itself."}
+    return {"say": f"The next start (system copy {copy}) tries the graphics card again. If it shows no picture, the basic screen comes back by itself."}
 
 
 def graphics_basic(peer, row):
-    safe.set_grub_env(f"HX_GFX_{safe.slot()}=basic")
+    settle()
+    safe.set_grub_env(f"HX_GFX_{safe.part('troll-graphics').next_copy(safe.grub_env()) or safe.slot()}=basic")
     return {"say": "The next start uses the basic screen."}
 
 

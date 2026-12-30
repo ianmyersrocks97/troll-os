@@ -1,0 +1,16 @@
+# NVIDIA's EGL library crashes the program that asks it for a screen while its driver is off. The X server asks at every start.
+# As a mount it holds for everything: the X server, the login screen, the person's desktop and programs, and the safe screen.
+# Mesa draws instead. A normal start leaves the file as it is.
+[Unit]
+Description=Troll OS basic screen: no NVIDIA EGL
+ConditionKernelCommandLine=troll.graphics=basic
+Before=display-manager.service hexgenie-sway.service troll-safe-x.service
+
+[Mount]
+What=/run/systemd/inaccessible/reg
+Where=/usr/share/glvnd/egl_vendor.d/10_nvidia.json
+Type=none
+Options=bind
+
+[Install]
+WantedBy=local-fs.target

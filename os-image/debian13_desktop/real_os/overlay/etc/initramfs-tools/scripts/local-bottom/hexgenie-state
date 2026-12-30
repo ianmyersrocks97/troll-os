@@ -38,8 +38,9 @@ open_boot() { mount -t ext4 -o rw,nodev,nosuid,noexec "$bootdev" "$boot"; }
 slot=$(sed -n 's/.*rauc\.slot=\([AB]\).*/\1/p' /proc/cmdline)
 
 # GRUB counts a start that never finished as a broken copy. Waiting for a person is not a fault, so the count is taken
-# back while a question is on the screen (0) and set again afterwards (1). Written in place, the way GRUB does it.
-attempt() { [ -z "$slot" ] || remember "${slot}_TRY=$1"; }
+# back while a question is on the screen (0) and set again afterwards (1). Written in place, the way GRUB does it. HX_DRAWN: from
+# the first question on, how this start ends before the storage is open says nothing. Nobody is asked twice by a PC on its own.
+attempt() { [ -z "$slot" ] || remember "${slot}_TRY=$1" "HX_DRAWN="; }
 remember() {
   open_boot || return 0
   cp "$boot/grub/grubenv" /run/grubenv && "$tools/grub-editenv" /run/grubenv set "$@" \
@@ -157,6 +158,8 @@ if grep -qw troll.rescue /proc/cmdline; then
       || panic "The rescue screen could not start."
   done
   mkdir -p /run/troll-disk; echo "${drive##*/}" > /run/troll-disk/rescue
+  # It opened, so the start menu counts anew. If this cannot be written, that menu waits next time.
+  remember "HX_DRAWN=" "HX_TRIED=" "HX_PRE_A=" "HX_PRE_B=" "HX_EARLY_A=" "HX_EARLY_B="
   exit 0
 fi
 
@@ -178,7 +181,7 @@ fi
 if [ -e "$s/restore.json" ] || [ -L "$s/restore.json" ]; then
   umount "$s"
   [ "$files" = "$dev" ] || cryptsetup close troll-state || true
-  remember "HX_NEXT=rescue" ${slot:+"${slot}_TRY=0"}
+  remember "HX_NEXT=rescue" "HX_DRAWN=" ${slot:+"${slot}_TRY=0"}
   mark restore_waiting
   cat <<'TEXT'
 
@@ -195,6 +198,9 @@ TEXT
   reboot -f
   panic "Restart the PC and choose Rescue in the start menu."
 fi
+# The questions are answered and the storage is open: from here on a start that ends without a picture means something. The
+# start menu decides (HX_DRAWN). Anything that ended before this line was no graphics fault.
+remember "HX_DRAWN=early"
 for d in etc var; do
   mkdir -p "$s/system/$d/upper" "$s/system/$d/work"
   mount -t overlay overlay -o "lowerdir=${rootmnt}/$d,upperdir=$s/system/$d/upper,workdir=$s/system/$d/work" "${rootmnt}/$d" \

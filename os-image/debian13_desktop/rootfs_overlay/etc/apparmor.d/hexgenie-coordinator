@@ -48,6 +48,10 @@ profile hexgenie-coordinator flags=(attach_disconnected) {
   /run/troll-stop-keys/{,STOP} r, # and the STOP keys' own mark, in memory
   /run/troll-models/{ask,keep}.sock rw,  # and its model service and the keeper of the model files
   owner @{PROC}/@{pid}/** r,
+  # The safe screen has the same account. Its sockets, its key and its programs' memory and folders are not the core's.
+  deny /run/troll-screen/{,**} rwklx,
+  deny ptrace (read, trace) peer=hexgenie-sway*,
+  deny ptrace (read, trace) peer=troll-safe-*,
 
   deny /etc/rauc/** w,
   deny /boot/** w,

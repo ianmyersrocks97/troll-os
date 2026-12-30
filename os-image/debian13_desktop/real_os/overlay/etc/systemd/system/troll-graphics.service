@@ -1,6 +1,8 @@
 [Unit]
 Description=Troll OS: is there a picture, and is it the graphics card's
-After=graphical.target display-manager.service
+# The safe screen wants this too (grub.cfg). What it waits for is not there then, and does not hold it up.
+Wants=troll-graphics-due.service
+After=graphical.target display-manager.service hexgenie-sway.service troll-graphics-due.service
 Before=troll-health.service
 
 [Service]

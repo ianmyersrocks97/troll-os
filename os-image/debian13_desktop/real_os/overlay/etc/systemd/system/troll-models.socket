@@ -1,6 +1,8 @@
 # Trollie's local models start when the AI core asks. Only the core's group may connect, and the service checks the caller.
 [Unit]
 Description=Troll OS model service, waiting to be asked
+# Not on the basic and the safe screen: there a program of the person can press keys for them (troll-graphics.py).
+ConditionKernelCommandLine=!troll.graphics=basic
 
 [Socket]
 Slice=troll-ai.slice

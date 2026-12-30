@@ -565,6 +565,12 @@ def check_storage(system):
         check_files(dev, input)
 
 
+DARK = """
+  WHY YOU SEE THIS: the last starts showed no picture, also on the basic and the safe screen, or ended before they could.
+  Your files are fine. Restarting tries again. If this screen comes back, try another screen or cable, or  Repair the start .
+  If the PC ever hangs with nothing on the screen, hold its power button for ten seconds: that is the only way out of it."""
+
+
 def main():
     if sys.argv[1:] == ["close"]:
         lock_all()
@@ -575,10 +581,12 @@ def main():
     safe.tell("HX_TROLL_RESCUE:ready", sys.stderr)
     own = Path("/run/troll-disk/rescue")
     own = own.read_text().strip() if own.is_file() else ""
-    system = None
+    system, dark = None, "troll.dark" in Path("/proc/cmdline").read_text().split()
     while True:
         only_when_locked()
         os.system("clear")
+        if dark:
+            print(DARK)
         try:
             found = look()
             if not found:

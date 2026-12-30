@@ -220,6 +220,11 @@ def create_app(
     from scaffold.coordinator import routes_self_tune
     from scaffold.learning import self_tune
 
+    try:   # Troll OS without its graphics driver (real_os/overlay/usr/libexec/hexgenie/troll-graphics.py)
+        basic_screen = "troll.graphics=basic" in Path("/proc/cmdline").read_text().split()
+    except OSError:
+        basic_screen = False
+
     def _tuning_wait() -> str | None:
         # A STOP still being written, or cut off by a crash, counts before its latch does.
         if (_stop_pending_state["active"] or _stop_pending_state["in_flight_stops"] or _stop_pending_path.exists()
@@ -227,6 +232,8 @@ def create_app(
             return "Stop is on"
         if _is_guest_active():
             return "a guest is using Troll OS"
+        if basic_screen:
+            return "Troll OS is on its basic or safe screen"
         return self_tune.why_wait(voice_ctrl.state)
 
     tuner = self_tune.SelfTuner(state_root / "self_tune", learning_signer,

@@ -156,9 +156,9 @@ def install():
 
 
 def activate(row):
-    """From now on the next start is the new version."""
+    """From now on the next start is the new version. What the start menu held against the old one is not held against this one."""
     other = row["slot"]
-    safe.set_grub_env(f"HX_KVER_{other}={row['kernel']}", f"HX_KVER_{safe.slot()}={os.uname().release}", f"HX_GFX_{other}=")
+    safe.set_grub_env(f"HX_KVER_{other}={row['kernel']}", f"HX_KVER_{safe.slot()}={os.uname().release}", *safe.part("troll-spare").forgotten(other))
     if safe.run("rauc", "status", "mark-active", "other", timeout=60)[0]:
         raise No("The new version could not be chosen for the next start. This PC keeps the version it has.")
     safe.set_grub_env(other + "_TRY=0")

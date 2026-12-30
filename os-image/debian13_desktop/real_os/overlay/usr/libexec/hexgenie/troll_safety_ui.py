@@ -136,8 +136,10 @@ def sections(s, now=None):
         text += " Secure Boot is on, and nothing is missing for it."
     else:
         text += " Secure Boot is on and the NVIDIA driver needs your own signature. Open Terminal and type  sudo troll-sign ."
-    out.append(("Screen", text, [("Try the graphics card again", {"do": "graphics-card"}) if g["basic"] else ("Use the basic screen next time", {"do": "graphics-basic"}),
-                                 ("Use the safe screen next time", {"do": "safe-screen"})]))
+    switch = [("Try the graphics card again", {"do": "graphics-card"}) if g["basic"] else ("Use the basic screen next time", {"do": "graphics-basic"})]
+    if g.get("settled") is False:
+        text, switch = text + " This start is still being checked. When that is done, you can change the screen here. It takes a few minutes.", []
+    out.append(("Screen", text, [*switch, ("Use the safe screen next time", {"do": "safe-screen"})]))
 
     h = s["help"]
     if h["on"]:

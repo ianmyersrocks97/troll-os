@@ -1,6 +1,8 @@
 # The keeper of the model files. The AI core's group may connect; troll-door.py adds the owner at the screen.
 [Unit]
 Description=Troll OS keeper of the model files, waiting to be asked
+# Not on the basic and the safe screen: there a program of the person can press keys for them (troll-graphics.py).
+ConditionKernelCommandLine=!troll.graphics=basic
 
 [Socket]
 Slice=troll-ai.slice
