@@ -73,8 +73,9 @@ def _run_until(stop, argv, end, input=None, stdin=subprocess.DEVNULL):
             return 124, "took too long"
 
 
-def tell(line):
-    print(line, flush=True)
+def tell(line, to=None):
+    """For the log and the serial line. to: where the log is, when standard output is a person's screen."""
+    print(line, file=to, flush=True)
     try:
         with open("/dev/ttyS0", "w") as tty:
             tty.write("\n" + line + "\n")

@@ -110,7 +110,7 @@ def lock_all():
     """What a job, or a rescue screen that was ended, left open. False: something is still open."""
     left = [p.name for p in MAPPER.glob(OPENED + "*") if not lock(p.name)]
     if left:
-        safe.tell("HX_TROLL_RESCUE_OPEN:" + str(len(left)))
+        safe.tell("HX_TROLL_RESCUE_OPEN:" + str(len(left)), sys.stderr)
     return not left
 
 
@@ -572,7 +572,7 @@ def main():
     backup.private_mounts()
     os.makedirs(AT, 0o700, exist_ok=True)
     safe.run("udevadm", "settle", "--timeout=20")
-    safe.tell("HX_TROLL_RESCUE:ready")
+    safe.tell("HX_TROLL_RESCUE:ready", sys.stderr)
     own = Path("/run/troll-disk/rescue")
     own = own.read_text().strip() if own.is_file() else ""
     system = None
@@ -598,14 +598,14 @@ def main():
             n = choose([j[0] for j in jobs], "What do you want to do?")
             if n is not None:
                 jobs[n][1]()
-                safe.tell("HX_TROLL_RESCUE:" + json.dumps({"job": n + 1, "ok": True}))
+                safe.tell("HX_TROLL_RESCUE:" + json.dumps({"job": n + 1, "ok": True}), sys.stderr)
         except StillOpen:
-            safe.tell("HX_TROLL_RESCUE:" + json.dumps({"ok": False, "why": "StillOpen"}))
+            safe.tell("HX_TROLL_RESCUE:" + json.dumps({"ok": False, "why": "StillOpen"}), sys.stderr)
             continue
         except safe.InUse:
             print("\nAnother rescue screen is at work on the backup. Wait until it is done.")
         except (Trouble, OSError, ValueError, KeyError, subprocess.SubprocessError) as exc:
-            safe.tell("HX_TROLL_RESCUE:" + json.dumps({"ok": False, "why": type(exc).__name__}))
+            safe.tell("HX_TROLL_RESCUE:" + json.dumps({"ok": False, "why": type(exc).__name__}), sys.stderr)
             print("\n" + (str(exc) if isinstance(exc, Trouble) else f"That did not work ({type(exc).__name__}: {exc})."))
         except (KeyboardInterrupt, EOFError):
             continue
