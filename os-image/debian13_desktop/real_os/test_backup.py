@@ -795,7 +795,7 @@ class Real(unittest.TestCase):
         state = storage(root / "state"); (state / "backup").mkdir(mode=0o700); own = root / "troll-os"; own.mkdir()
         with contextlib.closing(sqlite3.connect(state / "hexgenie/memory/a.db")) as db:
             db.execute("CREATE TABLE t(n)")
-        drive = self.root / "walls-drive"; drive.mkdir()
+        drive = Path(tempfile.mkdtemp(prefix="hx-lane-s-", dir="/dev/shm")); self.addCleanup(shutil.rmtree, drive, True)      # not in /tmp: there it is closed too, and restic then tries again for minutes
         b = self.make(own, state); b.create(str(drive), {})
         lines = [x for x in (HERE / "overlay/etc/systemd/system/troll-backup.service").read_text().partition("[Service]")[2].splitlines()
                  if x.startswith(("ProtectSystem=", "ReadWritePaths=", "PrivateNetwork=", "ProtectKernel", "NoNewPrivileges=", "RestrictAddressFamilies="))]
