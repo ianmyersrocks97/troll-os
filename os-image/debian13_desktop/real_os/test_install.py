@@ -841,6 +841,7 @@ one=$CHOICE; [ -n "$one" ] || { [ "$timeout" = -1 ] || one=$default; }
 if [ -n "$one" ]; then
   entry_$one                       # GRUB starts what is loaded, whole or not, also when a command failed (seen in the virtual PC, 29 Dec 2026)
   [ -n "$loaded$again" ] || [ -n "$CHOICE" ] || [ -z "${fallback-}" ] || entry_$fallback
+  [ -n "$loaded$again" ] || timeout=-1                                      # nothing started: back in the menu, without a clock
 fi
 echo "TIMEOUT $timeout"; echo "LOADED $loaded"; echo "WHOLE $whole"; echo "AGAIN $again"
 """
@@ -940,7 +941,7 @@ class Choice(unittest.TestCase):
                                   (slots(1, 0, 1, 0, ORDER="B A", HX_NEXT="rescue"), 4, "Arescue"),
                                   (slots(1, 0, 0, 0), 3, None), (slots(1, 0, 0, 0, HX_NEXT="safe"), 3, None), (slots(1, 0, 1, 0, HX_PRE_B="xxx"), 3, None)):
             got = self.grub(env, broken=broken)
-            self.assertEqual((got["starts"], got["restarts"]), (want, False), (env, broken))
+            self.assertEqual((got["starts"], got["restarts"], got["waits"]), (want, False, want is None), (env, broken))
             if want:
                 self.assertEqual(got["after"]["HX_TRIED"], want, env)
 
