@@ -199,9 +199,10 @@ try {
       suiteControls.configure({clouds:true})
       perfTest.draw()
       const active=dev.suite.effects.status.clouds
+      suiteControls.configure({clouds:false})
+      perfTest.draw()
       cases.push({enabled,released,restored,clouds,active,aspect:stage.camera.aspect,hands:stage.viewmodel.camera.aspect,
         status:gl.getError(),lost:gl.isContextLost()})
-      suiteControls.configure({clouds:false})
     }
     return cases
   })

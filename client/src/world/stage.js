@@ -114,6 +114,36 @@ export function setPlaceSky(place, colors, fogDensity) {
   }
 }
 
+// Startup, theme changes and context restoration relight several places in
+// the same turn. Reuse the generator's shaders and scratch targets only then.
+export function createPlaceLighting(renderer, Generator = THREE.PMREMGenerator) {
+  let pending = null
+  function release() {
+    const old = pending
+    pending = null
+    old?.dispose()
+  }
+  function lightPlace(place) {
+    if (!pending) {
+      const current = pending = new Generator(renderer)
+      queueMicrotask(() => { if (pending === current) release() })
+    }
+    try {
+      const sky = new THREE.Scene()
+      sky.add(place.sky.clone())
+      const next = pending.fromScene(sky, 0, .1, 400)
+      place.scene.environment = next.texture
+      place.scene.environmentIntensity = place.envIntensity ?? .45
+      place.envTarget?.dispose?.()
+      place.envTarget = next
+    } catch (error) {
+      release()
+      throw error
+    }
+  }
+  return {lightPlace, release}
+}
+
 export async function createStage({canvas, onFrame, onLost}) {
   const qs = typeof globalThis.location?.search === 'string' ? new URLSearchParams(globalThis.location.search) : null
   const modeParam = qs?.get('mode')
@@ -140,6 +170,7 @@ export async function createStage({canvas, onFrame, onLost}) {
   function resize() {
     const w = Math.max(2, Math.round(innerWidth * ratio)), h = Math.max(2, Math.round(innerHeight * ratio))
     renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); post.resize(w, h, ratio)
+    viewmodel?.resize?.(camera.aspect)
   }
   let spellcraft = null, gore = null
   function draw() {
@@ -158,15 +189,8 @@ export async function createStage({canvas, onFrame, onLost}) {
     shared.uTime.value += Math.min(real, .05)
     onFrame(Math.min(real, .05)); draw()
   }
-  function lightPlace(place) {
-    place.envTarget?.dispose?.()
-    const pm = new THREE.PMREMGenerator(renderer), s = new THREE.Scene()
-    s.add(place.sky.clone())
-    place.envTarget = pm.fromScene(s, 0, .1, 400)
-    place.scene.environment = place.envTarget.texture
-    place.scene.environmentIntensity = place.envIntensity ?? .45
-    pm.dispose()
-  }
+  const {lightPlace, release} = createPlaceLighting(renderer)
+  canvas.addEventListener('webglcontextlost', release)
   const lifecycle = attachStageLifecycle({
     canvas,
     gl,
@@ -194,9 +218,9 @@ export async function createStage({canvas, onFrame, onLost}) {
     /** Under memory pressure shadows stand still too (never overrides user's Still choice). */
     freeze(on) { frozen = on; lifecycle.setPressureFreeze(on) },
     pause() { lifecycle.pause() },
-    yield() { return lifecycle.yield() },
+    yield() { release(); return lifecycle.yield() },
     resume() { return lifecycle.resume() },
-    setTier(next) { return lifecycle.setTier(next) },
+    setTier(next) { if (next === 'headless') release(); return lifecycle.setTier(next) },
     start() { lifecycle.start() },
     get running() { return lifecycle.running },
     get yielded() { return lifecycle.yielded },
