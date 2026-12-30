@@ -68,7 +68,7 @@ def _guard(path, patience=0.0):
 
 # In memory, so they are there and can be read when the drive hangs or takes no mark.
 NOW_STOP = Path("/run/hexgenie/STOP")            # this process is at a STOP, or could not write it down
-KEYS_STOP = Path("/run/troll-stop-keys/STOP")    # the STOP keys, when the STOP service did not answer
+KEYS_STOP = Path("/run/troll-stop-keys/STOP")    # the STOP keys, until the STOP service has said that all is done
 _begun, _begun_lock = 0, threading.Lock()
 
 

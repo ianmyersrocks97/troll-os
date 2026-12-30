@@ -1589,18 +1589,19 @@ os.fork = no""")
 
     def test_a_silent_or_missing_service_gets_the_keys_to_leave_a_mark(self):
         mark, path = self.dir / "run/troll-stop-keys/STOP", str(self.dir / "sock")
-        self.assertIn("fallback", keys.press(path, mark=mark)); self.assertTrue(mark.exists()); mark.unlink()
+        self.assertIn("fallback", keys.press(path, mark=mark)); self.assertTrue(mark.exists()); mark.unlink(); there = []
         for row, whole in (({"ended": True}, False), ({"durable": True}, False), ({"ended": True, "durable": False}, False), ({"ended": False, "durable": True}, False),
                            ({"ended": True, "durable": True}, True)):
             def one(server):
                 line, _ = server.accept()
                 with line:
-                    line.recv(16); line.sendall(json.dumps({"ok": True, **row}).encode() + b"\n")
+                    line.recv(16); there.append(mark.exists()); line.sendall(json.dumps({"ok": True, **row}).encode() + b"\n")
             with self.subTest(row), socket.socket(socket.AF_UNIX) as server:
                 server.bind(path); server.listen(1)
                 t = threading.Thread(target=one, args=(server,)); t.start()
                 self.assertEqual(keys.press(path, mark=mark) == "done", whole); self.assertEqual(mark.exists(), not whole)
                 t.join(); mark.unlink(missing_ok=True); os.unlink(path)
+        self.assertEqual(there, [True] * 5, "30 Dec 2026, virtual PC: new AI jobs began for seconds, until the drive had the marks")
         with socket.socket(socket.AF_UNIX) as server:                     # it is there, takes the word and hangs
             server.bind(path); server.listen(4)
             begun = time.monotonic()

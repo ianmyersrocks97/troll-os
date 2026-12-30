@@ -3,8 +3,8 @@
 
 Reads the keyboards directly, so it works when Trollie, GNOME or the AI core hangs. It could never be used to read what
 someone types: the kernel itself is told to hand over four keys and nothing else, and a keyboard that does not accept that
-is not opened. It has its own account and no network, and can say one word to one service: stop. When that does not answer it
-leaves a mark, its only file."""
+is not opened. It has its own account and no network, and can say one word to one service: stop. Before that it makes a mark in
+memory, its only file. It takes it away again only when that service has said that everything is done."""
 import array
 import ctypes
 import errno
@@ -71,10 +71,15 @@ class Keys:
 
 
 def press(path=SOCK, tries=20, mark=MARK):
-    """Say stop and wait for the answer that it was done: everything ended, and written down so that a power cut does not undo
-    it. The socket belongs to systemd, so a restart of the service loses nothing. Without both the mark is left, and
+    """The mark comes first: from that moment nothing new begins in troll-ai.slice and a new AI core begins stopped, however long the
+    drive takes to write STOP down. Then say stop and wait for the answer that it was done: everything ended, and written down so that a power
+    cut does not undo it. The socket belongs to systemd, so a restart of the service loses nothing. Without both the mark stays, and
     troll-stop-fallback.py does the work, also when no drive answers."""
     for _ in range(tries):
+        try:
+            mark.touch()
+        except OSError:
+            pass                             # tried again below
         try:
             with socket.socket(socket.AF_UNIX) as s:
                 s.settimeout(3)
@@ -82,6 +87,7 @@ def press(path=SOCK, tries=20, mark=MARK):
                 s.sendall(b"stop\n")
                 row = json.loads(s.recv(4096))
                 if row.get("ended") is True and row.get("durable") is True:
+                    mark.unlink(missing_ok=True)
                     return "done"
         except (OSError, ValueError, AttributeError):
             pass
