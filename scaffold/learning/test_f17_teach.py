@@ -813,7 +813,7 @@ def test_first_card_survives_profile_initialization(tmp_path):
 
 
 def test_regression_tutor_unchanged():
-    d = subprocess.run(["git", "diff", "--quiet", BASE, "--", "scaffold/learning/tutor_engine.py"], cwd=ROOT)
+    d = subprocess.run(["git", "diff", "--quiet", "dfbeb5a5381a0b3950867dcf92ef12397ad85b1b", "--", "scaffold/learning/tutor_engine.py"], cwd=ROOT)
     assert d.returncode == 0
     p = subprocess.run([sys.executable, "-B", "-m", "pytest", "scaffold/learning/test_learning_and_tutor.py", "-q",
                         "-p", "no:cacheprovider"], cwd=ROOT, capture_output=True, text=True, timeout=600)
