@@ -1111,50 +1111,50 @@ def prove(what, download=False):
     other = windows_drive(); before = sha256_file(other)
     same = lambda: sha256_file(other) == before
     size = made().stat().st_size if what == "boot" else 500 * 10**9
+    (WORK / "target2.qcow2").unlink(missing_ok=True)
     target = installed(size)
-    try:
-        if what == "usb":
-            wrong_once = {**LOCK, "passphrase": [typed(WRONG), typed(PASSPHRASE)]}
-            runs = [start("usb1", target, other, "usb"), start("usb2", target, other, "usb", wrong_once, smbios="troll-break-a"),
-                    start("usb3", target, other, "usb"), start("usb4", target, other, "usb")]
-            checks = usb_checks(runs, size, same())
-        elif what == "power-cut":
-            runs = [start("cut1", target, other, cut=("HX_TROLL_FIRST:formatting", 0.1)),
-                    start("cut2", target, other, cut=("HX_TROLL_SPARE_START:", 5)), start("cut3", target, other)]
-            checks = cut_checks(runs, same())
-        elif what == "lanes":
-            runs = [start("lanes1", target, other, answers=OPEN, smbios="troll-lanes-one", memory=10240),   # 3 GiB always stays free for the desktop, so a model needs a bigger PC
-                    start("lanes2", target, other, answers=OPEN, smbios="troll-lanes-two" + " troll-download" * download, limit=7000),
-                    start("lanes3", target, other, answers=OPEN, smbios="troll-lanes-three")]
-            checks = lanes_checks(runs, same())
-        elif what == "two-drives":
-            nvme = installed(size, name="target2")
-            drives = [(target, "usb", "TROLLUSB"), (nvme, "nvme", "TROLLNVME")]
-            runs, untouched = [], []
-            for n in range(4):
-                (file, bus, no), rest = drives[n % 2], drives[1 - n % 2]
-                was = sha256_file(rest[0])
-                runs.append(start(f"two{n + 1}", file, other, bus, OPEN, smbios="troll-short", serial_no=no, second=rest))
-                untouched.append(sha256_file(rest[0]) == was)
-            checks = two_drives_checks(runs, untouched, same())
-        elif what == "slots":
-            short = dict(answers=OPEN, smbios="troll-short")
-            runs = [start("slots1", target, other, answers=OPEN, smbios="troll-short troll-break-a troll-distrust-a"),
-                    start("slots2", target, other, cut=("HX_TROLL_SPARE_START:", 5), **short),
-                    start("slots3", target, other, cut=(".*HX_GRUB: .*default=1", 6), **short), start("slots4", target, other, **short)]
-            checks = slots_checks(runs, same())
-        elif what == "welcome":
-            runs = [start("welcome", target, other, answers=LOCK, welcome=True)]
-            checks = welcome_checks(runs[0], same())
-        elif what == "account":
-            for old in WORK.glob("account?-*.png"):
-                old.unlink()
-            runs, refused = account(target, other)
-            checks = account_checks(runs, refused, same())
-        else:
-            runs = [start(f"boot{n}", target, other, answers=OPEN) for n in (1, 2)]
-            checks = boot_checks(runs, same())
-    finally:
+    if what == "usb":
+        wrong_once = {**LOCK, "passphrase": [typed(WRONG), typed(PASSPHRASE)]}
+        runs = [start("usb1", target, other, "usb"), start("usb2", target, other, "usb", wrong_once, smbios="troll-break-a"),
+                start("usb3", target, other, "usb"), start("usb4", target, other, "usb")]
+        checks = usb_checks(runs, size, same())
+    elif what == "power-cut":
+        runs = [start("cut1", target, other, cut=("HX_TROLL_FIRST:formatting", 0.1)),
+                start("cut2", target, other, cut=("HX_TROLL_SPARE_START:", 5)), start("cut3", target, other)]
+        checks = cut_checks(runs, same())
+    elif what == "lanes":
+        runs = [start("lanes1", target, other, answers=OPEN, smbios="troll-lanes-one", memory=10240),   # 3 GiB always stays free for the desktop, so a model needs a bigger PC
+                start("lanes2", target, other, answers=OPEN, smbios="troll-lanes-two" + " troll-download" * download, limit=7000),
+                start("lanes3", target, other, answers=OPEN, smbios="troll-lanes-three")]
+        checks = lanes_checks(runs, same())
+    elif what == "two-drives":
+        nvme = installed(size, name="target2")
+        drives = [(target, "usb", "TROLLUSB"), (nvme, "nvme", "TROLLNVME")]
+        runs, untouched = [], []
+        for n in range(4):
+            (file, bus, no), rest = drives[n % 2], drives[1 - n % 2]
+            was = sha256_file(rest[0])
+            runs.append(start(f"two{n + 1}", file, other, bus, OPEN, smbios="troll-short", serial_no=no, second=rest))
+            untouched.append(sha256_file(rest[0]) == was)
+        checks = two_drives_checks(runs, untouched, same())
+    elif what == "slots":
+        short = dict(answers=OPEN, smbios="troll-short")
+        runs = [start("slots1", target, other, answers=OPEN, smbios="troll-short troll-break-a troll-distrust-a"),
+                start("slots2", target, other, cut=("HX_TROLL_SPARE_START:", 5), **short),
+                start("slots3", target, other, cut=(".*HX_GRUB: .*default=1", 6), **short), start("slots4", target, other, **short)]
+        checks = slots_checks(runs, same())
+    elif what == "welcome":
+        runs = [start("welcome", target, other, answers=LOCK, welcome=True)]
+        checks = welcome_checks(runs[0], same())
+    elif what == "account":
+        for old in WORK.glob("account?-*.png"):
+            old.unlink()
+        runs, refused = account(target, other)
+        checks = account_checks(runs, refused, same())
+    else:
+        runs = [start(f"boot{n}", target, other, answers=OPEN) for n in (1, 2)]
+        checks = boot_checks(runs, same())
+    if all(checks.values()):                                          # the disks of a failure stay until the next proof, to look at
         for name in ("target", "target2"):
             (WORK / f"{name}.qcow2").unlink(missing_ok=True)
     live = live_search(runs)

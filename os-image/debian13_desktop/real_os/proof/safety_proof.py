@@ -196,10 +196,7 @@ def came(row, most, *names):
 def stop_load(t, other):
     """The STOP list, points 1 to 6 and 10. What ends must end quickly. What is written may take as long as a busy drive does."""
     drive = backup_drive()
-    try:
-        a = boot("load1", t, other, "stop-load", second=(drive, "usb", "TROLLBACKUP"), seconds=9000)
-    finally:
-        drive.unlink(missing_ok=True)
+    a = boot("load1", t, other, "stop-load", second=(drive, "usb", "TROLLBACKUP"), seconds=9000)
     f, log = a["facts"], WORK / "load1.log"
     each, words = (f.get("timed") or {}).get("each") or {}, re.findall(r"(?m)^HX_TROLL_STOP(\w*):", log.read_text("utf8", "replace") if log.exists() else "")
     quick, early = lambda k: type(each.get(k)) in (int, float) and 0 <= each[k] < 5, f.get("clear_at_once")
@@ -224,10 +221,7 @@ def signs_went(row):
 def stop_clear(t, other):
     """Clears on a slow, busy drive. The core is killed in the middle of one: STOP is on and whole again, and the next clear works."""
     drive = backup_drive()
-    try:
-        a = boot("clear1", t, other, "stop-clear", second=(drive, "usb", "TROLLBACKUP"), seconds=9000, slow=SLOW)
-    finally:
-        drive.unlink(missing_ok=True)
+    a = boot("clear1", t, other, "stop-clear", second=(drive, "usb", "TROLLBACKUP"), seconds=9000, slow=SLOW)
     f = a["facts"]
     killed = f.get("clear_core_killed") or {}
     return {**true(a, *UP, "backup_place", "load_runs"), "quiet_clear": signs_went(f.get("quiet_clear")), **{"busy_clear_" + n: signs_went(f.get("clear_" + n)) for n in "abcdefgh"},
@@ -256,11 +250,8 @@ def safe_screen():
 def stop_gap(t, other):
     """What still begins between the press and the end of STOP, on a slow, busy drive. The third time in the safe screen."""
     drive = backup_drive(); second = (drive, "usb", "TROLLBACKUP")
-    try:
-        a = boot("gap1", t, other, "stop-gap", second=second, seconds=9000, slow=SLOW)
-        b = boot("gap2", t, other, "stop-gap-safe", second=second, seconds=5400, slow=SLOW, act=safe_screen())
-    finally:
-        drive.unlink(missing_ok=True)
+    a = boot("gap1", t, other, "stop-gap", second=second, seconds=9000, slow=SLOW)
+    b = boot("gap2", t, other, "stop-gap-safe", second=second, seconds=5400, slow=SLOW, act=safe_screen())
     f, g = a["facts"], b["facts"]
     return {**true(a, *UP, "backup_place", "load_runs"), "by_the_keys": nothing_began(f.get("by_keys")), "clear_keys": signs_went(f.get("clear_keys")), "by_trollie": nothing_began(f.get("by_trollie")), "clear_trollie": signs_went(f.get("clear_trollie")),
             **{"safe_" + k: v for k, v in true(b, "core_up", "was_off", "load_runs").items()}, "in_the_safe_screen": nothing_began(g.get("in_safe"))}, [a, b]
@@ -386,11 +377,8 @@ def update_file(breaks):
 
 def update(t, other, breaks=False):
     n, second = "back" if breaks else "up", update_file(breaks)
-    try:
-        a = boot(n + "1", t, other, "update-in", second=second, seconds=10800)
-        runs = [a, *([boot(n + "2", t, other, "update-after")] if breaks else []), boot(n + "3", t, other, "update-after")]
-    finally:
-        second[0].unlink(missing_ok=True)
+    a = boot(n + "1", t, other, "update-in", second=second, seconds=10800)
+    runs = [a, *([boot(n + "2", t, other, "update-after")] if breaks else []), boot(n + "3", t, other, "update-after")]
     f, z = a["facts"], runs[-1]
     g, no = z["facts"], lambda k, word: (f.get(k) or {}).get("ok") is False and word in str(f[k].get("why"))
     checks = {**true(a, *UP), "off_without_a_key": no("off", "switched off"), "damaged_file_refused": no("damaged", "not a genuine"), "genuine_file_taken": (f.get("genuine") or {}).get("ok") is True,
@@ -472,23 +460,20 @@ def own_identity(old, rows):
 def backup(t, other):
     drive = backup_drive()
     second, empty = (drive, "usb", "TROLLBACKUP"), B.installed(500 * 10**9, name="target2")
-    try:
-        a = boot("back-up1", t, other, "backup-make", second=second, seconds=7200, until=lambda log: "\nHX_SAFETY:" in log, cut=1)
-        key = str(a["facts"].pop("key", ""))
-        key2 = str(a["facts"].pop("key2", ""))
-        need(len(key) > 20 and len(key2) > 20 and key != key2, "no two recovery keys, so there is nothing to restore")
-        b = boot("back-up2", empty, other, until=lambda log: "\nHX_TROLL_FIRST:ready" in log, cut=30)       # the new PC: storage made, nobody has an account
-        wrong = key[:-1] + ("2" if key[-1] != "2" else "3")
-        c = boot("back-up3", empty, other, second=second, seconds=7200, until=lambda log: log.count("HX_TROLL_RESCUE:{") >= 5, cut=5,
-                 act=rescue_person([["5", "1", wrong], ["5", "1", key, "1"], ["3", "1"], ["6", "1"], ["1"]]))
-        d = boot("back-up4", empty, other, "backup-check", second=second)
-        # With the second key, which nobody confirmed. It works as well.
-        on, e = cut_restore("on", empty, other, second, key2, 1, undo=False)
-        on_after = boot("on-after", empty, other, "backup-check", second=second)
-        off, g_ = cut_restore("undo", empty, other, second, key, MOVES, undo=True)
-        off_after = boot("undo-after", empty, other, "backup-check", second=second)
-    finally:
-        drive.unlink(missing_ok=True); (WORK / "target2.qcow2").unlink(missing_ok=True)
+    a = boot("back-up1", t, other, "backup-make", second=second, seconds=7200, until=lambda log: "\nHX_SAFETY:" in log, cut=1)
+    key = str(a["facts"].pop("key", ""))
+    key2 = str(a["facts"].pop("key2", ""))
+    need(len(key) > 20 and len(key2) > 20 and key != key2, "no two recovery keys, so there is nothing to restore")
+    b = boot("back-up2", empty, other, until=lambda log: "\nHX_TROLL_FIRST:ready" in log, cut=30)       # the new PC: storage made, nobody has an account
+    wrong = key[:-1] + ("2" if key[-1] != "2" else "3")
+    c = boot("back-up3", empty, other, second=second, seconds=7200, until=lambda log: log.count("HX_TROLL_RESCUE:{") >= 5, cut=5,
+             act=rescue_person([["5", "1", wrong], ["5", "1", key, "1"], ["3", "1"], ["6", "1"], ["1"]]))
+    d = boot("back-up4", empty, other, "backup-check", second=second)
+    # With the second key, which nobody confirmed. It works as well.
+    on, e = cut_restore("on", empty, other, second, key2, 1, undo=False)
+    on_after = boot("on-after", empty, other, "backup-check", second=second)
+    off, g_ = cut_restore("undo", empty, other, second, key, MOVES, undo=True)
+    off_after = boot("undo-after", empty, other, "backup-check", second=second)
     f, g, said = a["facts"], d["facts"], [r.get("ok") for r in c["rescue"]]
     data = g.get("database") or {}
     no = lambda k, word: isinstance(f.get(k), list) and f[k][:1] == [1] and word in str(f[k])
@@ -538,16 +523,19 @@ def main(names):
     need(B.RAW.is_file() and make_release.partition(B.RAW, 1)[0] == "TROLL_TEST_ONLY", "this needs the proof image: build.py build --proof")
     os.environ.setdefault("HX_BUILD_SLOT", ""); B.kvm_runner.WORK = WORK; B.kvm_runner.firmware_files()
     other = B.windows_drive(); before, bad = B.sha256_file(other), 0
+    disks = [WORK / (n + ".qcow2") for n in ("target", "target2", "backup", "update")]
     for name in names or PARTS:
+        for d in disks:
+            d.unlink(missing_ok=True)
         target = B.installed(500 * 10**9)
         try:
             checks, runs = PARTS[name](target, other)
         except Exception as exc:                                      # this part failed, the others still get their turn
             checks, runs = {"broke: " + repr(exc)[:300]: False}, []
-        finally:
-            target.unlink(missing_ok=True)
         checks["other_drive_unchanged"] = B.sha256_file(other) == before
-        bad += B.report("safety-" + name, checks, runs)
+        failed = B.report("safety-" + name, checks, runs); bad += failed
+        for d in disks if not failed else ():                         # the disks of a failure stay until the next part, to look at
+            d.unlink(missing_ok=True)
     print("NOT_RUN", json.dumps(NOT_RUN, indent=1))
     return 1 if bad else 0
 
