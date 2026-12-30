@@ -494,7 +494,7 @@ def put_back_from(dev):
                 if row is None:
                     return
                 replace = backup.in_use(at)
-                if replace and answer("\nThere are already files on this PC. They are moved aside, not deleted, and the backup takes their place.\nType REPLACE to go on: ") != "REPLACE":
+                if replace and answer("\nThere are already files on this PC. On a new PC those are only the ones Troll OS made itself. They are moved aside, not deleted, and the backup takes their place.\nType REPLACE to go on: ") != "REPLACE":
                     return print("Stopped. Nothing was changed.")
                 got = backup.restore(store, str(at), row["id"], replace)
             finally:
