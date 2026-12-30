@@ -89,16 +89,48 @@ def on_card(name, owner=None):
     return False
 
 
+GRAPHICAL = ("x11", "wayland")
+GRACE = 30          # seconds a screen gets to draw again after the monitor or the console came back
+
+
+def covered():
+    """Somebody switched to a text console, and a login screen, desktop or safe screen that lasts is alive behind it. It cannot be
+    judged from there. With nothing alive behind it, a text console in front means that nothing draws."""
+    try:
+        row = safe.seat()
+        if row.get("Active") == "yes" and row.get("Type") in GRAPHICAL:
+            return False
+        lasts = lambda name, owner: any(started(int(p)) >= 10 for p in out("pgrep", "-x", "-U", str(owner), name).split())
+        front = open("/sys/class/tty/tty0/active").read().strip().replace("tty", "vt")
+        servers = holding("Xorg", "/dev/fb0")
+        if any(front in words(x, "cmdline") for x in servers):
+            return False
+        if any(lasts("sway", os.stat(f"/proc/{x}").st_uid) for x in servers):      # the safe screen is no session of logind
+            return True
+        for name in [r.split()[0] for r in safe.run("loginctl", "list-sessions", "--no-legend", timeout=10)[1].splitlines() if r.split()]:
+            text = safe.run("loginctl", "show-session", name, "-p", "User", "-p", "Type", "-p", "Seat", "-p", "State", timeout=10)[1]
+            row = dict(r.split("=", 1) for r in text.splitlines() if "=" in r)
+            if row.get("Type") in GRAPHICAL and row.get("Seat") == "seat0" and row.get("State") == "online" and lasts("gnome-shell", row["User"]):
+                return True
+    except Exception:                    # something ended while we looked
+        pass
+    return False
+
+
 def picture(shown, seconds):
-    """yes: it was seen once, and that stays so for this start. unknown: no monitor is connected, so nobody can tell. no: neither.
-    The monitor is looked at before and after the last look at the picture: one that comes or goes in between proves nothing."""
-    before = []
+    """yes: it was seen once, and that stays so for this start. no: it was not, although it could have been seen all the time at the
+    end. unknown: no monitor was connected or a text console was in front, at the end or just before it, so nobody can tell."""
+    hidden = [float("-inf")]
+    def look_first():
+        if connected() is False or covered():
+            hidden[0] = time.monotonic()
     def look():
-        before[:] = [connected()]
+        look_first()
         return shown()
     if wait(look, seconds):
         return "yes"
-    return "unknown" if False in (*before, connected()) else "no"
+    look_first()
+    return "unknown" if time.monotonic() - hidden[0] < GRACE else "no"
 
 
 def started(pid):
@@ -186,7 +218,7 @@ def through_x(name, owner, display=None, key=None):
 def shell_shown():
     """The login screen or a desktop can be seen. The basic screen has no graphics card and draws through X (troll-graphics.py)."""
     row = safe.seat()                    # the login screen or a person, whoever is in front
-    if row.get("Active") != "yes":
+    if row.get("Active") != "yes" or row.get("Type") not in GRAPHICAL:
         return False
     owner = int(row["User"])
     return on_card("gnome-shell", owner) or row.get("Type") == "x11" and through_x("gnome-shell", owner)
@@ -270,7 +302,7 @@ def should_restart(slot, env, person):
 
 
 def verdict(checks):
-    """good, bad, or later: all is well, only no monitor was connected. That blames nothing and approves nothing: the next start
+    """good, bad, or later: all is well, only nobody could see the screen (picture()). That blames nothing and approves nothing: the next start
     tries this same version again."""
     if not all(v for k, v in checks.items() if k != "screen"):
         return "bad"
@@ -300,7 +332,7 @@ def main():
     except OSError:
         pass
     if found == "later":
-        print("No monitor was connected, so this version is not judged. The next start tries it again.", flush=True)
+        print("No monitor was connected or a text console was in front, so this version is not judged. The next start tries it again.", flush=True)
         safe.set_grub_env(f"{slot}_TRY=0")
     elif not good and checks["own_drive"]:
         env = dict(r.split("=", 1) for r in out("grub-editenv", "/boot/grub/grubenv", "list").splitlines() if "=" in r)

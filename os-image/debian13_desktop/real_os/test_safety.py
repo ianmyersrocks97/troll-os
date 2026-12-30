@@ -1924,6 +1924,10 @@ class Picture(Folder):
                   mock.patch.object(h.safe, "seat", lambda: self.seat),
                   mock.patch.object(h, "open", lambda p, *a, **k: io.StringIO(self.vt + "\n") if p == "/sys/class/tty/tty0/active" else open(p, *a, **k), create=True)):
             p.start(); self.addCleanup(p.stop)
+        self.sessions = {}
+        def run(*a, **k):
+            return 0, "".join(f"{n} x\n" for n in self.sessions) if a[1] == "list-sessions" else "\n".join(f"{k}={v}" for k, v in self.sessions[a[2]].items())
+        p = mock.patch.object(h.safe, "run", run); p.start(); self.addCleanup(p.stop)
         self.age, self.seat = 99, {"Type": "x11", "Active": "yes", "User": str(os.getuid())}
 
     def runs(self, name, *args, holding=None, **env):
@@ -1985,7 +1989,7 @@ class Picture(Folder):
                 self.status = status
                 self.assertEqual((self.h.shell_shown(), self.h.safe_shown(), self.h.shell_drawing()), (want, want, True), status)
         self.status = {"card1": True}
-        for bad in ({"User": "1"}, {"Active": "no"}, None):
+        for bad in ({"User": "1"}, {"Active": "no"}, {"Type": "tty"}, None):
             with mock.patch.object(self, "seat", {**self.seat, **bad} if bad else {}):
                 self.assertFalse(self.h.shell_shown(), bad)
         self.assertTrue(self.h.shell_shown())
@@ -2009,6 +2013,48 @@ class Picture(Folder):
                                      (False, [None, None], "no")):
             with mock.patch.object(self.h, "connected", mock.Mock(side_effect=screens)):
                 self.assertEqual(self.h.picture(lambda: shown, 0), want, (shown, screens))
+
+    def test_a_monitor_that_came_back_gets_time_to_draw(self):
+        """29 Dec 2026, Codex: plugged in again just before the last look, and a good version was called broken."""
+        now = [0]
+        def seen(gone):
+            now[0] = 0
+            with mock.patch.object(self.h, "connected", lambda *a: now[0] not in gone), mock.patch.object(self.h.time, "monotonic", lambda: now[0]), \
+                 mock.patch.object(self.h.time, "sleep", lambda s: now.__setitem__(0, now[0] + s)):
+                return self.h.picture(lambda: False, 120)
+        self.assertEqual([seen(g) for g in ((), (0, 2, 4), (90,), (100,), (118,), (120,))], ["no", "no", "no", "unknown", "unknown", "unknown"])
+
+    def test_a_text_console_in_front_of_a_living_screen_proves_nothing(self):
+        """29 Dec 2026, Codex: Ctrl+Alt+F3 before the first look, and a healthy PC was put on the basic screen."""
+        h, me = self.h, str(os.getuid())
+        self.status, self.vt = {"card1": True}, "tty3"
+        behind = {"c1": {"User": me, "Type": "wayland", "Seat": "seat0", "State": "online"}}
+        ask = lambda: h.picture(h.shell_shown, 0)
+        for seat in ({}, {"Type": "tty", "Active": "yes", "User": "1"}, {"Type": "tty", "Active": "yes", "User": me}):
+            with self.subTest(seat), mock.patch.object(self, "seat", seat):
+                self.sessions = behind
+                self.assertEqual(ask(), "no", "a session with no desktop in it")
+                desktop = self.runs("gnome-shell", holding=self.card)
+                self.assertEqual(ask(), "unknown")
+                with mock.patch.object(self, "age", 9):
+                    self.assertEqual(ask(), "no", "it fails and starts again")
+                for bad in ({"Type": "tty"}, {"State": "closing"}, {"Seat": ""}):
+                    self.sessions = {"c1": {**behind["c1"], **bad}}
+                    self.assertEqual(ask(), "no", bad)
+                desktop.kill(); desktop.wait()
+        self.sessions = {**behind, "2": {**behind["c1"], "State": "active"}}
+        self.runs("gnome-shell")
+        self.assertEqual(ask(), "no", "a desktop is in front and does not draw, whatever is behind it")
+
+    def test_a_text_console_in_front_of_the_safe_screen(self):
+        self.vt, self.seat, self.window = "tty7", {}, False
+        ask = lambda: self.h.picture(lambda: False, 0)
+        self.x("vt7", "/run/troll-screen/key")
+        with mock.patch.object(self, "vt", "tty1"):
+            self.assertEqual(ask(), "no", "only an X server")
+            self.runs("sway")
+            self.assertEqual(ask(), "unknown")
+        self.assertEqual(ask(), "no", "it is in front and shows nothing")
 
     def test_a_descriptor_that_closes_does_not_hide_the_next_one(self):
         server = self.x()
@@ -2321,9 +2367,9 @@ class BasicScreen(Folder):
         w = safe.part("troll-safe-words")
         self.assertEqual(set(w.STOP), {"on", "pressed", "unknown"})
         self.assertEqual(w.STOP["pressed"], "STOP was pressed. I cannot confirm yet that all AI work has stopped.")
-        self.assertEqual(w.STOP["unknown"], "I cannot check STOP. Press Super and Escape to be sure.")
-        self.assertTrue(w.STOP["on"].startswith("STOP is on. "))
-        self.assertEqual([k for k, text in w.STOP.items() if "restart" in text or "STOP is on" in text], ["on"], "only with the mark on the drive")
+        self.assertEqual(w.STOP["unknown"], "I cannot check STOP. To stop AI work, press Super and Escape.")
+        self.assertEqual(w.STOP["on"], "STOP is on. To turn it off: start the PC normally, sign in, and clear STOP in Trollie.")
+        self.assertFalse([k for k, text in w.STOP.items() if "restart" in text or "sure" in text], "a mark can be there although it could not be saved")
 
 
 class Facts(Folder):

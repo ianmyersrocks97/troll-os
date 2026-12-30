@@ -13,10 +13,11 @@ import troll_safe as safe
 AT = "/run/troll-screen"
 LINES = ("To leave: press the PC's power button once, then start the PC again. If it stays dark then, wait: this screen comes back.",
          "Safe screen: you chose it, or the other screens showed nothing. It is slow. Local AI models and model downloads are off.")
-# "on" needs the STOP service's own mark on the drive. Every other mark can be there while work still runs and nothing is saved.
-STOP = {"on": "STOP is on. It stays on after a restart. To turn it off: start the PC normally, sign in, and clear STOP in Trollie.",
+# "on" needs the STOP service's own mark. Every other mark can be there while work still runs. Whether a mark survives a restart
+# cannot be seen from here (the service says so itself when it could not save it), so nothing is promised about that.
+STOP = {"on": "STOP is on. To turn it off: start the PC normally, sign in, and clear STOP in Trollie.",
         "pressed": "STOP was pressed. I cannot confirm yet that all AI work has stopped.",
-        "unknown": "I cannot check STOP. Press Super and Escape to be sure."}
+        "unknown": "I cannot check STOP. To stop AI work, press Super and Escape."}
 
 
 def look(marks, own, said):

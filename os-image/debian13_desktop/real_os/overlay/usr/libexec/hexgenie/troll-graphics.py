@@ -151,7 +151,7 @@ def main():
     except Exception:
         fresh = False
     env, why, again = decide(slot, drew, basic, card, driver, secure_boot(), fresh, person, last)
-    if dark:                             # no monitor is connected. That says nothing about this copy or its driver
+    if dark:                             # no monitor, or a text console in front. That says nothing about this copy or its driver
         env, why, again = ["HX_DRAWN="], None, False       # its try is given back by troll-health.py, when the rest works
     said = safe.load(WHY)
     if env:
