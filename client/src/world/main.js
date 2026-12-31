@@ -454,9 +454,30 @@ async function start() {
       verb: ARCHETYPE_MAP[resolveArchetypeId(slot.archetype_id)].verb,
     }))
     propStage.materialize({anchors})
-    const activeToolId = diegeticChar.getState().activeToolId
-    if (activeToolId && !st.slots.some(s => s.tool_id === activeToolId)) {
-      diegeticChar.bindJob({status: CharacterState.IDLE})
+    const cs = diegeticChar.getState()
+    if (cs.activeToolId) {
+      const matched = st.slots.find(s => s.tool_id === cs.activeToolId)
+      const nextAnchor = matched ? propStage.getAnchorWorldPos(matched.slot_index) : null
+      if (!matched || !nextAnchor) {
+        diegeticChar.bindJob({status: CharacterState.IDLE})
+      } else {
+        const moved = (
+          matched.slot_index !== cs.activeSlotIndex ||
+          !cs.lookAnchor ||
+          Math.hypot(nextAnchor.x - cs.lookAnchor.x, nextAnchor.z - cs.lookAnchor.z) > 0.01 ||
+          Math.abs((nextAnchor.yaw ?? 0) - (cs.lookAnchor.yaw ?? 0)) > 0.01
+        )
+        if (moved) {
+          const nextVerb = ARCHETYPE_MAP[resolveArchetypeId(matched.archetype_id)].verb
+          diegeticChar.bindJob({
+            toolId: matched.tool_id,
+            slotIndex: matched.slot_index,
+            anchor: nextAnchor,
+            verb: nextVerb,
+            status: cs.state,
+          })
+        }
+      }
     }
   }
   function openSandboxTool(slot) {
@@ -1297,22 +1318,26 @@ async function start() {
       else if (ev.action === 'context_actions') panels?.toggle('genie')
       else if (ev.action === 'toggle_inspector') panels?.toggle('zones')
       else if (ev.action === 'cancel_or_back') { panels?.open ? panels.close(true) : level === 'realm' ? realm.back() : 0 }
-      else if (ev.action === 'select_primary') { if (level === 'base' && player.on) use({previewOnly: true}) }
+      else if (ev.action === 'select_primary') { if (!stage.running) return; if (level === 'base' && player.on) use({previewOnly: true}) }
       else if (ev.action === 'toggle_gesture_bridge') act.camera(!cameraOn)
       else if (ev.action === 'voice_ptt_hold' && ev.phase === 'down') panels?.say('Voice draft active (never auto-runs). Speak or type in Ask Trollie.', 2600)
       else if (ev.action === 'clarify_or_readback') panels?.say(ev.mode === 'edit_draft' ? 'Edit draft mode ready in Ask Trollie (requires Plan Review).' : 'Readback / clarify requested in Ask Trollie.', 2400)
       else if (ev.action === 'pan_view' && level === 'base' && player.on) {
+        if (!stage.running) return
         player.move.x = ev.dx
         player.move.z = -ev.dy
         gpDrivingMove = true
       } else if (ev.action === 'orbit_or_scroll') {
+        if (!stage.running) return
         if (level === 'base' && player.on) player.turn(ev.dx * 4, ev.dy * 4, 0.015)
         else if (level === 'realm') realm.orbit(-ev.dx * 0.04, ev.dy * 0.03)
         else { tree.eye.yaw -= ev.dx * 0.04; tree.eye.pitch = Math.max(-0.25, Math.min(1.1, tree.eye.pitch + ev.dy * 0.03)) }
       } else if (ev.action === 'zoom_in') {
+        if (!stage.running) return
         if (level === 'tree') tree.eye.far = Math.max(3.5, tree.eye.far * (1 - 0.03 * ev.value))
         else if (level === 'realm') realm.onWheel?.(-60 * ev.value)
       } else if (ev.action === 'zoom_out') {
+        if (!stage.running) return
         if (level === 'tree') tree.eye.far = Math.min(44, tree.eye.far * (1 + 0.03 * ev.value))
         else if (level === 'realm') realm.onWheel?.(60 * ev.value)
       }
@@ -1495,11 +1520,14 @@ async function start() {
       if (gpDrivingMove) { player.move.x = 0; player.move.z = 0; gpDrivingMove = false }
       unifiedInput.pollGamepad(null, inputDtMs)
     }
+    if (!stage.running && gpDrivingMove) { player.move.x = 0; player.move.z = 0; gpDrivingMove = false }
     unifiedInput.tick(inputDtMs)
   }
-  const inputTimer = setInterval(pollUnifiedInput, 50)
+  const inputTimer = setInterval(() => {
+    if (!stage.running) pollUnifiedInput()
+  }, 50)
   const govTimer = setInterval(() => {
-    if (handle && !stage.is2D && !stage.running && !manualHeadless && !document.hidden) {
+    if (handle && !stage.is2D && !stage.running && !document.hidden) {
       const st = perfGovernor.getState()
       if (st.hardwareCeiling < st.staticCeiling) perfGovernor.tick()
     }

@@ -85,7 +85,7 @@ export function createDiegeticCharacter({
     activeToolId = toolId
     activeSlotIndex = slotIndex
     verb = Object.hasOwn(VERB_TO_CLIP, nextVerb) ? nextVerb : 'channeling_tapping'
-    lookAnchor = {x: anchor.x, y: anchor.y ?? 0, z: anchor.z}
+    lookAnchor = {x: anchor.x, y: anchor.y ?? 0, z: anchor.z, yaw: ay}
     targetPos = {
       x: anchor.x + Math.sin(ay) * standOffset,
       y: anchor.y ?? 0,
@@ -151,6 +151,7 @@ export function createDiegeticCharacter({
       verb,
       animationClip: animationClip(),
       position: Object.freeze({x: position.x, y: position.y, z: position.z}),
+      lookAnchor: lookAnchor ? Object.freeze({...lookAnchor}) : null,
       yaw,
       arrived,
       moving,

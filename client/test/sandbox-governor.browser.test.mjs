@@ -227,3 +227,84 @@ test('M1 + L2: corrupt saved layout recovers cleanly and Full 3D respects govern
   assert.equal(capped.overlayHidden, false)
   assert.deepEqual(errors, [])
 })
+
+test('N1 + N3 + N4: headless recovery ticks, paused stick ignored, companion rebinds on sector switch and swap', {timeout: 180000}, async t => {
+  const {ctx, page, errors} = await openWorld(gpuBrowser, '?sandbox=1#dev')
+  t.after(async () => { await ctx.close() })
+
+  // N1: drop to 2.5D, release GPU (headless), confirm REAL govTimer starts pending recovery, then Full 3D succeeds.
+  const preHeadless = await page.evaluate(async () => {
+    const gov = globalThis.dev.perfGovernor
+    const t0 = performance.now()
+    let dropAt = t0
+    for (let i = 0; i <= 120; i++) {
+      dropAt = t0 + i * 100
+      if (gov.recordFrame(31, dropAt).hardwareCeiling === 1) break
+    }
+    await globalThis.dev.act.computeTier('headless')
+    return {
+      dropAt,
+      ceiling: gov.getState().hardwareCeiling,
+      running: globalThis.dev.stage.running,
+    }
+  })
+  assert.equal(preHeadless.ceiling, 1)
+  assert.equal(preHeadless.running, false)
+
+  await page.waitForTimeout(1600)
+  const pendingCheck = await page.evaluate(() => globalThis.dev.perfGovernor.getState().pendingTransition)
+  assert.equal(pendingCheck?.direction, 'up', 'govTimer must tick recovery while manualHeadless is true')
+
+  const n1After = await page.evaluate(async () => {
+    const gov = globalThis.dev.perfGovernor
+    const start = gov.getState().pendingTransition?.since ?? performance.now()
+    gov.tick(start + 31000)
+    const ceilingAfter = gov.getState().hardwareCeiling
+    await globalThis.dev.act.computeTier('full')
+    return {
+      ceilingAfter,
+      activeTier: gov.getState().activeTier,
+      running: globalThis.dev.stage.running,
+      overlayHidden: document.getElementById('sandbox-surface').hidden,
+    }
+  })
+  assert.equal(n1After.ceilingAfter, 2)
+  assert.equal(n1After.activeTier, 2)
+  assert.equal(n1After.running, true)
+  assert.equal(n1After.overlayHidden, true)
+
+  // N3: right stick deflection while paused must not turn hidden 3D camera.
+  const n3 = await page.evaluate(() => {
+    globalThis.dev.perfGovernor.setUserPreference(0)
+    const beforeRunning = globalThis.dev.stage.running
+    const beforeYaw = globalThis.dev.player.yaw
+    const gp = {id: 'pad', index: 0, connected: true, buttons: Array.from({length: 20}, () => ({pressed: false, value: 0})), axes: [0, 0, 0.9, 0]}
+    for (let i = 0; i < 10; i++) globalThis.dev.unifiedInput.pollGamepad(gp, 50)
+    const afterYaw = globalThis.dev.player.yaw
+    globalThis.dev.perfGovernor.setUserPreference('AUTO')
+    return {beforeRunning, beforeYaw, afterYaw}
+  })
+  assert.equal(n3.beforeRunning, false)
+  assert.equal(n3.afterYaw, n3.beforeYaw)
+
+  // N4: companion rebinds to new slot & anchor when switching sector or swapping slots.
+  const n4 = await page.evaluate(() => {
+    const a0 = globalThis.dev.propStage.getAnchorWorldPos(0)
+    globalThis.dev.diegeticChar.bindJob({toolId: 'family_calendar', slotIndex: 0, anchor: a0, status: 'RUNNING'})
+    globalThis.dev.sectorLayout.selectSector('finance_hub')
+    const afterSwitch = globalThis.dev.diegeticChar.getState()
+    const finAnchor2 = globalThis.dev.propStage.getAnchorWorldPos(2)
+    globalThis.dev.sectorLayout.swapSlots(2, 3)
+    const afterSwap = globalThis.dev.diegeticChar.getState()
+    const finAnchor3 = globalThis.dev.propStage.getAnchorWorldPos(3)
+    return {afterSwitch, finAnchor2, afterSwap, finAnchor3}
+  })
+  assert.equal(n4.afterSwitch.activeSlotIndex, 2)
+  assert.equal(n4.afterSwitch.lookAnchor.x, n4.finAnchor2.x)
+  assert.equal(n4.afterSwitch.lookAnchor.z, n4.finAnchor2.z)
+  assert.equal(n4.afterSwap.activeSlotIndex, 3)
+  assert.equal(n4.afterSwap.lookAnchor.x, n4.finAnchor3.x)
+  assert.equal(n4.afterSwap.lookAnchor.z, n4.finAnchor3.z)
+
+  assert.deepEqual(errors, [])
+})

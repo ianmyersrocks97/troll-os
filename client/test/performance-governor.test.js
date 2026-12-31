@@ -327,3 +327,75 @@ test('CRITICAL -> NORMAL steps 2D -> 2.5D -> 3D one tier at a time, and NaN/back
   gov.recordFrame(16, 62500)
   assert.equal(gov.getState().hardwareCeiling, RenderTier.TIER_3D)
 })
+
+test('N2: repeated FPS bounces after auto-promotion back off and hold at 2.5D until manual reset or sustained healthy 3D', () => {
+  const gov = createPerformanceGovernor({
+    bootCapabilities: {webgl2: true, deviceMemoryGb: 16, vramTotalGb: 8},
+    initialPreference: 'AUTO',
+    stepDownMs: 3000,
+    stepUpMs: 30000,
+  })
+
+  const dropTo2d = start => {
+    let t = start
+    for (let i = 0; i < 120; i++, t += 100) {
+      if (gov.recordFrame(55, t).hardwareCeiling === RenderTier.TIER_2D) return t
+    }
+    throw new Error('Failed to drop to TIER_2D')
+  }
+
+  // Bounce 1: drop 3D -> 2D, recover 2D -> 2.5D (30s) -> 3D (30s).
+  let t = dropTo2d(0)
+  gov.tick(t + 100)
+  gov.tick(t + 30200)
+  assert.equal(gov.getState().hardwareCeiling, RenderTier.TIER_2_5D)
+  gov.tick(t + 30300)
+  gov.tick(t + 60400)
+  assert.equal(gov.getState().hardwareCeiling, RenderTier.TIER_3D)
+  assert.equal(gov.getState().fpsBounceCount, 0)
+
+  // Drop again within 60s -> bounce 1, 2.5D -> 3D backs off to 60s.
+  t = dropTo2d(t + 70000)
+  assert.equal(gov.getState().fpsBounceCount, 1)
+  assert.equal(gov.getState().auto3dHeld, false)
+  gov.tick(t + 100)
+  gov.tick(t + 30200)
+  assert.equal(gov.getState().hardwareCeiling, RenderTier.TIER_2_5D)
+  gov.tick(t + 30300)
+  gov.tick(t + 75300)
+  assert.equal(gov.getState().hardwareCeiling, RenderTier.TIER_2_5D, 'backed-off 3D retry must not fire at 45s')
+  gov.tick(t + 90400)
+  assert.equal(gov.getState().hardwareCeiling, RenderTier.TIER_3D)
+
+  // Drop a second time within 60s -> bounce 2, auto3dHeld=true, recovers to 2.5D and holds indefinitely.
+  t = dropTo2d(t + 100000)
+  assert.equal(gov.getState().fpsBounceCount, 2)
+  assert.equal(gov.getState().auto3dHeld, true)
+  gov.tick(t + 100)
+  gov.tick(t + 30200)
+  assert.equal(gov.getState().hardwareCeiling, RenderTier.TIER_2_5D)
+  assert.match(gov.getState().ceilingReason, /holding steady/i)
+  gov.tick(t + 630200)
+  assert.equal(gov.getState().hardwareCeiling, RenderTier.TIER_2_5D)
+
+  // Manual AUTO resets bounce state and allows recovery to 3D after 30s.
+  gov.setUserPreference('AUTO')
+  assert.equal(gov.getState().fpsBounceCount, 0)
+  assert.equal(gov.getState().auto3dHeld, false)
+  gov.tick(t + 630300)
+  gov.tick(t + 660400)
+  assert.equal(gov.getState().hardwareCeiling, RenderTier.TIER_3D)
+
+  // Sustained healthy 3D >= 60s after auto-promotion resets bounce counter cleanly.
+  t = dropTo2d(t + 670000)
+  assert.equal(gov.getState().fpsBounceCount, 1)
+  gov.tick(t + 100)
+  gov.tick(t + 30200)
+  gov.tick(t + 30300)
+  gov.tick(t + 90400)
+  assert.equal(gov.getState().hardwareCeiling, RenderTier.TIER_3D)
+  for (let i = 0; i < 650; i++) {
+    gov.recordFrame(16, t + 90500 + i * 100)
+  }
+  assert.equal(gov.getState().fpsBounceCount, 0)
+})

@@ -224,7 +224,12 @@ export function createPerformanceGovernor({
   const samples = []
   let avgFrameMs = null
   let fps = null
-  let pending = null // { target, reason, direction: 'down' | 'up', since }
+  let pending = null // { target, rawCandidate, reason, direction: 'down' | 'up', since }
+  const BOUNCE_WINDOW_MS = 60000
+  const HOLD_REASON = '2.5D card mode is holding steady after repeated 3D slowdowns. Select Auto or Bring to Life to retry 3D.'
+  let lastAutoPromote3dAt = null
+  let fpsBounceCount = 0
+  let auto3dHeld = false
 
   function computeState() {
     const resolved = resolveActiveTier(userPreference, hardwareCeiling, ceilingReason)
@@ -239,6 +244,8 @@ export function createPerformanceGovernor({
       ceilingReason,
       fps: fps === null ? null : Math.round(fps * 10) / 10,
       avgFrameMs: avgFrameMs === null ? null : Math.round(avgFrameMs * 10) / 10,
+      fpsBounceCount,
+      auto3dHeld,
       pendingTransition: pending ? Object.freeze({target: pending.target, direction: pending.direction, since: pending.since}) : null,
     })
   }
@@ -283,14 +290,18 @@ export function createPerformanceGovernor({
     if (!Number.isFinite(ts)) return computeState()
     if (pending && ts < pending.since) pending.since = ts
 
-    const {ceiling: candidate, reason: candidateReason} = computeCandidate({hasEnoughFrames, forceTelemetry})
+    let {ceiling: candidate, reason: candidateReason} = computeCandidate({hasEnoughFrames, forceTelemetry})
+    if (candidate > hardwareCeiling && auto3dHeld && hardwareCeiling < RenderTier.TIER_3D && candidate > RenderTier.TIER_2_5D) {
+      candidate = RenderTier.TIER_2_5D
+      candidateReason = HOLD_REASON
+    }
     if (candidate === hardwareCeiling) {
       pending = null
       return computeState()
     }
 
     const direction = candidate < hardwareCeiling ? 'down' : 'up'
-    const waitMs = direction === 'down' ? stepDownMs : stepUpMs
+    let waitMs = stepDownMs
 
     if (direction === 'down') {
       if (!pending || pending.direction !== 'down') {
@@ -303,7 +314,12 @@ export function createPerformanceGovernor({
       }
     } else {
       const stepTarget = Math.min(candidate, hardwareCeiling + 1)
-      const stepReason = stepTarget === staticCeiling ? staticReason : defaultCapReason(stepTarget)
+      const stepReason = (stepTarget === RenderTier.TIER_2_5D && auto3dHeld)
+        ? HOLD_REASON
+        : (stepTarget === staticCeiling ? staticReason : defaultCapReason(stepTarget))
+      waitMs = (stepTarget === RenderTier.TIER_3D && fpsBounceCount > 0)
+        ? stepUpMs * Math.min(8, 2 ** fpsBounceCount)
+        : stepUpMs
       if (!pending || pending.direction !== 'up' || candidate < pending.rawCandidate) {
         pending = {target: stepTarget, rawCandidate: candidate, reason: stepReason, direction: 'up', since: ts}
       } else {
@@ -315,15 +331,25 @@ export function createPerformanceGovernor({
 
     if (ts - pending.since >= waitMs) {
       const prev = computeState()
+      const prevCeiling = hardwareCeiling
       const wasDown = pending.direction === 'down'
+      const wasFpsDrop = wasDown && hasEnoughFrames && fpsLimit(avgFrameMs).ceiling <= pending.target
       hardwareCeiling = pending.target
       ceilingReason = pending.reason
       pending = null
+      if (!wasDown && hardwareCeiling === RenderTier.TIER_3D) {
+        lastAutoPromote3dAt = ts
+      }
       if (wasDown) {
         // Clear pre-pause slow samples so stale frames cannot block step-up recovery.
         samples.length = 0
         avgFrameMs = null
         fps = null
+        if (wasFpsDrop && prevCeiling === RenderTier.TIER_3D && lastAutoPromote3dAt !== null && ts - lastAutoPromote3dAt <= BOUNCE_WINDOW_MS) {
+          fpsBounceCount += 1
+          if (fpsBounceCount >= 2) auto3dHeld = true
+          lastAutoPromote3dAt = null
+        }
       }
       return emitIfChanged(prev)
     }
@@ -363,6 +389,12 @@ export function createPerformanceGovernor({
     avgFrameMs = total / samples.length
     fps = 1000 / avgFrameMs
 
+    if (hardwareCeiling === RenderTier.TIER_3D && lastAutoPromote3dAt !== null && ts - lastAutoPromote3dAt >= BOUNCE_WINDOW_MS && samples.length >= 5 && fpsLimit(avgFrameMs).ceiling === RenderTier.TIER_3D) {
+      fpsBounceCount = 0
+      lastAutoPromote3dAt = null
+      auto3dHeld = false
+    }
+
     return evaluateTransition(ts, {hasEnoughFrames: samples.length >= 5, forceTelemetry: false})
   }
 
@@ -391,6 +423,11 @@ export function createPerformanceGovernor({
   function setUserPreference(pref) {
     const prev = computeState()
     userPreference = normalizeUserPreference(pref)
+    if (userPreference === 'AUTO' || userPreference === RenderTier.TIER_3D) {
+      fpsBounceCount = 0
+      auto3dHeld = false
+      lastAutoPromote3dAt = null
+    }
     savePreference(storage, storageKey, userPreference)
     return emitIfChanged(prev)
   }
