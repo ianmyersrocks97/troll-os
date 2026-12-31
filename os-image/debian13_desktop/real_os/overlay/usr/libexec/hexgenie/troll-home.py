@@ -104,9 +104,11 @@ def app_query(request):
     if re.fullmatch(
             r"(?:(?:hey|yo),? )?(?:trollie,? )?(?:(?:can|could|would) (?:you|i) )?(?:please )?"
             r"(?:open|launch|pull up|take me to|bring up|start|test|try|practice) (?:the |my )?"
-            r"(?:hand )?(?:gesture lab|gesture test(?:ing)?(?: page)?|gestures|hand signs)"
-            r"(?: with (?:the |my )?camera)?(?: please| real quick)?[.?!]?", " ".join(request.casefold().split())):
-        return "Gesture Lab"
+            r"(?:(?:hand )?(?:gesture lab|gesture test(?:ing)?(?: page)?|gestures|hand signs)"
+            r"(?: with (?:the |my )?camera)?|controller(?: settings)?|xbox controller(?: settings)?|gamepad(?: settings)?)"
+            r"(?: please| real quick)?[.?!]?", " ".join(request.casefold().split())):
+        low = request.casefold()
+        return "Settings" if any(w in low for w in ("controller", "xbox", "gamepad")) and "gesture" not in low else "Gesture Lab"
     match = re.fullmatch(
         r"(?:(?:hey|yo),? )?(?:trollie,? )?(?:(?:can|could|would) you )?(?:please )?"
         r"(?:open|launch|pull up|take me to|bring up|start) (?:the )?"

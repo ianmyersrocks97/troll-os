@@ -44,6 +44,7 @@ class IntentDialog:
         self._busy = False
         self._checking = False
         self._review = None
+        self._clarification = None
         self._poll_job = False
         self.task_id = self.task_state = None
         self._ready = False
@@ -167,11 +168,11 @@ class IntentDialog:
                     self._work(self._intent.review_stop, self._result)
                     return True
                 request = self.entry.get_text()
-                selection, version = self._selection, self._version
-                if selection is None and version is None and self._app_review(request, modality):
+                selection, version, clar = self._selection, self._version, self._clarification
+                if selection is None and version is None and clar is None and self._app_review(request, modality):
                     return True
                 self._show("Preparing the plan…")
-                self._work(lambda: self._intent.plan(request, selection, version=version), self._result)
+                self._work(lambda: self._intent.plan(request, selection, version=version, clarification_context=clar), self._result)
             return True
 
         def bind(button, action):
@@ -212,6 +213,7 @@ class IntentDialog:
         def destroyed(*_):
             self._selection = None
             self._version = None
+            self._clarification = None
             self._intent.close()
             on_close(self._reset_document)
 
@@ -287,6 +289,7 @@ class IntentDialog:
         if self._library is not None or self._recording is not None or self._poll_job:
             return
         self._review = None
+        self._clarification = None
         self._selection = None
         self._clear_version()
         self._attach.set_label("Add files")
@@ -303,6 +306,7 @@ class IntentDialog:
             return
         self._intent.shortcuts.discard_pending()
         self._review = None
+        self._clarification = None
         self._intent.dismiss_review()
         clear = picking and (self._selection is not None or self._version is not None)
         self._selection = None
@@ -444,6 +448,7 @@ class IntentDialog:
         if result.task_id is not None:
             self._clear_version()
         self._review = result.review
+        self._clarification = result.clarification if result.review is None else None
         self.task_id, self.task_state = result.task_id, result.state
         self._poll_job = result.pending_id is not None
         self._show(result.message + ("\nChoose Results to preview or save this file." if result.state == "done" else ""))
@@ -458,6 +463,7 @@ class IntentDialog:
         if self._intent.closed.is_set() or self._stopped:
             return False
         if self._intent.hardware_stop_pending():
+            self._clarification = None
             self._reset_document = True
             self.dialog.destroy()
             return False

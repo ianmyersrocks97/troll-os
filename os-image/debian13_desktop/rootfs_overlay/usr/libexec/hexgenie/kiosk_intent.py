@@ -99,16 +99,54 @@ class Outcome:
     review: Review | StopReview | None = None
     task_id: str | None = None
     state: str | None = None
+    clarification: dict | None = None
 
     @property
     def pending_id(self):
         return self.task_id if self.state in ("queued", "running") else None
 
 
+def _safe_clarification(raw) -> dict | None:
+    """Keep only bounded plain-text clarification data from the Coordinator."""
+    if not isinstance(raw, dict):
+        return None
+    draft_id = raw.get("draft_id")
+    cands = raw.get("candidates")
+    if (not isinstance(draft_id, str) or not re.fullmatch(r"[a-f0-9]{16,32}", draft_id)
+            or not isinstance(cands, list) or not 1 <= len(cands) <= 6):
+        return None
+    cleaned = []
+    for idx, entry in enumerate(cands, start=1):
+        if not isinstance(entry, dict) or entry.get("index") != idx:
+            return None
+        try:
+            cid = draft(entry.get("id", "")).strip()
+            label = draft(entry.get("label", "")).strip()
+            cat = draft(entry.get("category", "general")).strip()
+            summary = draft(entry.get("summary", "")).strip()
+            canon = draft(entry.get("canonical_prompt", "")).strip()
+        except IntentError:
+            return None
+        if not cid or not label or not canon or len(canon) > 512:
+            return None
+        cleaned.append({"index": idx, "id": cid[:64], "label": label[:120],
+                        "category": (cat or "general")[:40], "summary": summary[:240],
+                        "canonical_prompt": canon})
+    try:
+        orig = draft(raw.get("original_hint", "")).strip()[:512]
+    except IntentError:
+        orig = ""
+    rnd = raw.get("round", 1)
+    if type(rnd) is not int or not 1 <= rnd <= 5:
+        rnd = 1
+    return {"draft_id": draft_id, "original_hint": orig, "round": rnd, "candidates": cleaned}
+
+
 def _plan_result(row: dict, profile: str) -> Outcome:
-    if row.get("status") == "declined" or row.get("requires_approval") is False:
+    if row.get("status") in ("declined", "needs_input") or row.get("requires_approval") is False:
         why = row.get("why_line")
-        return Outcome(why if isinstance(why, str) and why else "There is no action to approve.")
+        clar = _safe_clarification(row.get("clarification")) if row.get("status") == "needs_input" else None
+        return Outcome(why if isinstance(why, str) and why else "There is no action to approve.", clarification=clar)
     t2 = row.get("t2_proposal")
     graph = row.get("graph")
     if (row.get("status") != "planned" or row.get("requires_approval") is not True or
@@ -547,7 +585,7 @@ class NativeIntent:
         except CaptureError as exc:
             return None, str(exc)
 
-    def plan(self, text: str, selection=None, *, version=None) -> Outcome:
+    def plan(self, text: str, selection=None, *, version=None, clarification_context=None) -> Outcome:
         self._review = None
         self._pending = None
         text = draft(text).strip()
@@ -583,7 +621,12 @@ class NativeIntent:
             if result.review is not None:
                 return Outcome(result.message + "\nSelected on this device · " + selection.summary, result.review)
             return result
-        return self._proposal({"text": text})
+        payload = {"text": text}
+        if clarification_context is not None:
+            safe_ctx = _safe_clarification(clarification_context)
+            if safe_ctx is not None:
+                payload["clarification_context"] = safe_ctx
+        return self._proposal(payload)
 
     def plan_slot(self, recipe, use_id, selection) -> Outcome:
         """Rebind a shared tool to files explicitly chosen in this native session."""

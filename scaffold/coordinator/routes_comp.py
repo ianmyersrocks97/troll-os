@@ -305,6 +305,26 @@ def build_router(ctx: dict[str, Any]) -> APIRouter:
         text = body.get("text", "")
         if not isinstance(text, str) or "\x00" in text or ("text" in body) == ("recipe" in body):
             raise HTTPException(400, "Provide one text request or one saved tool.")
+        clar_ctx = body.get("clarification_context")
+        if clar_ctx is not None:
+            from .layman_clarifier import evaluate_layman_request, sanitize_clarification_context
+            try:
+                clar_ctx = sanitize_clarification_context(clar_ctx)
+            except ValueError as exc:
+                raise HTTPException(400, str(exc)) from None
+            if "recipe" in body or "parent_task_id" in body or "input_files" in body or "arguments" in body:
+                raise HTTPException(400, "Clarify a plain-text request without attachments or recipes.")
+            step = evaluate_layman_request(text, clarification_context=clar_ctx)
+            if step and step["action"] in ("abort", "clarify"):
+                return {
+                    "status": "needs_input",
+                    "requires_approval": False,
+                    "why_line": step["why_line"],
+                    "clarification": step.get("clarification"),
+                    "model_calls": 0,
+                }, {}
+            if step and step["action"] == "resolved":
+                text = step["canonical_text"]
         spec = {}
         try:
             previous = None
@@ -340,8 +360,18 @@ def build_router(ctx: dict[str, Any]) -> APIRouter:
                 recipe = {"version": 1, "action": "scout", "params": scouted["params"]}
             else:
                 from .operation_intent import example_help, resolve_request
-                if not custom and (help_text := example_help(text)):
-                    return {"status": "needs_input", "requires_approval": False, "why_line": help_text, "model_calls": 0}, {}
+                if not custom:
+                    from .layman_clarifier import is_abort_request
+                    if is_abort_request(text):
+                        return {
+                            "status": "needs_input",
+                            "requires_approval": False,
+                            "why_line": "Okay, I stopped and did nothing. Tell me what you want to do instead.",
+                            "clarification": None,
+                            "model_calls": 0,
+                        }, {}
+                    if help_text := example_help(text):
+                        return {"status": "needs_input", "requires_approval": False, "why_line": help_text, "model_calls": 0}, {}
                 from .code_memory import known_symbol
                 recipe = resolve_request(text, body, code_match=lambda term: known_symbol(jobs, pid, term))
             if "circle_use_id" in body:
@@ -362,12 +392,40 @@ def build_router(ctx: dict[str, Any]) -> APIRouter:
                 return studio_plan(recipe, binding), spec
             if previous:
                 raise ActionError("Describe a change to the selected tool or start a new request.")
+            if not custom:
+                from .layman_clarifier import evaluate_layman_request
+                try:
+                    guided = evaluate_layman_request(text, has_files=False, has_arguments=False)
+                except ValueError:
+                    guided = None
+                if guided and guided["action"] in ("abort", "clarify"):
+                    return {
+                        "status": "needs_input",
+                        "requires_approval": False,
+                        "why_line": guided["why_line"],
+                        "clarification": guided.get("clarification"),
+                        "model_calls": 0,
+                    }, {}
             if not custom and ctx.get("models") and (said := ctx["models"].talk(text, ctx["get_intent_router"](), body.get("data_class"))):
                 return {"status": "needs_input", "requires_approval": False, **said}, {}
             bindings = []
             planned = get_planner().plan(text, data_class=body.get("data_class"),
                                          confidence=float(body.get("confidence", 1.0)),
                                          private_binding=bindings.append)
+            if planned.get("status") == "declined" and not custom:
+                from .layman_clarifier import evaluate_layman_request
+                try:
+                    guided = evaluate_layman_request(text, force_clarify=True)
+                except ValueError:
+                    guided = None
+                if guided and guided["action"] == "clarify":
+                    return {
+                        "status": "needs_input",
+                        "requires_approval": False,
+                        "why_line": guided["why_line"],
+                        "clarification": guided.get("clarification"),
+                        "model_calls": planned.get("model_calls", 0),
+                    }, {}
             if planned.get("graph") and planned.get("requires_approval"):
                 public = checked_graph(planned["graph"], _default_drivers())
                 try:
@@ -415,8 +473,8 @@ def build_router(ctx: dict[str, Any]) -> APIRouter:
         gen, pid = _action_snapshot()
         body = await read_json(
             request,
-            max_bytes=8192,
-            allowed=("text", "data_class", "confidence", "recipe", "circle_use_id", "parent_task_id"),
+            max_bytes=16384,
+            allowed=("text", "data_class", "confidence", "recipe", "circle_use_id", "parent_task_id", "clarification_context"),
         )
         return await _plan(body, gen, pid)
 
