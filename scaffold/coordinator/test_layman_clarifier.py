@@ -294,6 +294,11 @@ def test_codex_round1_security_and_clarifier_regressions(client):
         "\u043d\u0435\u0442, Xbox controller settings",
         "\u4e0d\u8981 Xbox controller settings",
         "option 1 \U0001f44e",
+        "Xbox controller settings \U0001fae9",
+        "Xbox controller settings \U0001fac8",
+        "Xbox controller settings \ue000",
+        "Xbox controller settings \u203c",
+        "option 1 \U0001fac8",
     ):
         r_m4 = client.post("/api/comp/intent/plan", headers=USER, json={"text": neg_reply, "clarification_context": c_ctx})
         assert r_m4.status_code == 200, (neg_reply, r_m4.text)
@@ -305,6 +310,9 @@ def test_codex_round1_security_and_clarifier_regressions(client):
     r_pos = client.post("/api/comp/intent/plan", headers=USER, json={"text": "open Xbox controller settings", "clarification_context": c_ctx})
     assert r_pos.status_code == 200, r_pos.text
     assert r_pos.json().get("desktop_picker_query") == "Settings"
+    r_quoted = client.post("/api/comp/intent/plan", headers=USER, json={"text": "open \u201cXbox controller settings\u201d", "clarification_context": c_ctx})
+    assert r_quoted.status_code == 200, r_quoted.text
+    assert r_quoted.json().get("desktop_picker_query") == "Settings"
     assert lc.evaluate_layman_request("make it look better")["action"] == "clarify"
     # Mixed candidate list: "the audio one" uniquely resolves to studio:music.
     by_id = lc.catalog_by_id()

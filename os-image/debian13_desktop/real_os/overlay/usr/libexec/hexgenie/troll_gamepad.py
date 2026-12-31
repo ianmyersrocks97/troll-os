@@ -189,6 +189,7 @@ class _DeviceState:
     paired_sample_us: int | None = None
     live_open_offset_us: int | None = None
     live_open_sample_us: int | None = None
+    step_seen_us: int | None = None
 
     def reset(self, *, dropping: bool = False) -> None:
         self.held.clear()
@@ -332,6 +333,9 @@ class GamepadBridge:
             if prev_off is None or abs(new_off - prev_off) <= 10_000:
                 dev.paired_offset_us = new_off
                 dev.paired_sample_us = mono_us
+                dev.step_seen_us = None
+            elif dev.step_seen_us is None:
+                dev.step_seen_us = mono_us
 
     def set_clock_monotonic(
         self,
@@ -343,6 +347,7 @@ class GamepadBridge:
     ) -> None:
         dev = self._dev(device_id)
         dev.monotonic_clock = bool(ok)
+        dev.step_seen_us = None
         if not ok:
             if now is not None and realtime_now is not None:
                 mono_us = int(round(now * _US))
@@ -377,6 +382,7 @@ class GamepadBridge:
             curr_off = fallback_us - realtime_us
             prev_off = dev.paired_offset_us
             prev_sample_us = dev.paired_sample_us
+            step_seen_us = dev.step_seen_us
             if prev_off is None and live_clock:
                 prev_off = dev.live_open_offset_us
                 prev_sample_us = dev.live_open_sample_us
@@ -400,6 +406,8 @@ class GamepadBridge:
                 elif prev_off is not None and curr_off < prev_off:
                     if fwd_idx is not None:
                         use_off = prev_off if idx < fwd_idx else curr_off
+                    elif step_seen_us is not None and ts + curr_off >= step_seen_us:
+                        use_off = curr_off
                     elif ts + prev_off <= fallback_us:
                         use_off = prev_off
                     else:
@@ -409,6 +417,7 @@ class GamepadBridge:
                 out.append(min(ts + use_off, fallback_us))
             dev.paired_offset_us = curr_off
             dev.paired_sample_us = fallback_us
+            dev.step_seen_us = None
             dev.last_raw_us = raw_items[-1][1]
             return out
         if split_idx is not None:

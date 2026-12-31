@@ -101,6 +101,7 @@ class Keys:
         self.paired_sample_us = {}
         self.live_open_offset_us = {}
         self.live_open_sample_us = {}
+        self.step_seen_us = {}
 
     def _sample_clock_us(self):
         if self._clock is not None:
@@ -120,9 +121,13 @@ class Keys:
             if prev_off is None or abs(new_off - prev_off) <= 10_000:
                 self.paired_offset_us[who] = new_off
                 self.paired_sample_us[who] = mono_us
+                self.step_seen_us.pop(who, None)
+            elif who not in self.step_seen_us:
+                self.step_seen_us[who] = mono_us
 
     def set_clock_monotonic(self, who, ok, *, now=None, realtime_now=None):
         self.monotonic_clock[who] = bool(ok)
+        self.step_seen_us.pop(who, None)
         if not ok:
             if now is not None and realtime_now is not None:
                 mono_us = int(round(now * _US))
@@ -148,6 +153,7 @@ class Keys:
             curr_off = fallback_us - realtime_us
             prev_off = self.paired_offset_us.get(who)
             prev_sample_us = self.paired_sample_us.get(who)
+            step_seen_us = self.step_seen_us.get(who)
             if prev_off is None and live_clock:
                 prev_off = self.live_open_offset_us.get(who)
                 prev_sample_us = self.live_open_sample_us.get(who)
@@ -171,6 +177,8 @@ class Keys:
                 elif prev_off is not None and curr_off < prev_off:
                     if fwd_idx is not None:
                         use_off = prev_off if idx < fwd_idx else curr_off
+                    elif step_seen_us is not None and ts + curr_off >= step_seen_us:
+                        use_off = curr_off
                     elif ts + prev_off <= fallback_us:
                         use_off = prev_off
                     else:
@@ -180,6 +188,7 @@ class Keys:
                 out.append(min(ts + use_off, fallback_us))
             self.paired_offset_us[who] = curr_off
             self.paired_sample_us[who] = fallback_us
+            self.step_seen_us.pop(who, None)
             self.last_raw_us[who] = raw_items[-1][1]
             return out
         if split_idx is not None:
@@ -315,6 +324,7 @@ class Keys:
     def forget(self, who):
         self._clear_state(who)
         self.monotonic_clock.pop(who, None)
+        self.step_seen_us.pop(who, None)
 
 
 def press(path=SOCK, tries=20, mark=MARK):

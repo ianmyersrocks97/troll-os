@@ -27,6 +27,18 @@ CLEARING = ("Clearing STOP. It stays on until this is done. If you are asked for
             "three minutes. Closing this window does not cancel it. This window closes when STOP is off, or tells you what went wrong.")
 
 
+def _set_cancel_clarification_visible(dialog, visible):
+    btn = getattr(dialog, "_cancel_clarification", None)
+    if btn is not None:
+        btn.show() if visible else btn.hide()
+
+
+def _set_cancel_clarification_sensitive(dialog, sensitive):
+    btn = getattr(dialog, "_cancel_clarification", None)
+    if btn is not None:
+        btn.set_sensitive(sensitive)
+
+
 class IntentDialog:
     _clearing = 0        # since when STOP is being cleared
 
@@ -274,7 +286,7 @@ class IntentDialog:
     def _clear_clarification(self, _modality=None):
         self._clarification = None
         self._clarification_message = None
-        self._cancel_clarification.hide()
+        _set_cancel_clarification_visible(self, False)
         self.entry.set_text("")
         self._edited()
         self.entry.grab_focus()
@@ -284,7 +296,7 @@ class IntentDialog:
                 and self._selection is None and self._version is None and not self._poll_job):
             self._clarification = None
             self._clarification_message = None
-            self._cancel_clarification.hide()
+            _set_cancel_clarification_visible(self, False)
             self.entry.set_text(self._suggested)
             self._show("Check the guided wording before choosing Review plan.")
             self.entry.grab_focus()
@@ -301,7 +313,7 @@ class IntentDialog:
         self._review = None
         self._clarification = None
         self._clarification_message = None
-        self._cancel_clarification.hide()
+        _set_cancel_clarification_visible(self, False)
         self._show("Preparing a local narration job. Approve to save a WAV, then play it from Results.")
         self._work(lambda: self._intent.read_aloud(text), self._result)
 
@@ -311,7 +323,7 @@ class IntentDialog:
         self._review = None
         self._clarification = None
         self._clarification_message = None
-        self._cancel_clarification.hide()
+        _set_cancel_clarification_visible(self, False)
         self._selection = None
         self._clear_version()
         self._attach.set_label("Add files")
@@ -330,7 +342,7 @@ class IntentDialog:
         self._review = None
         self._clarification = None
         self._clarification_message = None
-        self._cancel_clarification.hide()
+        _set_cancel_clarification_visible(self, False)
         self._intent.dismiss_review()
         clear = picking and (self._selection is not None or self._version is not None)
         self._selection = None
@@ -349,7 +361,7 @@ class IntentDialog:
     def _attach_files(self, selection):
         self._clarification = None
         self._clarification_message = None
-        self._cancel_clarification.hide()
+        _set_cancel_clarification_visible(self, False)
         self._selection = selection
         if selection.project:
             self._attach.set_label("Clear folder")
@@ -363,7 +375,7 @@ class IntentDialog:
     def _start_version(self, version):
         self._clarification = None
         self._clarification_message = None
-        self._cancel_clarification.hide()
+        _set_cancel_clarification_visible(self, False)
         self._selection = None
         self._version = version
         self._attach.set_label("Start fresh")
@@ -415,7 +427,7 @@ class IntentDialog:
         if self._record_button is not None and self._ready:
             self._record_button.set_sensitive(not self._recording.is_set())
         self.entry.set_sensitive(ready and not self._stopped)
-        self._cancel_clarification.set_sensitive(ready and not self._stopped and self._clarification is not None)
+        _set_cancel_clarification_sensitive(self, ready and not self._stopped and self._clarification is not None)
         self._plan.set_sensitive(ready and self._recovery is None and self._review is None
                                  and (self._stopped or bool(self.entry.get_text().strip())))
         self._confirm.set_sensitive(ready and self._review is not None)
@@ -435,7 +447,7 @@ class IntentDialog:
         self.task_id = self.task_state = None
         if self._clarification is not None and self._clarification_message:
             self._show(self._clarification_message)
-            self._cancel_clarification.show()
+            _set_cancel_clarification_visible(self, True)
             self._controls()
             return
         message = "Review the steps here before approving. Super+Escape stops work."
@@ -491,7 +503,7 @@ class IntentDialog:
             self._review = None
             self._clarification = None
             self._clarification_message = None
-            self._cancel_clarification.hide()
+            _set_cancel_clarification_visible(self, False)
             self._poll_job = False
             self._show(result.message)
             self._controls()
@@ -507,10 +519,7 @@ class IntentDialog:
         self.task_id, self.task_state = result.task_id, result.state
         self._poll_job = result.pending_id is not None
         self._show(result.message + ("\nChoose Results to preview or save this file." if result.state == "done" else ""))
-        if self._clarification is not None:
-            self._cancel_clarification.show()
-        else:
-            self._cancel_clarification.hide()
+        _set_cancel_clarification_visible(self, self._clarification is not None)
         self._controls()
         if self._stopped:
             self._close.grab_focus()
@@ -599,7 +608,7 @@ class IntentDialog:
                 self._review = None
                 self._clarification = None
                 self._clarification_message = None
-                self._cancel_clarification.hide()
+                _set_cancel_clarification_visible(self, False)
                 self._selection = None
                 self._clear_version()
                 self._leave_library()

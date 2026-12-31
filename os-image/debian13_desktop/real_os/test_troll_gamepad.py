@@ -538,6 +538,28 @@ class TrollGamepadTests(unittest.TestCase):
                 )
             )
 
+        # R9-L1: +0.25s step followed by an hour of steady ticks still fires STOP on a 1.4s hold read 0.3s late.
+        keys.forget("gp_r9_l1")
+        keys.set_clock_monotonic("gp_r9_l1", False, now=100.00, realtime_now=epoch + 100.00)
+        self.assertFalse(keys.tick(100.05, realtime_now=epoch + 100.30))
+        self.assertFalse(keys.tick(3700.00, realtime_now=epoch + 3700.25))
+        self.assertFalse(
+            keys.feed(
+                "gp_r9_l1",
+                ev(sk.EV_KEY, 708, 1, epoch + 3700, 250_000) + ev(sk.EV_KEY, 711, 1, epoch + 3700, 250_000),
+                now=3700.30,
+                realtime_now=epoch + 3700.55,
+            )
+        )
+        self.assertTrue(
+            keys.feed(
+                "gp_r9_l1",
+                ev(sk.EV_KEY, 711, 0, epoch + 3701, 650_000),
+                now=3701.40,
+                realtime_now=epoch + 3701.65,
+            )
+        )
+
     def test_r3_clock_fallback_deferred_taps_monitor_and_safe_clarification(self):
         # H1 (R3): GamepadBridge normalizes realtime epoch timestamps when EVIOCSCLOCKID fails.
         stops = []
@@ -770,6 +792,28 @@ class TrollGamepadTests(unittest.TestCase):
                 device_id=dev,
             )
         self.assertEqual(r8_stops, [])
+
+        # R9-L1: +0.25s step followed by an hour of steady ticks still fires STOP on a 1.4s hold read 0.3s late.
+        l1_stops = []
+        l1_b = tg.GamepadBridge(on_stop=lambda e: (l1_stops.append(e) or True), stop_hold_s=1.2)
+        l1_b.set_clock_monotonic("gp_r9_l1", False, now=100.00, realtime_now=epoch + 100.00)
+        l1_b.tick(100.05, realtime_now=epoch + 100.30)
+        l1_b.tick(3700.00, realtime_now=epoch + 3700.25)
+        l1_b.feed(
+            ev(tg.EV_KEY, 0x2C4, 1, epoch + 3700, 250_000)
+            + ev(tg.EV_KEY, 0x2C7, 1, epoch + 3700, 250_000)
+            + syn(epoch + 3700, 250_000),
+            now=3700.30,
+            realtime_now=epoch + 3700.55,
+            device_id="gp_r9_l1",
+        )
+        l1_b.feed(
+            ev(tg.EV_KEY, 0x2C7, 0, epoch + 3701, 650_000) + syn(epoch + 3701, 650_000),
+            now=3701.40,
+            realtime_now=epoch + 3701.65,
+            device_id="gp_r9_l1",
+        )
+        self.assertEqual(len(l1_stops), 1)
 
         # R7-7: P2 pressed or released inside an unfired STOP chord emits matched down/up events.
         p2_events = []

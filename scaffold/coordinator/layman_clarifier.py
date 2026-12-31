@@ -727,11 +727,20 @@ def _candidate_match_words(candidate: dict[str, Any]) -> set[str]:
     return words
 
 
+_ALLOWED_NON_ASCII = frozenset("\u2018\u2019\u02bc\uff07\u201c\u201d\u2026\u2212")
+
+
 def _non_ascii_tokens(text: str) -> set[str]:
-    return {
-        ch for ch in _normalize_unicode(text).casefold()
-        if ord(ch) >= 128 and unicodedata.category(ch)[0] in ("L", "N", "S", "M")
-    }
+    out: set[str] = set()
+    for src in (str(text or ""), _normalize_unicode(text)):
+        for ch in src.casefold():
+            if ord(ch) < 128 or ch in _ALLOWED_NON_ASCII:
+                continue
+            cat = unicodedata.category(ch)
+            if cat == "Pd" or cat[0] == "Z":
+                continue
+            out.add(ch)
+    return out
 
 
 def resolve_clarification(
@@ -778,7 +787,7 @@ def resolve_clarification(
     # Match by candidate label/category/keywords ONLY when every leftover word is in a small allowlist.
     reply_tokens = _tokens(cleaned)
     reply_words = [w.strip("'") for w in re.findall(r"[a-z0-9']+", cleaned.casefold()) if w.strip("'")]
-    reply_non_ascii = _non_ascii_tokens(cleaned)
+    reply_non_ascii = _non_ascii_tokens(reply_text)
     any_cand_overlap = False
     if reply_tokens and reply_words:
         hits = []
