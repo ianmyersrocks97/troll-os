@@ -71,7 +71,7 @@ _PATTERNS: tuple[tuple[str, str, re.Pattern[str]], ...] = (
     ("HUGGINGFACE_TOKEN", "high", re.compile(r"\bhf_[A-Za-z0-9]{20,}\b")),
     ("NVIDIA_API_KEY", "high", re.compile(r"\bnvapi-[A-Za-z0-9_-]{20,}\b")),
     ("SLACK_TOKEN", "high", re.compile(r"\bxox[baprs]-[0-9A-Za-z-]{16,}\b")),
-    ("JWT_TOKEN", "medium", re.compile(r"\beyJ[A-Za-z0-9_-]{10,}\.eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\b")),
+    ("JWT_TOKEN", "medium", re.compile(r"(?<![A-Za-z0-9_-])eyJ[A-Za-z0-9_-]{10,}\.eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\b")),
 )
 
 # Linear-time regex (no leading unbounded prefix -> zero quadratic backtracking on huge JSON lines!)

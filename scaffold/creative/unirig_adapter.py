@@ -11,6 +11,7 @@ Reconciled with `pipelines/pantheon_3d/ADR.md`:
 from __future__ import annotations
 
 import math
+import shutil
 from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any
@@ -118,6 +119,17 @@ def validate_rig_against_mesh_bounds(
         issues=issues,
         recommendation="accept_unirig_trial" if ok else "fallback_to_pantheon_3d_baseline",
     )
+
+
+def stage_relative_mesh(input_mesh: Path, output_dir: Path) -> Path:
+    """Copy source mesh into `output_dir` so UniRig extract.py receives a relative path and keeps raw_data.npz isolated."""
+    src = Path(input_mesh).resolve()
+    out = Path(output_dir).resolve()
+    out.mkdir(parents=True, exist_ok=True)
+    staged = out / src.name
+    if src != staged:
+        shutil.copy2(src, staged)
+    return staged
 
 
 def build_unirig_trial_plan(

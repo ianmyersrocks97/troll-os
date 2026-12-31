@@ -38,10 +38,11 @@ def test_secret_scan_detects_and_redacts_without_leaking_raw_secret():
     assert "HIGH_ENTROPY_SECRET" in rules
     assert sum(1 for h in hits if h.rule_id == "HIGH_ENTROPY_SECRET") == 4
 
-    # Regression for quadratic backtracking on huge JSON tokens (must stay < 0.2 s on 50k-char word!)
+    # Regression for quadratic backtracking on huge JSON tokens & crafted -eyJ strings (must stay < 0.2 s!)
     import time
     t0 = time.perf_counter()
     assert scan_text("A" * 50_000, source="huge.json") == []
+    assert scan_text("-eyJaaaaaaaaaaa" * 10_000, source="crafted.txt") == []
     assert (time.perf_counter() - t0) < 0.2
 
     # Raw secrets must NEVER appear in redacted output
