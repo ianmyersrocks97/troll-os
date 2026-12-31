@@ -272,6 +272,7 @@ export function createCombatCamera({files, offlineFiles, onBody, onEnd, onHand})
           inFlight = null
           deadline(FRAME_MS, 'The camera stopped sending pictures.')
           if (!data.fresh) onHand?.(data.seen.hand.landmarks?.[0] ?? null, data.now)
+          if (mine !== run) return // onHand may stop the camera
           onBody?.(readBody(data.seen, data.aspect), data.now / 1000, data.fresh)
         }
         worker.onerror = e => { e.preventDefault(); fail(e.message || 'The camera models stopped') }

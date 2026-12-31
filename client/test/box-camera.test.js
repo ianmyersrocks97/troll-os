@@ -66,7 +66,7 @@ async function fixture(options, exercise) {
     terminate(){this.stops++}
   })
   const cam=createCombatCamera({offlineFiles:{available:true,read:()=>({module:new Uint8Array([1,2])})},
-    onBody:(_,t,fresh)=>bodies.push([t,fresh]),onHand:(_,ms)=>hands.push(ms),onEnd:e=>ends.push(e.message)})
+    onBody:(_,t,fresh)=>bodies.push([t,fresh]),onHand:(_,ms)=>{hands.push(ms);if(options.stopOnHand)cam.stop()},onEnd:e=>ends.push(e.message)})
   let previous=-1
   async function tick(i,hz=30){
     const frame=Math.floor(i*hz/60), now=i*1000/60
@@ -145,6 +145,16 @@ test('only one outstanding picture, latest frame wins after slow inference and n
     await tick(4)
     assert.equal(pictures.length,3)
     assert.equal(cam.on,true)
+  })
+})
+
+test('a camera stopped by the hand callback sends no body for that picture',async()=>{
+  await fixture({stopOnHand:true},async({cam,tick,bodies,hands,ends})=>{
+    await cam.start()
+    for(let i=1;i<=20;i++)await tick(i)
+    assert.equal(hands.length,1)
+    assert(bodies.every(([t])=>t<hands[0]/1000))
+    assert.equal(ends.length,0)
   })
 })
 

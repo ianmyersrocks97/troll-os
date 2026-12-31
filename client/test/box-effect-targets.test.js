@@ -95,6 +95,19 @@ test('Cloud, paper and impact retain only the chain surfaces still usable by thi
   assert.equal(owned.size,cleared.size)
   canvas.dispatchEvent(new Event('webglcontextlost'))
   assert.equal(fx.status.clouds,false)
+  // The glyph sheet only needs a canvas that accepts drawing calls here.
+  globalThis.document={createElement:()=>({getContext:()=>new Proxy({},{get:()=>()=>({width:8,data:new Uint8ClampedArray(4)}),set:()=>true})})}
+  configure({mode:'ascii',fineSymbols:true})
+  args.print=null
+  fx.apply(args)
+  assert(uniforms.warmLight.value)
+  canvas.dispatchEvent(new Event('webglcontextlost'))
+  assert.equal(uniforms.warmLight.value,null)
+  assert.equal(live.size,0)
+  fx.apply(args)
+  assert(uniforms.warmLight.value)
+  configure({mode:'standard'})
+  delete globalThis.document
   fx.dispose()
   fx.dispose()
   assert.equal(external,0)
