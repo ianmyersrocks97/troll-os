@@ -10,19 +10,30 @@
 // - Exposes outline(point) for partial redraws (space.mjs actorCells) so zero ghost traces remain.
 // - Zero imports from arena/.
 import {createFaceTexture, faceForRoomEmotion} from '../ascii-face.mjs'
+import {computeBodyPose3D, createMorph3DState, deformPoint3D, homeForm, repertoire, setMorph3D, smooth, stepMorph3D} from '../genie/morph3d.mjs'
+import {entityStyle, MORPH_ENTITIES} from '../genie/pantheon-styles.mjs'
+import {POINT_COUNT} from '../genie/model3d-sampler.mjs'
 
 export const CLOUD_SWIRL = 28
 export const CLOUD_ORBIT = 4
 export const CLOUD_POOL = CLOUD_SWIRL + CLOUD_ORBIT
 const TAU = Math.PI * 2
 const GOLDEN = 2.399963
+const DEFAULT_ANCHOR = {x: -2.32, y: .02, z: 1.07}
+const mix = (a, b, k) => k === 1 ? b : a + (b - a) * k
+const rowPool = () => Array.from({length: CLOUD_POOL}, () => new Array(8))
 
 /**
  * Pure deterministic cloud layout for unit tests and rendering.
  * Returns array of [x, y, z, sx, sy, sz, tilt, heat] offsets around anchor.
  */
 export function cloudPieces({t = 0, breathe = 1, condense = 0, lean = false} = {}) {
-  const rows = []
+  const rows = rowPool()
+  rows.length = fillCloud(rows, t, breathe, condense, lean)
+  return rows
+}
+
+function fillCloud(rows, t, breathe, condense, lean) {
   const motion = Math.max(0, Math.min(1, breathe))
   const c = Math.max(0, Math.min(1, condense))
   const swirlCount = lean ? 14 : CLOUD_SWIRL
@@ -41,7 +52,10 @@ export function cloudPieces({t = 0, breathe = 1, condense = 0, lean = false} = {
     const z = Math.sin(a) * baseR * 0.75 + 0.12
     const s = (0.065 + 0.025 * (i % 3)) * (0.85 + 0.35 * c)
     const heat = (i % 5 === 0 ? 0.85 : 0.25) + c * 0.35
-    rows.push([x, baseY, z, s * 0.85, s * 1.5, s * 0.85, baseAngle * 0.4 + 0.25 * Math.sin(t + i) * motion, Math.min(1, heat)])
+    const row = rows[i]
+    row[0] = x; row[1] = baseY; row[2] = z
+    row[3] = s * .85; row[4] = s * 1.5; row[5] = s * .85
+    row[6] = baseAngle * .4 + .25 * Math.sin(t + i) * motion; row[7] = Math.min(1, heat)
   }
 
   // Four glowing orbital ASCII beacons (@ # * O) juggling above the shoulders.
@@ -53,19 +67,25 @@ export function cloudPieces({t = 0, breathe = 1, condense = 0, lean = false} = {
     const y = (2.15 + Math.sin(t * 1.5 + k * 1.7) * 0.16 * motion) * (1 - c * 0.35) + c * 1.32
     const z = Math.sin(a) * r * 0.52 + 0.28
     const s = 0.105 * (1 + 0.25 * c)
-    rows.push([x, y, z, s, s * 1.2, s, k + Math.sin(t * 1.1 + k) * 0.45 * motion, 0.92])
+    const row = rows[swirlCount + k]
+    row[0] = x; row[1] = y; row[2] = z
+    row[3] = s; row[4] = s * 1.2; row[5] = s
+    row[6] = k + Math.sin(t * 1.1 + k) * .45 * motion; row[7] = .92
   }
-  return rows
+  return swirlCount + CLOUD_ORBIT
 }
 
-export function createGenieCloud(THREE, {lean = false} = {}) {
+export function createGenieCloud(THREE, {lean = false, entityStyle: initialStyle} = {}) {
   const root = new THREE.Group()
   root.name = 'Genie glyph cloud'
   root.visible = false
 
   const geometry = new THREE.OctahedronGeometry(1)
+  const blocks = new THREE.BoxGeometry(2, 2, 2)
+  const palettes = new Map(MORPH_ENTITIES.map(e => [e, e.palette.map(hex => new THREE.Color(hex))]))
   const material = new THREE.MeshBasicMaterial({toneMapped: false})
-  const motes = new THREE.InstancedMesh(geometry, material, CLOUD_POOL)
+  const capacity = lean ? 128 : POINT_COUNT
+  const motes = new THREE.InstancedMesh(geometry, material, capacity)
   motes.name = 'Genie swirl motes'
   motes.frustumCulled = false
   motes.setColorAt(0, new THREE.Color('#ffffff'))
@@ -99,77 +119,165 @@ export function createGenieCloud(THREE, {lean = false} = {}) {
   const white = new THREE.Color('#fdf6ff')
   const tint = new THREE.Color()
   const moteColor = new THREE.Color()
-  const live = []
-  let closed = false
+  const rows = rowPool(), morph = createMorph3DState(), pose = {}, input = {}, q = {}
+  const bounds = new Float64Array((capacity + 1) * 4)
+  const pairs = Array.from({length: capacity + 1}, () => [null, 0])
+  let activeStyle = null
+  const empty = {}
+  let closed = false, selected, count = 0, last = null, coverage = 0, startCoverage = 0, progress = 1
+  function track(x, y, z, r) {
+    const j = count++ * 4
+    bounds[j] = x; bounds[j+1] = y; bounds[j+2] = z; bounds[j+3] = r
+  }
+  // actorCells consumes one scratch vector synchronously. Keep both the iterator
+  // and each yielded pair in the pool, including the last one for the face.
+  const result = {value: null, done: false}
+  const iterator = {
+    [Symbol.iterator]() { return this },
+    next() {
+      result.done = this.i >= count
+      if (!result.done) {
+        const j = this.i * 4, pair = pairs[this.i++]
+        pair[0] = this.point.set(bounds[j], bounds[j+1], bounds[j+2])
+        pair[1] = bounds[j+3]
+        result.value = pair
+      }
+      return result
+    },
+  }
 
   return {
     root,
     get faceTexture() { return faceTex?.texture ?? null },
     get faceText() { return faceTex?.text ?? '' },
-    update({
-      visible = false,
-      anchor = {x: -2.32, y: 0.02, z: 1.07},
-      yaw = 0.11,
-      t = 0,
-      breathe = 1,
-      condense = 0,
-      emotion = 0,
-      calm = false,
-      reduced = false,
-      splitting = false,
-      contact = false,
-      colour = null,
-      lean: leanOverride = lean,
-    } = {}) {
-      live.length = 0
+    setModel3D(entry) { selected = entry },
+    get entityStyle() { return activeStyle },
+    update(options = empty) {
+      const followHome = options.model3D === undefined && selected === undefined && !options.splitting
+      const companion = followHome ? homeForm.pose : null
+      const {
+        visible = false, anchor = DEFAULT_ANCHOR, yaw = .11, t: time = 0, breathe = 1, condense = 0,
+        emotion = 0, calm = false, reduced = false, colour = null, lean: leanOverride = lean,
+        model3D = followHome ? homeForm.entry : selected ?? null,
+        morphT, vx = companion?.vx, vy = companion?.vy, look = companion?.look,
+        squash = companion?.squash, stir, stare = companion?.stare,
+      } = options
+      count = 0
       if (!visible || closed) {
+        last = null
         root.visible = false
         motes.count = 0
         faceMesh.visible = false
         return
       }
       root.visible = true
+      const style = entityStyle(options.entityStyle !== undefined ? options.entityStyle :
+        initialStyle !== undefined ? initialStyle : homeForm.style)
+      const palette = palettes.get(style)
+      if (style !== activeStyle) {
+        activeStyle = style
+        material.wireframe = !!style?.wireframe
+        motes.geometry = style?.blockGrid ? blocks : geometry
+        if (!faceTex) faceMat.color.copy(palette ? palette[5] : white)
+      }
       const baseColor = colour ? tint.copy(colour) : violet
-      const rows = cloudPieces({t, breathe: calm || reduced ? 0 : breathe, condense, lean: leanOverride})
+      const still = calm || reduced || breathe <= 0
+      const stepped = style && style.fpsCap < 60
+      const t = stepped ? Math.floor(time * style.fpsCap) / style.fpsCap : time
+      const grid = (style?.snapPx ?? 0) * .014
+      const clay = !still && style?.squash ? style.squash * Math.sin(t * 8) : 0
+      const entry = typeof model3D === 'string' ? repertoire.get(model3D) : model3D
+      const dt = Math.max(0, stepped && options.t != null && last != null ? t - last : options.dt ?? (last == null ? 0 : t - last))
+      if (entry !== morph.entry) {
+        startCoverage = coverage
+        progress = last == null ? 1 : 0
+        setMorph3D(morph, entry)
+      }
+      last = t
+      if (entry) {
+        const automatic = options.t == null && options.dt == null ? 1 : progress + dt / morph.morphDuration
+        progress = still ? 1 : Math.min(1, Math.max(0, morphT ?? automatic))
+        coverage = mix(startCoverage, 1, smooth(progress))
+        stepMorph3D(morph, dt, still, progress)
+        input.time = t; input.dt = dt; input.breathe = breathe; input.calm = still
+        input.vx = vx; input.vy = vy; input.look = look; input.squash = (squash ?? 0) + clay; input.stir = stir; input.stare = stare
+        computeBodyPose3D(input, morph.weights, pose)
+      } else coverage = 0
+      const n = coverage < 1 ? fillCloud(rows, t, still ? 0 : breathe, condense, leanOverride) : CLOUD_POOL
+      const total = coverage ? (leanOverride ? Math.min(capacity, 128) : capacity) : n
+      const size = (options.scale ?? 1) * (1 - condense * .65)
       const ax = anchor.x ?? -2.32
       const ay = anchor.y ?? 0.02
       const az = anchor.z ?? 1.07
 
-      for (let i = 0; i < rows.length && i < CLOUD_POOL; i++) {
-        const [ox, oy, oz, sx, sy, sz, tilt, heat] = rows[i]
-        pos.set(ax + ox, Math.max(0.06, ay + oy), az + oz)
+      for (let i = 0; i < total; i++) {
+        const row = rows[i % n]
+        let x = row[0], y = row[1], z = row[2], sx = row[3], sy = row[4], sz = row[5], tilt = row[6], heat = row[7]
+        if (coverage) {
+          const j = Math.floor(i * POINT_COUNT / total) * 6, a = morph.curPts
+          deformPoint3D(a[j], a[j+1], a[j+2], pose, q)
+          const s = (total === 128 ? .061 : .047) * size
+          x = mix(x, q.x * size, coverage); y = mix(y, 1.23 + q.y * size, coverage); z = mix(z, q.z * size, coverage)
+          sx = mix(i < n ? sx : 0, s, coverage); sy = mix(i < n ? sy : 0, s * 1.55, coverage); sz = mix(i < n ? sz : 0, s, coverage)
+          tilt = mix(tilt, pose.roll + a[j+3] * .5, coverage)
+          heat = mix(heat, Math.max(0, Math.min(1, .42 + .22 * q.z - .23 * a[j+3] + .3 * a[j+4])), coverage)
+        }
+        if (style) {
+          if (!still && style.spikeAmp) {
+            const k = style.spikeAmp * (.45 + (stir ?? 0)) * Math.max(0, Math.sin(i * GOLDEN + t * 4)) ** 5
+            x += (x - z * .2) * k; z += z * k; sy *= 1 + k
+          }
+          if (!still && style.waveAmp) y += style.waveAmp * Math.sin(x * 9 + z * 4 - t * 11)
+          if (!still && style.cascade) y += ((i * GOLDEN + t * 2) % 1 - .5) * .12
+          if (clay && !coverage) { y += (y - 1.23) * clay; x *= 1 - clay }
+          if (grid) { x = Math.round(x / grid) * grid; y = Math.round(y / grid) * grid; z = Math.round(z / grid) * grid }
+          if (style.blockGrid) { sy = sz = sx; tilt = 0 }
+          if (style.braid || style.hatch) { tilt = i % 2 ? .58 : -.58; sy *= 1.5 }
+          if (style.paperWash) { sx *= style.impasto ? 2.3 : 1.6; sy *= style.impasto ? .67 : 1.2 }
+        }
+        pos.set(ax + x, Math.max(.06, ay + y), az + z)
         matrix.compose(pos, quat.setFromAxisAngle(zAxis, tilt), scale.set(sx, sy, sz))
         motes.setMatrixAt(i, matrix)
-        moteColor.copy(baseColor).lerp(white, Math.min(1, heat * 0.85))
+        if (palette) {
+          const index = style.rgbSplit ? 3 + i % 2 : style.blockGrid ? 1 + i % 4 : Math.min(5, Math.floor(heat * 6))
+          moteColor.copy(palette[index])
+        } else moteColor.copy(baseColor).lerp(white, Math.min(1, heat * 0.85))
         motes.setColorAt(i, moteColor)
-        live.push([pos.x, pos.y, pos.z, Math.max(sx, sy, sz) * 1.35])
+        track(pos.x, pos.y, pos.z, Math.max(sx, sy, sz) * 1.35)
       }
-      motes.count = rows.length
+      motes.count = total
       motes.instanceMatrix.needsUpdate = true
       if (motes.instanceColor) motes.instanceColor.needsUpdate = true
 
       // Position & update the ASCII emoticon billboard over the Genie's head.
-      const expr = faceForRoomEmotion(emotion, {t, calm, reduced, breathe, splitting, contact})
-      faceTex?.update(expr)
+      const expr = options.text ?? companion?.text ?? faceForRoomEmotion(emotion, options)
+      faceTex?.update(expr, style)
       const faceY = ay + (condense > 0.5 ? 1.42 : 2.38)
       const faceZ = az + 0.42
-      faceMesh.position.set(ax, faceY, faceZ)
-      faceMesh.rotation.set(0, yaw * 0.5, 0)
       const fScale = 1 - condense * 0.22
-      faceMesh.scale.set(fScale, fScale, 1)
+      let x = ax, y = faceY, z = faceZ, w = fScale, h = fScale
+      if (coverage) {
+        const f = morph.curFace
+        deformPoint3D(f.x, f.y, f.z, pose, q)
+        x += coverage * q.x * size; y = mix(y, ay + 1.23 + q.y * size, coverage); z = mix(z, az + q.z * size, coverage)
+        w = mix(w, Math.max(.65, f.w * size * pose.radial / .68), coverage)
+        h = mix(h, Math.max(.65, f.h * size * pose.stretch / .34), coverage)
+      }
+      faceMesh.position.set(x, y, z)
+      faceMesh.rotation.set(0, yaw * .5 * (1 - coverage), coverage ? pose.roll * coverage : 0)
+      faceMesh.scale.set(w, h, 1)
       faceMesh.visible = true
-      live.push([ax, faceY, faceZ, 0.46 * fScale])
+      track(x, y, z, .46 * Math.max(w, h))
     },
-    * outline(point) {
-      for (const [x, y, z, r] of live) yield [point.set(x, y, z), r]
-    },
+    outline(point) { iterator.point = point; iterator.i = 0; return iterator },
     dispose() {
       if (closed) return
       closed = true
-      live.length = 0
+      count = 0
       root.removeFromParent()
       motes.dispose()
       geometry.dispose()
+      blocks.dispose()
       material.dispose()
       faceGeo.dispose()
       faceMat.dispose()

@@ -1,5 +1,6 @@
 // One lit MRT capture, shared by every look. Only ASCII and the explicitly
 // masked Hybrid branch call the Symbols resolve.
+import {worldStyle} from '../genie/pantheon-world.mjs'
 import * as THREE from 'spatial-three'
 import {pressDefaults, syncRealmAtlas} from './ascii/sheet.mjs'
 import {createStructure} from './ascii/structure.mjs'
@@ -100,6 +101,32 @@ void main(){
   let outputWidth=4, outputHeight=4, pixelRatio=1
   const realmAsciiState = {enabled: false, cellW: 6, cellH: 9, structuralMix: 0}
   const lookState = {id: DEFAULT_LOOK_ID, amt: LOOK_AMT_DEFAULT, size: LOOK_SIZE_DEFAULT}
+  // The display-space pass runs after tone mapping and before the DOM HUD.
+  const retro = pass(/* glsl */`
+    varying vec2 vUv;
+    uniform sampler2D sourceImage;
+    uniform vec2 uRes;
+    uniform int mode;
+    uniform float amount, gridSize;
+    const float bayer[16] = float[16](0.,8.,2.,10.,12.,4.,14.,6.,3.,11.,1.,9.,15.,7.,13.,5.);
+    void main() {
+      vec2 grid = floor(gl_FragCoord.xy / gridSize);
+      ivec2 tile = ivec2(mod(grid, 4.));
+      float bias = (bayer[tile.y * 4 + tile.x] + .5) / 16.;
+      vec3 raw = texture2D(sourceImage, vUv).rgb;
+      vec3 color;
+      if (mode == 1) {
+        vec2 dx = vec2(1.25 * gridSize / uRes.x, 0.);
+        vec3 phosphor = vec3(texture2D(sourceImage,vUv+dx).r,raw.g,texture2D(sourceImage,vUv-dx).b);
+        float light = dot(raw,vec3(.213,.715,.072));
+        color = (phosphor * vec3(.54,1.,1.) + light * vec3(.12,.38,.23)) * (1. - .28 * mod(grid.y,2.));
+      } else if (mode == 2) {
+        color = vec3(step(bias, dot(raw,vec3(.213,.715,.072))));
+      } else {
+        color = floor(clamp(raw,0.,1.) * 31. + bias) / 31.;
+      }
+      gl_FragColor = vec4(mix(raw, color, min(1.,amount)), 1.);
+    }`, {sourceImage: {value: null}, uRes, mode: {value: 0}, amount: {value: 1}, gridSize: {value: 1}})
   const lookRunner = createMaterialLookRunner(THREE, renderer)
   const press = pass(REALM_PRESS_FRAGMENT, {
     uWarp: look.uWarp, uHeat: look.uHeat, uSplit: look.uSplit,
@@ -153,6 +180,11 @@ void main(){
     u.uStructuralMix.value=realmAsciiState.structuralMix
   }
   function print(source,into,cloudMap) {
+    if (retro.uniforms.mode.value) {
+      retro.uniforms.sourceImage.value = source
+      draw(retro, into)
+      return
+    }
     if (!isNativeAsciiLook(lookState.id)) {
       lookRunner.render({id: lookState.id, srcTexture: source, width: done.width, height: done.height,
         amt: lookState.amt, size: lookState.size, into})
@@ -186,12 +218,16 @@ void main(){
     setLook({id, amt, size} = {}) {
       const prevId = lookState.id
       if (id !== undefined) {
-        lookState.id = normalizeLookId(id)
-        if (!isNativeAsciiLook(lookState.id)) lookRunner.prepare(lookState.id)
+        const style = worldStyle(id)
+        retro.uniforms.mode.value = style?.uniforms.filter ?? 0
+        lookState.id = retro.uniforms.mode.value ? id : normalizeLookId(style?.lookId ?? id)
+        if (!retro.uniforms.mode.value && !isNativeAsciiLook(lookState.id)) lookRunner.prepare(lookState.id)
       }
       if (amt !== undefined) lookState.amt = clampLookAmt(amt)
       if (size !== undefined) lookState.size = clampLookSize(size)
       else if (lookState.id !== prevId) lookState.size = defaultLookSize(lookState.id)
+      retro.uniforms.amount.value = lookState.amt
+      retro.uniforms.gridSize.value = lookState.size
       return {...lookState}
     },
     getLook() { return {...lookState} },
@@ -242,6 +278,9 @@ void main(){
       const frame=effects?.prepareFrame?.(camera,world,into?.width ?? outputWidth,into?.height ?? outputHeight)
       try {
         sizeTargets(frame?.width ?? outputWidth,frame?.height ?? outputHeight)
+        const snap = lookState.amt && worldStyle(lookState.id)?.uniforms.snap
+        if (snap) capture.snap.value.set(snap / lookState.size, snap * done.height / done.width / lookState.size)
+        else capture.snap.value.set(0, 0)
         renderer.setClearColor(clear,1)
         const g=capture.capture(world,camera,done.width,done.height)
         if(viewmodel?.visible && viewmodel.scene && viewmodel.camera) {
@@ -277,7 +316,7 @@ void main(){
       press.uniforms.tInk.value?.dispose()
       press.uniforms.tRealmAtlas.value?.dispose()
       for(const t of [titans,done,...down,...up]) t.dispose()
-      for(const m of [bright,spread,final,press]) m.dispose()
+      for(const m of [bright,spread,final,press,retro]) m.dispose()
       mesh.geometry.dispose()
     },
   }

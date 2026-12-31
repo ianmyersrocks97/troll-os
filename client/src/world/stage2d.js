@@ -2,6 +2,7 @@
 // Zero WebGL2 dependency; accepts an optional THREE namespace for PerspectiveCamera/Color parity.
 
 import {normalizeTheme} from './themes.js'
+import {worldStyle, filterPixels} from '../../../scaffold/interface/genesis/genie/pantheon-world.mjs'
 import {normalizeViewMode, cycleViewMode as nextViewMode, VIEW_LABELS, renderFp25D, renderFp2D, renderTopDown, stepGridMove, pickCenterEntity, fp2dBaseY, effectiveViewYaw} from './fp25d-renderer.js'
 import {spriteHasActionMotion, steppedFrame, SPRITE_CADENCE} from './fp25d-sprites.js'
 
@@ -27,11 +28,20 @@ export function createFallback2DStage({canvas, onFrame, onLost: _onLost, THREE, 
     uDomainColor: {value: new THREE.Color('#9f7bff')},
   }
   const camera = new THREE.PerspectiveCamera(55, 1, 0.08, 700)
+  let style = null
   const post = {
     depth: null,
     look: {uWarp: {value: 0}, uFlash: {value: 0}, uSlow: {value: 0}},
-    setLook() { return {id: 'ascii', amt: 1, size: 1} },
-    getLook() { return {id: 'ascii', amt: 1, size: 1} },
+    setLook({id} = {}) {
+      const next = worldStyle(id)
+      if (next !== style) {
+        style = next
+        dirty = true
+        if (canvas?.style) canvas.style.filter = style?.uniforms.filter ? '' : style?.cssFilter ?? ''
+      }
+      return post.getLook()
+    },
+    getLook() { return {id: style?.id ?? 'ascii', amt: 1, size: 1} },
     resize() {},
     render() {},
   }
@@ -170,6 +180,11 @@ export function createFallback2DStage({canvas, onFrame, onLost: _onLost, THREE, 
     drawHeader()
     print(ctx)
     ctx.restore()
+    if (style?.uniforms.filter && ctx.getImageData) {
+      const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height)
+      filterPixels(pixels, style.uniforms.filter)
+      ctx.putImageData(pixels, 0, 0)
+    }
   }
 
   function poseSignature(s = snap) {

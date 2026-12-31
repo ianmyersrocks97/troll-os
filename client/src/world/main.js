@@ -324,7 +324,13 @@ async function start() {
   const menus = createBlobMenuRegistry({act, open: name => panels.show(name), get: () => ({
     level, theme, themes: THEME_IDS.map(id => ({id, label: THEMES[id].label})), realmName: nameOf(realm?.god ?? panels.state.god), biomes: BIOME_ORDER.map(id => ({id, name: getBiomeSpec(id).name})), biome: base.biomeId, night: base.isNight,
     stars: base.gtaMonsters.stars, mobs: base.gtaMonsters.count, wanted: formatWantedStars(base.gtaMonsters.stars), building: buildMode, ascii: lookId === 'ascii' && (level === 'realm' ? realm.getAsciiSettings().asciiEnabled : worldAsciiOn), lookId, lookName: activeLookName(), lookAmt, lookSize, boxLooks:level==='base' && suite ? boxLooks : null, structuralMix, looks: GAME_LOOKS, lookGroups: LOOK_GROUPS, chat: genie.chat, is2D: Boolean(stage.is2D), viewMode: stage.viewMode ?? 'fp25d'})})
-  genie = createGenie({place: 'tree', menu: {title: 'World Tree', own: () => menus.page('genie').groups[0].items, stop: act.stopAll, live: !!readCoordinatorMeta()}, live: $('say'), lean, about: () => meter, spot: stage.is2D ? {side: 'right', get k() { return level === 'base' ? .4 : .88 }} : null,
+  // A saved preset may arrive before the tree, realm and panels exist.
+  let pantheonWorld = null
+  function onWorldStyle(style) {
+    pantheonWorld = style
+    if (genie) setLook(style?.lookId ?? 'ascii', {amt: 1, size: defaultLookSize(style?.lookId), silent: true, pantheon: true})
+  }
+  genie = createGenie({place: 'tree', onWorldStyle, menu: {title: 'World Tree', own: () => menus.page('genie').groups[0].items, stop: act.stopAll, live: !!readCoordinatorMeta()}, live: $('say'), lean, about: () => meter, spot: stage.is2D ? {side: 'right', get k() { return level === 'base' ? .4 : .88 }} : null,
     onPoke(page) { sound.wake(); genie.react('poke'); panels.toggle(page ?? 'genie') }, onRing: on => panels.ring(on), rect: () => $('side').getBoundingClientRect(),
     busy: () => level === 'base' && (gate.mode === 'COMBAT' || base.gtaMonsters.count > 0),
     /** Small talk about what is so right now, and only that. */
@@ -373,7 +379,7 @@ async function start() {
   const tuningKeys=['pixelHeight','supersample','featureStrength','texels','celBands','pixelPalette','dither','orthoSnap','cloudShadowStrength']
   let boxMode=null
   function activeLookName() {
-    return (level==='base' && boxMode && boxLooks.find(([id])=>id===boxMode)?.[1]) || getLook(lookId).name
+    return (level==='base' && boxMode && boxLooks.find(([id])=>id===boxMode)?.[1]) || (pantheonWorld?.uniforms.filter ? pantheonWorld.name : getLook(lookId).name)
   }
   function storeEffects() {
     if(!suite) return
@@ -408,8 +414,8 @@ async function start() {
     storeEffects()
   }
   function syncPostAscii() {
-    genie?.setSymbolsEnabled?.(lookId==='ascii' || lookId==='engraved')
-    stage.post?.setLook?.({id: lookId, amt: lookAmt, size: lookSize})
+    genie?.setWorldSymbols(!!pantheonWorld || lookId==='ascii' || lookId==='engraved')
+    stage.post?.setLook?.({id: pantheonWorld?.id ?? lookId, amt: lookAmt, size: lookSize})
     if (!stage.post?.setRealmAscii) return
     const asciiActive = lookId === 'ascii' && worldAsciiOn
     if (level === 'realm') {
@@ -428,17 +434,24 @@ async function start() {
       suiteControls?.sync()
     }
   }
-  function setLook(id, {amt, size, silent = false, fromEffects = false} = {}) {
+  function leavePantheonWorld() {
+    if (!pantheonWorld) return
+    pantheonWorld = null
+    genie.styles.releaseWorld()
+  }
+  function setLook(id, {amt, size, silent = false, fromEffects = false, pantheon = false} = {}) {
+    if (!pantheon && (id !== lookId || !silent || fromEffects)) leavePantheonWorld()
     if(!fromEffects && (id!==lookId || !silent)) leaveBoxMode()
     const prevId = lookId
-    lookId = normalizeLookId(id)
+    // The three extra display passes take Clean 3D as their source.
+    lookId = pantheonWorld?.uniforms.filter ? 'original' : normalizeLookId(id)
     if (amt !== undefined) lookAmt = clampLookAmt(amt)
     if (size !== undefined) lookSize = clampLookSize(size)
     else if (lookId !== prevId) lookSize = defaultLookSize(lookId)
     if (!isNativeAsciiLook(lookId)) lastFilterLook = lookId
     if (lookId === 'ascii') worldAsciiOn = true
     else if (lookId === 'engraved') worldAsciiOn = false
-    saveLook(globalThis.localStorage, {id: lookId, amt: lookAmt, size: lookSize})
+    if (!pantheonWorld) saveLook(globalThis.localStorage, {id: lookId, amt: lookAmt, size: lookSize})
     if (level === 'realm' && isNativeAsciiLook(lookId)) realm.setAsciiMode(lookId === 'ascii')
     syncPostAscii()
     if (!silent) {
@@ -453,6 +466,7 @@ async function start() {
   }
   /** Symbols, or the engraved press. A realm keeps its own choice. */
   function setPrint(on) {
+    leavePantheonWorld()
     leaveBoxMode()
     lookId = on ? 'ascii' : 'engraved'
     saveLook(globalThis.localStorage, {id: lookId, amt: lookAmt, size: lookSize})
@@ -1359,9 +1373,10 @@ async function start() {
     base.lamps = () => hold.lamps
   }
   await jobs.restore()
-  if (globalThis.location.hash.includes('dev')) globalThis.dev = {suite, suiteControls, gore, hold, see: (raw, t, fresh, aspect) => seeBody(readBody(raw, aspect), t, fresh), film, sky, setFlight, stage, room, jobs, tree, realm, base, player, aimBlock, foes, panels, genie, menus, act, keeper, gate, clock, head, link, handSigns, go, strike, punch: punchAction, weaveSpellSign, setBuildMode, setTheme, setLook, cycleLook, focusZone, castSpell: castCurrentSpell, teleport: teleportSpot, setSpellMode, setPrint, setBiome, cycleBiome, setTimeOfDay, syncPostAscii, addHeat: (n, r) => { const t = base.gtaMonsters.addHeat(n, r || 'dev', player.p); paintWorldBar(); return t }, spawnMonster: (k) => base.gtaMonsters.spawn(k, player.p), clearHeat: () => { base.gtaMonsters.reset(); paintWorldBar() }, feed: d => { T = last = d; tide() }, get level() { return level }, get mode() { return mode }, get tags() { return tags }, get theme() { return theme }, get worldAscii() { return worldAsciiOn }, get spellMode() { return spellMode }, get buildMode() { return buildMode }, get biomeId() { return base.biomeId }, get isNight() { return base.isNight }, get wantedStars() { return base.gtaMonsters.stars }, get wantedHeat() { return base.gtaMonsters.heat }}
+  if (globalThis.location.hash.includes('dev')) globalThis.dev = {setPantheonStyle: genie.setStyle, suite, suiteControls, gore, hold, see: (raw, t, fresh, aspect) => seeBody(readBody(raw, aspect), t, fresh), film, sky, setFlight, stage, room, jobs, tree, realm, base, player, aimBlock, foes, panels, genie, menus, act, keeper, gate, clock, head, link, handSigns, go, strike, punch: punchAction, weaveSpellSign, setBuildMode, setTheme, setLook, cycleLook, focusZone, castSpell: castCurrentSpell, teleport: teleportSpot, setSpellMode, setPrint, setBiome, cycleBiome, setTimeOfDay, syncPostAscii, addHeat: (n, r) => { const t = base.gtaMonsters.addHeat(n, r || 'dev', player.p); paintWorldBar(); return t }, spawnMonster: (k) => base.gtaMonsters.spawn(k, player.p), clearHeat: () => { base.gtaMonsters.reset(); paintWorldBar() }, feed: d => { T = last = d; tide() }, get level() { return level }, get mode() { return mode }, get tags() { return tags }, get theme() { return theme }, get worldAscii() { return worldAsciiOn }, get spellMode() { return spellMode }, get buildMode() { return buildMode }, get biomeId() { return base.biomeId }, get isNight() { return base.isNight }, get wantedStars() { return base.gtaMonsters.stars }, get wantedHeat() { return base.gtaMonsters.heat }}
   if (hive.isLive()) { askStages(); setInterval(askStages, 30_000) }
   const startInBox = new URLSearchParams(globalThis.location.search).get('sandbox')==='1'
+  if (pantheonWorld) onWorldStyle(pantheonWorld)
   handle = 1; keeper.begin(); go(startInBox ? 'base' : 'tree'); warp = 0; tide(); stage.start()
   if (stage.is2D) panels.say('WebGL2 is unavailable here. Showing 2D view; click gods or job cards, and press M or click me for everything else.', 7000)
   if (broken) panels.say(`Your saved base was damaged. ${state ? 'This is the copy from this browser' : 'This is a fresh one'}; the damaged file is kept as ${broken}.`, 12_000)

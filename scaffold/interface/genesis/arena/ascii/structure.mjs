@@ -57,7 +57,7 @@ const main=/\bvoid\s+main\s*\(\s*(?:void)?\s*\)/
 function attribute(code,type,name) {
   return new RegExp('(?:attribute|in)\\s+[^;]*\\b'+name+'\\b[^;]*;').test(code)?'':('in '+type+' '+name+';\n')
 }
-function inject(T,shader,variant,inverse,meta) {
+function inject(T,shader,variant,inverse,meta,snap) {
   const vs=shader.vertexShader, fs=shader.fragmentShader
   if(!main.test(vs) || !main.test(fs)) throw new Error('World shader requires a vertex and fragment main')
   const {kind,overlay,transparent,additive,hasUV,normal}=variant
@@ -74,6 +74,7 @@ function inject(T,shader,variant,inverse,meta) {
   // lighting and shadows stay in the source program and execute exactly once.
   shader.uniforms.hxMeta={value:meta}
   shader.uniforms.hxInverse=inverse
+  shader.uniforms.hxSnap=snap
   const io=`
     highp vec3 hxEye;
     highp vec3 hxVertexN;
@@ -84,11 +85,15 @@ function inject(T,shader,variant,inverse,meta) {
   shader.vertexShader=`
     uniform highp vec4 hxMeta;
     uniform highp mat4 hxInverse;
+    uniform highp vec2 hxSnap;
     ${decl}
     ${channel('out')}
     ${vs.replace(main,'void hxVertex()')}
     void main() {
       hxVertex();
+      if (hxSnap.x > 0. && gl_Position.w > 1.e-5) {
+        gl_Position.xy = floor(gl_Position.xy / gl_Position.w * hxSnap + .5) / hxSnap * gl_Position.w;
+      }
       vec4 view=hxInverse*gl_Position;
       hxEye=view.xyz/max(view.w,1.e-6);
       hxRow=${key};
@@ -183,6 +188,7 @@ function bindMaterial(T,source) {
 // Some materials are reused across differently tagged meshes. Unique binding
 // identities let WebGLRenderer upload a different hxMeta without recompiling.
 export function createStructure(T,renderer) {
+  const snap={value:new T.Vector2()}
   const target=new T.WebGLRenderTarget(1,1,{
     count:4,type:T.HalfFloatType,format:T.RGBAFormat,depthBuffer:true,
     depthTexture:new T.DepthTexture(1,1,T.UnsignedIntType),
@@ -266,7 +272,7 @@ export function createStructure(T,renderer) {
     const variant={kind,overlay,transparent:mixed,additive,hasUV,normal}
     proxy.onBeforeCompile=function(shader,r) {
       m.onBeforeCompile.call(m,shader,r)
-      inject(T,shader,variant,inverse,meta)
+      inject(T,shader,variant,inverse,meta,snap)
     }
     proxy.customProgramCacheKey=()=>m.customProgramCacheKey()+'|trollMrt3:'+style
     proxy.onBeforeRender=function(r,world,cam,geometry,object,group) {
@@ -379,7 +385,7 @@ export function createStructure(T,renderer) {
       scratch.dispose()
     }
   }
-  return {target,capture,prepare,
+  return {target,capture,prepare,snap,
     dispose(){
       for(const source of wrappers.keys())releaseSource(source)
       target.dispose()

@@ -1,0 +1,101 @@
+/* World filters stay on the picture, below the interactive HTML and the floating body. */
+html[data-world-style] :is(#flat pre, #stage > canvas, #roomCanvas) {
+  filter: var(--pantheon-world-filter, none);
+}
+
+html:is([data-world-style="crt_phosphor"], [data-world-style="bayer_halftone"], [data-world-style="ps1_psx"]) #roomCanvas {
+  filter: none;
+}
+
+/* A common surface contract keeps input layout stable across the three hosts. */
+html[data-ui-skin="neobrutalism"] { --heading-weight: 900; --heading-spacing: -.03em }
+html[data-ui-skin="orbit_radial"] { --panel-pattern: radial-gradient(ellipse at 50% 0%, #4bf3ce12, transparent 65%) }
+html[data-ui-skin="dos_tui"] { --edge-style: double; --heading-spacing: .09em }
+html[data-ui-skin="system_classic"] { --heading-decoration: underline double }
+html[data-ui-skin="nes_8bit"] { --heading-spacing: .12em; --heading-case: uppercase }
+html[data-ui-skin="win98"] { --edge-style: outset; --heading-weight: 700 }
+html[data-ui-skin="blueprint_tech"] {
+  --panel-pattern: linear-gradient(#aceaff12 1px, transparent 1px), linear-gradient(90deg, #aceaff12 1px, transparent 1px);
+  --tile: 18px 18px;
+}
+html[data-ui-skin="broadcast_tally"] { --heading-case: uppercase; --heading-spacing: .08em }
+html[data-ui-skin="swiss_mono"] { --heading-weight: 800; --heading-spacing: -.045em }
+html[data-ui-skin="tufte_print"] { --heading-weight: 500; --heading-style: italic }
+html[data-ui-skin="aero_ledger"] { --panel-pattern: linear-gradient(#ffffff96, transparent 72px); font-variant-numeric: tabular-nums }
+html[data-ui-skin="eink_parchment"] { --heading-decoration: underline; --heading-weight: 500 }
+html[data-ui-skin="highvis_industrial"] { --heading-case: uppercase; --heading-weight: 900 }
+
+html[data-ui-skin] :is(#surface, #grimoire, #works, #side, #flat, #prompt, #world-bar, body > header, body > footer) {
+  --ink: var(--text-primary);
+  --dim: var(--text-primary);
+  --line: var(--border-color);
+  --gold: var(--text-primary);
+  --mint: var(--text-primary);
+  --glass: var(--bg-surface);
+  color: var(--text-primary);
+  background: var(--bg-surface);
+  background-image: var(--panel-pattern, none);
+  background-size: var(--tile, auto);
+  border: var(--border-width) var(--edge-style, solid) var(--border-color);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-offset);
+  font-family: var(--font-critical);
+}
+html[data-ui-skin] :is(#surface, #grimoire, #side, #flat, body > header) :is(h1, h2, h3, .panelTitle) {
+  color: var(--text-primary);
+  font-family: var(--font-display);
+  font-weight: var(--heading-weight, 750);
+  font-style: var(--heading-style, normal);
+  letter-spacing: var(--heading-spacing, normal);
+  text-transform: var(--heading-case, none);
+  text-decoration: var(--heading-decoration, none);
+}
+html[data-ui-skin] :is(#surface, #grimoire, #side, #prompt, #world-bar, #flat) :is(button, select, input, textarea, kbd) {
+  color: var(--text-primary);
+  background: var(--bg-surface);
+  border: var(--border-width) var(--edge-style, solid) var(--border-color);
+  border-radius: var(--radius);
+  font-family: var(--font-critical);
+}
+html[data-ui-skin] :is(#surface, #grimoire, #side, #prompt, #world-bar) button:is(:hover, :focus-visible, [aria-pressed=true]) {
+  color: var(--on-accent);
+  background: var(--accent-primary);
+}
+
+/* Fixed geometry and type in the HUD. Use opaque, tested foreground/background pairs. */
+html[data-ui-skin] :is(#genie-ring button, #genie-says, #genie-note, [data-critical="true"]) {
+  box-sizing: border-box;
+  font-family: system-ui, "Segoe UI", sans-serif !important;
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
+  text-shadow: none;
+}
+html[data-ui-skin] #genie-ring { font-family: system-ui, "Segoe UI", sans-serif }
+html[data-ui-skin] #side button :is(small, b),
+html[data-ui-skin] #side button::before,
+html[data-ui-skin] #side button::after { color: inherit }
+html[data-ui-skin] #genie-note { padding: 3px 5px }
+html[data-ui-skin] #genie-note b,
+html[data-ui-skin] #genie-says.ask::after,
+html[data-ui-skin] #genie-ring .more span::after { color: inherit }
+html[data-ui-skin] #genie-ring button:is(:hover, :focus, [aria-checked=true]) {
+  background: var(--accent-primary);
+  color: var(--on-accent);
+}
+html[data-ui-skin] #genie-ring button:focus-visible {
+  outline: 2px solid var(--text-primary);
+  box-shadow: 0 0 0 5px var(--bg-surface);
+}
+html[data-ui-skin] :is(#genie-ring button, [data-critical="true"], button.danger, button[data-danger], button[aria-label="Stop"], #do-stop) {
+  min-width: 44px !important;
+  min-height: 44px !important;
+  font-family: system-ui, "Segoe UI", sans-serif !important;
+}
+html[data-ui-skin] :is(button.danger, button[data-danger="true"], #do-stop, button[aria-label="Stop"]) {
+  background: var(--danger-bg) !important;
+  color: var(--on-danger) !important;
+  border-color: var(--on-danger) !important;
+  font-family: system-ui, "Segoe UI", sans-serif !important;
+}

@@ -3,6 +3,7 @@
 // from a 2x4 reduction of it. The engraved press then inks that symbol with the
 // colour under each pixel, as on Ian's boards; the other palettes use one pigment
 // per cell. The scene's full-colour buffer is never attached to the page.
+import {filterPixels, worldStyle} from '../genie/pantheon-world.mjs'
 import {expand} from '../glyphs.mjs'
 
 const ASCII = "  ..:,-~^+=i!|/\\?rcv)(<>*xzsaoe%#&$8B@"
@@ -143,7 +144,7 @@ export function createPress(canvas,staged=__GLYPHS__){
   const out=canvas.getContext('2d',{alpha:false})
   const source=document.createElement('canvas')
   const ctx=source.getContext('2d',{willReadFrequently:true})
-  let atlas,frame,paper,scene,counts,background,seen,low,previous=null,active=null,tone=null,toneAt=''
+  let atlas,frame,paper,filtered,scene,counts,background,seen,low,previous=null,active=null,tone=null,toneAt=''
   function resize(size){
     const {cols,rows,cw,ch}=size
     if(frame&&frame.cols===cols&&frame.rows===rows&&frame.cw===cw&&frame.ch===ch)return
@@ -153,6 +154,7 @@ export function createPress(canvas,staged=__GLYPHS__){
     low=new Uint8ClampedArray(cols*rows*32)
     atlas=makeAtlas(cw,ch,staged)
     frame={...size,ids:new Uint16Array(cols*rows),ascii:new Uint8Array(cols*rows)}
+    filtered=null
     paper=out.createImageData(canvas.width,canvas.height)
     background=new Uint32Array(paper.data.buffer)
     scene=counts=null
@@ -309,8 +311,22 @@ export function createPress(canvas,staged=__GLYPHS__){
         }
       }
     }
-    if(area)out.putImageData(paper,0,0,x0*cw,y0*ch,(x1-x0)*cw,(y1-y0)*ch)
-    else out.putImageData(paper,0,0)
+    // Never filter the cached engraving itself. A repeated partial redraw must not
+    // darken scanlines or alter the text export, lens data, or gallery thumbnails.
+    const mode=canvas.id==='roomCanvas' && worldStyle(document.documentElement?.dataset.worldStyle)?.uniforms.filter
+    if(mode){
+      filtered??=out.createImageData(canvas.width,canvas.height)
+      const left=x0*cw,right=x1*cw,top=y0*ch,bottom=y1*ch
+      if(area)for(let y=top;y<bottom;y++){
+        const start=y*dw+left*4,end=y*dw+right*4
+        filtered.data.set(pixels.subarray(start,end),start)
+      }
+      else filtered.data.set(pixels)
+      filterPixels(filtered,mode,left,top,right,bottom)
+    }else filtered=null
+    const output=filtered??paper
+    if(area)out.putImageData(output,0,0,x0*cw,y0*ch,(x1-x0)*cw,(y1-y0)*ch)
+    else out.putImageData(output,0,0)
     if(keep)previous={words,contrast,palette,extreme,exposure}
     if(area){                            // the totals are of the whole view, also when only a part was printed
       used=distinct=0

@@ -1,7 +1,8 @@
 // BlobMenuRegistry: what the Genie's ring holds in the World Tree: everything the old top bar and the row under it could do.
 // An item is {id, label, key?, hint?, quip?, on?, danger?, stay?, items? | run}. quip is what he says when you point at it.
+import {forms3DMenu, stylesMenu} from '../../../../scaffold/interface/genesis/genie/menu.mjs'
 /** act: what a hand can do. get(): how things stand now. open(page): he turns into that window. */
-export function createBlobMenuRegistry({act, get, open}) {
+export function createBlobMenuRegistry({act, get, open, genie}) {
   const spot = (id, label, hint, quip) => ({id: 'spot-' + id, label, hint, quip, run: () => act.spot(id)})
   const flat = page => PAGES[page]().groups.flatMap(g => g.items), PAGES = {
     genie: () => ({title: 'Pocket Troll Menu', groups: [{items: [
@@ -11,6 +12,9 @@ export function createBlobMenuRegistry({act, get, open}) {
       {id: 'arcane', label: 'Arcane', key: 'V', hint: 'The look of everything', quip: 'Makeover time. Not me. I am perfect.', items: arcane},
       {id: 'wire', label: 'Wire', key: 'L', hint: 'Logs, events, commands', quip: 'My diary. Mostly numbers.', run: () => open('wire')},
       {id: 'settings', label: 'Settings', hint: 'Save, sound, camera, keys', quip: 'Knobs! I love knobs.', run: () => open('menu')},
+      // Standalone registries can supply the controller. The shared ring already supplies this at its root.
+      genie && forms3DMenu(genie),
+      genie && stylesMenu(genie),
       get().level === 'realm' && {id: 'realm', label: get().realmName + '’s desk', hint: 'Queue and overrides', quip: 'Shh. Gods at work.', run: () => open('realm')},
     ].filter(Boolean)}]}),
     travel: () => ({groups: [
