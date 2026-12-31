@@ -8,6 +8,7 @@ import {nextTheme, normalizeTheme, readSavedTheme, saveTheme} from './themes.js'
 import {GODS, PANTHEON_ROSTER} from '../../../scaffold/interface/genesis/arena/roster.mjs'
 import {VIEW_LABELS, normalizeViewMode, effectiveViewYaw, fp2dStepSpec, fp2dBaseY, pickFp2DBlock} from './fp25d-renderer.js'
 
+import {TRACK_A_STYLES} from '../../../scaffold/interface/genesis/genie/pantheon-world.mjs'
 const SAVE_KEY = 'hexgenie-world-lite-v1'
 const MINI_THREE = {
   Color: class { constructor(v) { this.value = v } },
@@ -350,6 +351,12 @@ function startLite() {
 
   syncSnapshot()
   updateHud()
+  const styles = document.createElement('select')
+  styles.setAttribute('aria-label', 'World style (Track A)')
+  styles.add(new Option('World style', 'default'))
+  for (const style of TRACK_A_STYLES) styles.add(new Option(style.name, style.id))
+  styles.onchange = () => { stage.post.setLook({id: styles.value}); stage.draw() }
+  $('hud').append(styles)
   stage.start()
   say(`${VIEW_LABELS[stage.viewMode]} ready: zero WebGL, CPU-only Canvas2D.`)
   globalThis.liteDev = {stage, room, player, bots, get jobs() { return jobs }, get yaw() { return yaw }, get level() { return level }, setYaw(y) { yaw = Number(y) || 0; syncSnapshot(); stage.draw() }, setLevel, cycleView, doAction, handleStep}

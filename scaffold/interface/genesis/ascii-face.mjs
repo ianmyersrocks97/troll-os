@@ -258,7 +258,7 @@ export function createFaceTexture(THREE, {width = 256, height = 128} = {}) {
   texture.magFilter = THREE.LinearFilter
   texture.generateMipmaps = false
 
-  let current = ''
+  let current = '', ink = null
   let fontReady = false
   let disposed = false
 
@@ -266,11 +266,11 @@ export function createFaceTexture(THREE, {width = 256, height = 128} = {}) {
     if (disposed || !ctx) return
     ctx.clearRect(0, 0, width, height)
     // Solid dark face plate behind the emoticon so opaque alpha cut-outs stay sharp.
-    ctx.fillStyle = '#120822'
+    ctx.fillStyle = ink?.faceBg ?? '#120822'
     ctx.beginPath()
     ctx.ellipse(width / 2, height / 2, width * 0.46, height * 0.42, 0, 0, Math.PI * 2)
     ctx.fill()
-    ctx.strokeStyle = '#b578e4'
+    ctx.strokeStyle = ink?.faceGlow ?? '#b578e4'
     ctx.lineWidth = 6
     ctx.stroke()
 
@@ -279,10 +279,10 @@ export function createFaceTexture(THREE, {width = 256, height = 128} = {}) {
     ctx.textAlign = 'center'
     ctx.textBaseline = 'middle'
     ctx.lineJoin = 'round'
-    ctx.strokeStyle = '#fdf6ff'
+    ctx.strokeStyle = ink?.faceFg ?? '#fdf6ff'
     ctx.lineWidth = 4
     ctx.strokeText(text, width / 2, height * 0.53)
-    ctx.fillStyle = '#ffffff'
+    ctx.fillStyle = ink?.faceFg ?? '#ffffff'
     ctx.fillText(text, width / 2, height * 0.53)
     texture.needsUpdate = true
   }
@@ -298,9 +298,10 @@ export function createFaceTexture(THREE, {width = 256, height = 128} = {}) {
     texture,
     get text() { return current },
     get fontReady() { return fontReady },
-    update(text) {
+    update(text, style = null) {
       const next = typeof text === 'string' && text.length ? text : ':)'
-      if (next === current) return false
+      if (next === current && ink === style) return false
+      ink = style
       current = next
       paint(next)
       return true

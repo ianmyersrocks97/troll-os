@@ -409,7 +409,8 @@ async function main() {
 
   // ---- the Genie who is the menu; the hero called Genie is another one
   const turn = page => () => { if (hero) app.heroCity(false); book.show(page); $('page').focus({preventScroll: true}) }
-  const helper = createGenie({place: 'arena', lean: stage.lean, spot: {side: 'left', k: .28}, still: () => settings.calm, busy: () => theatre.fighting || !!hero || !!lesson,
+  const helper = createGenie({place: 'arena',
+    onWorldStyle: style => stage.post.setLook({id: style?.id ?? 'ascii', amt: 1, calm: settings.calm}), lean: stage.lean, spot: {side: 'left', k: .28}, still: () => settings.calm, busy: () => theatre.fighting || !!hero || !!lesson,
     size: () => { const m = Math.min(innerWidth, innerHeight); return Math.min(140, Math.max(84, m * .17)) },
     menu: {title: 'Arcane Arena', live: !!readCoordinatorMeta(), stop: halt, own: () => [
       {id: 'gods', label: 'Spell book', hint: 'Gods, spells, lessons', quip: 'I can read. Mostly the pictures.', run: turn('gods')},

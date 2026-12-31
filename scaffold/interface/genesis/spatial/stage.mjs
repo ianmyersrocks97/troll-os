@@ -116,7 +116,7 @@ export function createStage(canvas,read,report,cues={}){
     const moving=(drag&&dragged)||reset||spin||(beatTimer&&!alive)||entrance>0||alive&&!still&&space.sweeping(now)
     const size=sizeFor(box.width,box.height,actual,s.detail)
     view.cols=size.cols;view.rows=size.rows
-    press.resize(moving?{...size,cw:4,ch:6}:size)
+    press.resize(moving?{...size,cw:4,ch:6}:size,still)
     // When nothing but him has moved, draw and engrave only the part of the view he is in.
     const partly=only&&settled&&!moving&&alive&&!space.fading
     if(partly&&space.reading){          // the graphics card is behind: let it finish, then draw his latest pose
@@ -190,7 +190,7 @@ export function createStage(canvas,read,report,cues={}){
     }
     if(graph&&actual!=='3D')anchors=drawLinks(c,graph,angle)
     const info=press.print({palette:s.palette,contrast:s.contrast,entrance:glyph??entrance,reuse:stable,extreme:actual==='Extreme ASCII',plate:actual!=='3D'||reel,
-      exposure:reel?1.46:actual==='3D'?1:1.12})
+      exposure:reel?1.46:actual==='3D'?1:1.12,calm:still})
     display={actual,anchors,graph,reel}
     report({actual,reason,source,absent,frames:++frames,...info,triangles,drawCalls,
       ms:performance.now()-start},anchors)

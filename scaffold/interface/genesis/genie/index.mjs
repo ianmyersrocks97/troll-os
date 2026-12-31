@@ -1,12 +1,17 @@
 // The Genie: he floats beside you, talks to you, pulls faces at what you do, and is the menu. The same one on every screen: World Tree,
 // Home Room and Arcane Arena. He is a shortcut button: tap for the ring, hold for your favourite, drag to park. This file joins his parts:
 // state what he is doing, faces his face, lines his words, menu what is in the ring, ring how it lies, body the symbols he is made of.
-import FORMS from '../genie-forms.json'
+import FORMS from '../genie-forms.json' with {type: 'json'}
 import CSS from './genie.css?raw'
+import {createPantheonStyleController} from './pantheon-styles.mjs'
+import {createScreenRippleOverlay} from './style-ripple.mjs'
+// Vite inlines the second sheet into offline builds. Plain Node has no CSS loader for skins.
+const skins = import.meta.env ? import.meta.glob('./pantheon-skins.css', {query: '?raw', import: 'default', eager: true})['./pantheon-skins.css'] : ''
 import {createBlobStateMachine} from './state.mjs'
 import {createAsciiFaceController} from './faces.mjs'
 import {createLines} from './lines.mjs'
-import {createGenieBody, formShape, blobShape, windowShape, ringShape} from './body.mjs'
+import {createGenieBody, formShape, blobShape, windowShape, ringShape, model3DShape} from './body.mjs'
+import {homeForm, repertoire} from './morph3d.mjs'
 import {createRing, findItem} from './ring.mjs'
 import {createMenu} from './menu.mjs'
 import {parkAt, spotOf} from './park.mjs'
@@ -25,7 +30,7 @@ const store = {get(k) { try { return JSON.parse(localStorage.getItem(k)) } catch
 /** Puts him on the page: his canvas, his button, his words and his ring. */
 function stand(live) {
   const make = (tag, id, props = {}) => { const e = document.createElement(tag); e.id = id; for (const [k, v] of Object.entries(props)) e.setAttribute(k, v); document.body.append(e); return e }
-  const style = document.createElement('style'); style.textContent = CSS; document.head.append(style)
+  const style = document.createElement('style'); style.textContent = CSS + '\n' + skins; document.head.append(style)
   const canvas = make('canvas', 'genie-ink', {'aria-hidden': 'true'}), root = make('div', 'genie-ring', {role: 'menu', hidden: ''}), note = make('p', 'genie-note', {hidden: '', 'aria-hidden': 'true'})
   const button = make('button', 'genie', {type: 'button', 'aria-label': 'Pocket Troll Menu', 'aria-expanded': 'false', 'aria-controls': 'genie-ring', 'aria-haspopup': 'menu'})
   note.append(document.createElement('b'), document.createElement('span'))
@@ -36,7 +41,7 @@ function stand(live) {
  *  onPoke(page): he was clicked, and page is what he had just offered, if anything. onRing(open): the ring came or went. busy(): the player has his hands full, so no small talk.
  *  reading(): a page is open under him, so no small talk that would cover it; news still shows.
  *  facts(): things he may mention. about(): a line for the middle of the ring. rect(): where the open page lies. */
-export function createGenie({place: where, menu: what, live: ear, lean, size, spot = null, still = () => false, onPoke, onRing = () => {}, busy = () => false, reading = () => false, facts = () => [], about, rect, rng = Math.random}) {
+export function createGenie({place: where, menu: what, live: ear, lean, size, spot = null, still = () => false, onPoke, onWorldStyle, onAppearanceChange, onRing = () => {}, busy = () => false, reading = () => false, facts = () => [], about, rect, rng = Math.random}) {
   const {canvas, root, note, button, bubble, live, edge} = stand(ear), wants = matchMedia('(prefers-reduced-motion: reduce)')
   let calm = wants.matches || still(), parked = store.get('hexgenie-park'), favourite = store.get('hexgenie-favourite'), picking = false, wasOpen = false, drawn = ''
   const body = createGenieBody({canvas, lean, calm: () => calm}), lines = createLines(rng, where), roams = where === 'tree'
@@ -48,31 +53,67 @@ export function createGenie({place: where, menu: what, live: ear, lean, size, sp
   let t = 0, act = null, actT = 0, nextAct = 9, chat = 'lots', nextTalk = 6, lastTopic = -99, said = null, waiting = null, blob = 0, blobT = 0, stopped = false, fitted = '', later = null, offer = null, offerTill = 0
   try { const c = localStorage.getItem('hexgenie-chat'); if (c in SECONDS) chat = c } catch { /* no memory here */ }
   const tall = size ?? (() => Math.min(innerWidth, innerHeight) * (innerWidth < 700 ? .27 : .29))
+  let model = null, until = 0
+  const modelShape = height => model3DShape(model, height, lean ? 768 : 1024)
+  function morphTo(id, {hold = true} = {}) {
+    const entry = repertoire.get(id)
+    if (!entry) return null
+    model = entry; until = hold ? Infinity : t + 4 + rng() * 2
+    act = later = null; drawn = ''
+    wear(); body.stir(.85)
+    return entry
+  }
+  function clearMorph() {
+    model = act = later = null; until = 0; drawn = ''
+    nextAct = t + 8 + rng() * 10
+    wear()
+  }
+  function randomModel(category) {
+    const pool = category ? repertoire.byCategory(category) : repertoire.list()
+    const choices = pool.length > 1 && model ? pool.filter(e => e.id !== model.id) : pool
+    return choices[Math.floor(rng() * choices.length)]
+  }
   const brain = createBlobStateMachine({morph: calm ? .01 : .5, rng, onChange(now, was) {
     face.stare(now === 'FOURTH_WALL_STARE')
     if (now === 'FOURTH_WALL_STARE') { act = null; wear(); if (chat !== 'news' && !busy() && !ring.open) talk(rng() < .5 ? 'ask' : 'stare') }
     if (now !== 'COMPANION_IDLE' || was === 'FOURTH_WALL_STARE') return
     act = null
     // What happened while he was still a window, he does now.
-    if (later?.till > t) { const l = later; later = null; brain.react(l.secs); act = l.shape }
+    if (later?.till > t && until !== Infinity) {
+      const l = later; later = null; brain.react(l.secs)
+      if (l.entry) return morphTo(l.entry.id, {hold: false})
+      act = l.shape
+    }
     wear()
   }})
   /** Puts on the shape for what he is doing now. */
   function wear() {
-    if (ring.shape) return body.become(ringShape(ring.shape, blob))
+    if (where === 'home') {
+      if (homeForm.entry !== model) {
+        homeForm.pose = null
+        homeForm.entry = model
+        onAppearanceChange?.()
+      }
+    }
+    if (ring.shape) {
+      const preview = model && (ring.path.includes('forms3d') || ring.path.includes('styles13')) ? modelShape(ring.shape.tall * .7) : null
+      return body.become(ringShape(ring.shape, blob, preview))
+    }
     if (brain.menu !== null) { const r = rect(); fitted = [r.width, r.height, brain.menu].join(); return body.become(windowShape(r.width, r.height, brain.menu, body.unit)) }
-    body.become(act ? formShape(FORM.get(act), tall() * 1.25) : blobShape(tall(), blob))
+    body.become(model ? modelShape(tall()) : act ? formShape(FORM.get(act), tall() * 1.25) : blobShape(tall(), blob))
   }
   const show = (text, secs, mood, important, page) => { said = {text, n: 0, left: secs, important}; offer = page; offerTill = Infinity; bubble.textContent = ''; bubble.classList.add('on'); bubble.classList.toggle('ask', !!page); if (mood) face.flash(mood, Math.min(secs, 3)) }
   /** Small talk. It waits for real news to finish, and never goes to a screen reader. With only the news on, there is none, whoever asks for it. */
   function talk(topic, line = lines.pick(topic)) { if (!line || chat === 'news') return; if (reading()) { nextTalk = t + 6; return } if (said?.important) waiting = {...line, till: t + 7}; else show(line.text, 1.8 + line.text.length * .055 + (line.page ? 1.5 : 0), line.mood, false, line.page); nextTalk = t + SECONDS[chat] * (.75 + rng() * .5) }
   function idle(dt) {
-    if ((blobT -= dt) < 0 && !act && !brain.menu && !calm) { blobT = 2.6; blob = (blob + 1) % 7; if (brain.state !== 'COMPANION_REACTIVE') wear() }
+    if (model && t >= until) clearMorph()
+    if (!model && (blobT -= dt) < 0 && !act && !brain.menu && !calm) { blobT = 2.6; blob = (blob + 1) % 7; if (brain.state !== 'COMPANION_REACTIVE') wear() }
     if (ring.open || drag) return
     if (brain.state !== 'COMPANION_IDLE') return
     if (act && (actT -= dt) < 0) { act = null; nextAct = t + 8 + rng() * 10; wear() }
     if (busy()) { if (act) { act = null; wear() } return }
-    if (!act && t > nextAct && !calm) {
+    if (!model && !act && t > nextAct && !calm) {
+      if (rng() < .3) { const pick = randomModel(); if (pick) { face.flash('grin'); return morphTo(pick.id, {hold: false}) } }
       const name = rng() < .7 ? ACTS[Math.floor(rng() * ACTS.length)] : POSES[Math.floor(rng() * POSES.length)]
       if (name === 'chasing' && (!roams || t - mouse.t > 6)) return void (nextAct = t + 2)
       act = 'genie-' + name; actT = 5.5 + rng() * 3; wear(); if (chat === 'lots' && lines.has(name) && !said) return talk(rng() < .5 ? 'ask' : name)
@@ -95,7 +136,7 @@ export function createGenie({place: where, menu: what, live: ear, lean, size, sp
     t += dt; calm = wants.matches || still(); brain.update(dt); face.update(dt); idle(dt)
     if (brain.menu !== null) { const r = rect(); if (fitted !== [r.width, r.height, brain.menu].join()) wear() }
     const [gx, gy, gs] = goal(), menu = brain.menu !== null, held = menu || ring.open || drag, k = held ? 150 : 46, damp = held ? 21 : 9.5, bob = held || calm ? 0 : Math.sin(t * 1.7) * tall() * .045
-    if (calm) { at.x = gx; at.y = gy; at.scale = gs; at.squash = 0 } else {
+    if (calm) { at.x = gx; at.y = gy; at.scale = gs; at.squash = at.vx = at.vy = at.vs = 0 } else {
       at.vx += ((gx + (held ? 0 : turn.x + Math.sin(t * .8) * (roams ? 5 : 2)) - at.x) * k - at.vx * damp) * dt; at.vy += ((gy + bob + (held ? 0 : turn.y) - at.y) * k - at.vy * damp) * dt; at.x += at.vx * dt; at.y += at.vy * dt
       at.scale += (gs - at.scale) * (1 - Math.exp(-dt * 5)); at.vs += (-at.squash * 210 - at.vs * 9) * dt; at.squash += at.vs * dt; turn.x *= Math.exp(-dt * 4); turn.y *= Math.exp(-dt * 4)
     }
@@ -108,10 +149,15 @@ export function createGenie({place: where, menu: what, live: ear, lean, size, sp
       face.talk(said.n < said.text.length); if (said.n >= said.text.length && (said.left -= dt) < 0) { said = null; offerTill = t + 3; bubble.classList.remove('on') }
     } else if (waiting) { const w = waiting; waiting = null; if (w.till > t) talk('', w) }
     // Left alone he fades, as a shortcut button does; one word or one move and he is all there.
-    const dim = !held && !said && !act && brain.quiet > 5 && brain.state === 'COMPANION_IDLE'; canvas.classList.toggle('dim', dim)
+    const dim = !held && !said && !act && !model && !body.rippling && brain.quiet > 5 && brain.state === 'COMPANION_IDLE'; canvas.classList.toggle('dim', dim)
     // When nothing may move, nothing is drawn again until something is different.
-    const now = calm ? [x, y, at.scale, face.text, !!said, act, blob, brain.menu, fitted, ring.path, ring.shape?.iw, innerWidth, innerHeight, inked, look.map(v => v.toFixed(1)), dim].join() : ''
-    if (!calm || now !== drawn) body.draw(calm ? 1 : dt, {x, y, scale: at.scale, sx: 1 + sq * .55, sy: 1 - sq * .5, look, text: face.text, expression: face.expression, loud: face.loud || !!said, act, mouse: t - mouse.t < 1.2 ? [mouse.x, mouse.y] : null})
+    const now = calm ? [x, y, at.scale, face.text, !!said, act, model?.id, blob, brain.menu, fitted, ring.path, ring.shape?.iw, innerWidth, innerHeight, inked, look.map(v => v.toFixed(1)), dim].join() : ''
+    if (!calm || now !== drawn) {
+      const pose = {x, y, vx: at.vx, vy: at.vy, squash: sq, stare: brain.state === 'FOURTH_WALL_STARE',
+        scale: at.scale, sx: 1 + sq * .55, sy: 1 - sq * .5, look, text: face.text, expression: face.expression, loud: face.loud || !!said, act, mouse: t - mouse.t < 1.2 ? [mouse.x, mouse.y] : null}
+      if (where === 'home' && model) homeForm.pose = pose
+      body.draw(calm ? 1 : dt, pose)
+    }
     drawn = now; place(menu, x, y); return dim
   }
   /** The bubble and the real button follow him. */
@@ -179,14 +225,53 @@ export function createGenie({place: where, menu: what, live: ear, lean, size, sp
   const next = slow => calm && !roams ? setTimeout(() => loop(performance.now()), held() ? 40 : 160) : slow && !roams ? setTimeout(() => requestAnimationFrame(loop), 90) : requestAnimationFrame(loop)
   const loop = now => { if (stopped) return; const dt = Math.min(calm && !roams ? .25 : .05, (now - last) / 1000); if (lean && now - last < 30) return next(false); last = now; next(dt > 0 && frame(dt)) }
   const held = () => ring.open || drag || brain.menu !== null || !!said
+  let storage, worldSymbols = true, explicitSymbols
+  try { storage = globalThis.localStorage } catch { /* file: storage can be blocked */ }
+  const screen = createScreenRippleOverlay({doc: document})
+  function syncSymbols() {
+    screen.setSymbolsEnabled(explicitSymbols !== false)
+    body.setSymbolsEnabled(explicitSymbols ?? (worldSymbols || !!body.style))
+    drawn = ''
+  }
+  const styles = createPantheonStyleController({doc: document, storage,
+    /** The worlds and the room make their own wave from their own picture; the page around them needs this one. */
+    swap(layer, paint, fromId, toId) {
+      if (layer === 'trackA' && (onWorldStyle || document.getElementById('roomCanvas'))) return paint()
+      screen.sweep(paint, {fromId, toId, calm: wants.matches || still()})
+    },
+    onTrackA(style) {
+      if (onWorldStyle) onWorldStyle(style)
+      else {
+        const root = document.documentElement
+        if (style) root?.style.setProperty('--pantheon-world-filter', style.cssFilter)
+        else root?.style.removeProperty('--pantheon-world-filter')
+        onAppearanceChange?.()
+      }
+    },
+    onEntity(style) {
+      body.setStyle(style)
+      if (where === 'home') { homeForm.style = style; onAppearanceChange?.() }
+      syncSymbols()
+    },
+  })
   const api = {
+    styles, setStyle: styles.applyPreset, setTrackA: styles.setTrackA, setTrackB: styles.setTrackB,
+    setEntityStyle: styles.setEntityStyle, nextStyle: styles.nextPreset, resetStyle: styles.reset,
+    randomizeStyle: (random = rng) => styles.randomize(random),
+    get currentStyle() { return styles.current },
+    repertoire, morphTo, clearMorph,
+    get currentModel3D() { return model },
+    morphNext(category) { return morphTo(repertoire.next(model?.id, category)?.id) },
+    morphRandom(category) { return morphTo(randomModel(category)?.id) },
+    registerModel3D(input, meta) {
+      const entry = repertoire.register(input, meta)
+      if (entry.id === model?.id) { model = entry; drawn = ''; wear() }
+      return entry
+    },
     brain, face, ring, get favourite() { return favourite }, get parked() { return parked }, get chat() { return chat }, get act() { return act },
     get symbolsEnabled() { return body.symbolsEnabled },
-    setSymbolsEnabled(on) {
-      if (body.symbolsEnabled === Boolean(on)) return
-      body.setSymbolsEnabled(on)
-      drawn = ''
-    },
+    setSymbolsEnabled(on) { explicitSymbols = Boolean(on); syncSymbols() },
+    setWorldSymbols(on) { worldSymbols = Boolean(on); syncSymbols() },
     setChat(v) { if (!(v in SECONDS)) return; chat = v; nextTalk = t + SECONDS[v]; try { localStorage.setItem('hexgenie-chat', v) } catch { /* no memory here */ } },
     /** The ring, or one of its sections. */
     openRing: (path = []) => openRing(path),
@@ -209,13 +294,19 @@ export function createGenie({place: where, menu: what, live: ear, lean, size, sp
       const [mood, squash, chance, big] = r; at.vs += squash * 26 * (rng() < .3 ? -1 : 1); face.flash(mood, 1.5); body.stir(squash * 1.2)
       const shape = form && FORM.has(form) ? form : big ? 'genie-' + big : null
       const secs = form ? 4.2 : big ? 2.4 : 1.3
-      if (brain.react(secs)) { if (shape !== act && !calm && !ring.open) { act = shape; wear() } } else if (shape && !calm) later = {shape, secs, till: t + 1.2}
+      const free = brain.react(secs)
+      if (!calm && !ring.open && until !== Infinity) {
+        const entry = form ? repertoire.get(form.replace(/^genie-as-/, '')) : big && rng() < .3 ? randomModel() : null
+        if (!free) { if (shape || entry) later = {shape, entry, secs, till: t + 1.2} }
+        else if (entry) morphTo(entry.id, {hold: false})
+        else if (shape !== act && !model) { act = shape; wear() }
+      }
       if (chat === 'news' || rng() > chance || kind !== 'quip' && chance < 1 && t - lastTopic < 5) return
       lastTopic = t; talk(topic, line ? {text: line, mood} : lines.pick(topic))
     },
     /** The player moves: he hangs behind a little. */
     drift(x, y) { if (calm || ring.open) return; turn.x = clamp(turn.x + x, -90, 90); turn.y = clamp(turn.y + y, -60, 60); if (Math.abs(x) + Math.abs(y) > .4) brain.activity() },
-    talk, dispose() { stopped = true },
+    talk, dispose() { stopped = true; if (where === 'home') homeForm.entry = homeForm.pose = homeForm.style = null },
   }
   const rooms = createMenu({...what, from: where === 'flat' ? 'arena' : where, genie: api})
   body.size(); [at.x, at.y] = goal(); wear(); requestAnimationFrame(loop)

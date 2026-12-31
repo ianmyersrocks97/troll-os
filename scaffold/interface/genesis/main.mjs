@@ -569,7 +569,7 @@ function interact(){
 function float(){
   const type=words=>()=>{cmd.value=words;run()}
   // In the room he waits at the left edge of the scene, the one place without a button of the room on any screen.
-  helper=createGenie({place:'home',lean:matchMedia('(pointer:coarse)').matches,spot:room?{side:'left',get k(){return innerWidth>innerHeight?.54:.32}}:{side:'right',k:.8},
+  helper=createGenie({place:'home',onAppearanceChange:()=>room?.refresh(),lean:matchMedia('(pointer:coarse)').matches,spot:room?{side:'left',get k(){return innerWidth>innerHeight?.54:.32}}:{side:'right',k:.8},
     size:()=>{const m=Math.min(innerWidth,innerHeight);return Math.min(112,m*.25,Math.max(84,m*.15))},
     still:()=>state.reduced||state.calm,
     // Nobody wants jokes while writing.

@@ -1,7 +1,19 @@
 // The Genie's body: a crowd of symbols on one flat canvas over the page. Every symbol has a place in the shape he has now and
 // swims to its place in the next one, so he is the same stuff as a blob, as a genie, as Zeus and as a window.
 // A shape is {cells: [x, y, level, ...], face: {x, y, w, h}, rows?}; x and y in pixels from his middle, level 0..8 from thin to dense.
+import {entityStyle} from './pantheon-styles.mjs'
+import {createStyleRippleState, paintRippleFrontier} from './style-ripple.mjs'
 import {paintWisp} from './wisp.mjs'
+import {createMorph3DState, setMorph3D, stepMorph3D, projectModel3DToCells, surfacePoints} from './morph3d.mjs'
+
+/** An inspectable rest pose. The same cells and face are updated in place while worn. */
+export function model3DShape(entry, tall, count = 1024) {
+  const shape = projectModel3DToCells(surfacePoints(entry), entry.faceAnchor, entry.locomotion, tall, {calm: true, count})
+  shape.model3D = entry
+  shape.tall = tall
+  shape.ink = Math.max(5, tall * .055)
+  return shape
+}
 
 const LEVELS = ['.`,', ':;-', '~+"', '=*<', 'xco', 'XZ&', '#KH', '%WN', '@M8'], GLYPHS = LEVELS.join('')
 const SHADES = ['#4a2196', '#6a35c4', '#8a4fe6', '#ab74ff', '#cda6ff', '#f3e6ff']
@@ -32,10 +44,10 @@ export function blobShape(tall, seed) {
   return {ink: h * 1.42, cells: fill(-R * 1.3, -tall / 2, R * 1.3, tall / 2, w, h, inside, (x, y, d) => 2.2 + Math.min(1, d / (R * .5)) * 3 + (-x - (y - cy) * 1.25) / R * 2.3 + (d < h ? 1.5 : 0)), face: {x: 0, y: cy - R * .05, w: R * 1.15, h: R * .62}}
 }
 /** Himself in the middle of his ring, and the ring drawn in the same stuff. s: {rings: [[rx, ry]], tall}. */
-export function ringShape(s, seed) {
-  const him = blobShape(s.tall, seed), cells = [...him.cells]
+export function ringShape(s, seed, preview = null) {
+  const him = preview ?? blobShape(s.tall, seed), cells = preview ? [] : [...him.cells]
   for (const [rx, ry] of s.rings) { const n = Math.round((rx + ry) * .5); for (let i = 0; i < n; i++) { const a = i / n * 6.2832; cells.push(Math.cos(a) * rx, 34 + Math.sin(a) * ry, 1 + (i * 7 + seed) % 5) } }
-  return {...him, cells, rings: s.rings}
+  return preview ? {...him, ringCells: cells, rings: s.rings} : {...him, cells, rings: s.rings}
 }
 /** What each page does to his outline. s: the way round in pixels. */
 const EDGE = {
@@ -72,67 +84,164 @@ export function createGenieBody({canvas, lean = false, calm: quiet = () => false
   const g = canvas.getContext('2d'), N = lean ? 1000 : 1900
   const px = new Float32Array(N), py = new Float32Array(N), tx = new Float32Array(N), ty = new Float32Array(N), lv = new Uint8Array(N), rate = new Float32Array(N), seed = new Float32Array(N), shown = new Uint8Array(N)
   for (let i = 0; i < N; i++) { rate[i] = 7 + hash(i) * 9; seed[i] = hash(i + 999) * 6.283 }
-  let shape = null, atlas = null, cell = 0, dpr = 1, unit = 9, dirty = null, t = 0, stir = 0, open = 0, awake = false, calm = quiet()
-  let symbolsEnabled = true
-  const face = {x: 0, y: 0, w: 60, h: 40}
+  let shape = null, cell = 0, dpr = 1, unit = 9, dirty = null, t = 0, stir = 0, open = 0, awake = false, calm = quiet()
+  let symbolsEnabled = true, pending = 0, repaint = true, lastText = ''
+  const face = {x: 0, y: 0, w: 60, h: 40}, morph = createMorph3DState(), pose = {}
+  let landing = 0
+  // What he is made of, from his middle outwards: {style, spirit, atlas, radius}. One, except while a new style spreads through
+  // him. Every symbol wears the band it swims in, so a change halfway through another one only adds a band.
+  const ripple = createStyleRippleState({duration: 1.1}), CORNER = Math.SQRT1_2
+  const band = (style, spirit = false, radius = Infinity) => ({style, spirit, atlas: null, radius})
+  let bands = [band(null)], reach = 0
+  const settle = () => { ripple.finish(); bands.length = 1; bands[0].radius = Infinity }          // and the old atlas goes
+  /** paint() for every band that shows, each only in its own ring around x, y. */
+  function each(x, y, per, paint) {
+    if (bands.length === 1) return paint(bands[0])
+    bands.forEach((b, k) => {
+      g.save(); g.beginPath()
+      if (b.radius === Infinity) g.rect(-1e4, -1e4, 3e4, 3e4); else g.arc(x, y, b.radius * per, 0, Math.PI * 2)
+      if (k) { g.moveTo(x + bands[k - 1].radius * per, y); g.arc(x, y, bands[k - 1].radius * per, 0, Math.PI * 2) }
+      g.clip('evenodd'); paint(b); g.restore()
+    })
+  }
+  function targets(c, start = 0, end = N) {
+    const n = c.length / 3
+    for (let i = start; i < end; i++) {
+      const j = i - start, k = n > end - start ? Math.floor(j * n / (end - start)) : j % n
+      tx[i] = c[k * 3]; ty[i] = c[k * 3 + 1]; lv[i] = c[k * 3 + 2]; shown[i] = j < n ? 1 : 0
+    }
+  }
   function size() {
     dpr = Math.min(globalThis.devicePixelRatio || 1, lean ? 1.5 : 2)
-    canvas.width = Math.round(innerWidth * dpr); canvas.height = Math.round(innerHeight * dpr); unit = clamp(Math.min(innerWidth, innerHeight) * .0105, 6, 13); atlas = null; dirty = null
+    canvas.width = Math.round(innerWidth * dpr); canvas.height = Math.round(innerHeight * dpr); unit = clamp(Math.min(innerWidth, innerHeight) * .0105, 6, 13); for (const b of bands) b.atlas = null; dirty = null
   }
-  /** Every symbol in every shade, drawn once. */
-  function ink() {
-    cell = Math.ceil(unit * 1.7 * dpr); atlas = document.createElement('canvas'); atlas.width = cell * GLYPHS.length; atlas.height = cell * SHADES.length
+  /** Every symbol in every shade, drawn once for each style he wears. */
+  function ink(style) {
+    const glyphs = style?.glyphs ?? GLYPHS, shades = style?.shades ?? SHADES
+    cell = Math.ceil(unit * 1.7 * dpr); const atlas = document.createElement('canvas'); atlas.width = cell * GLYPHS.length; atlas.height = cell * SHADES.length
     const a = atlas.getContext('2d'); a.font = `700 ${Math.round(cell * .82)}px Glyph, ui-monospace, monospace`; a.textAlign = 'center'; a.textBaseline = 'middle'
-    SHADES.forEach((c, y) => { a.fillStyle = c; [...GLYPHS].forEach((ch, x) => a.fillText(ch, (x + .5) * cell, (y + .54) * cell)) })
+    shades.forEach((c, y) => { a.fillStyle = c; [...glyphs].forEach((ch, x) => a.fillText(ch, (x + .5) * cell, (y + .54) * cell)) })
+    return atlas
   }
   return {
     get unit() { return unit }, size,
     get symbolsEnabled() { return symbolsEnabled },
-    setSymbolsEnabled(on) { symbolsEnabled = Boolean(on) },
+    setSymbolsEnabled(on) { symbolsEnabled = Boolean(on); repaint = true },
+    get style() { return bands[0].style },
+    /** A new style is spreading through him. */
+    get rippling() { return ripple.active },
+    setStyle(value) {
+      const next = entityStyle(value)
+      if (next === bands[0].style) return
+      pending = 0; repaint = true
+      if (!awake || quiet()) { bands = [band(next)]; return void settle() }
+      if (!symbolsEnabled && !ripple.active) bands[0].spirit = true      // he was the text-free spirit; that is what the new style replaces
+      bands.unshift(band(next, false, 0)); reach = 0
+      ripple.trigger(bands[1].style?.id ?? 'default', next?.id ?? 'default', {width: 1, height: 1})
+    },
     /** The drawing font has arrived: draw the symbols again. */
-    ink() { atlas = null },
+    ink() { for (const b of bands) b.atlas = null },
     become(next) {
-      shape = next; stir = 1
-      const c = next.cells, n = c.length / 3
-      for (let i = 0; i < N; i++) {
-        const k = n > N ? Math.floor(i * n / N) : i % n          // too many places: every so-manieth; too few: the rest hide behind the first
-        tx[i] = c[k * 3]; ty[i] = c[k * 3 + 1]; lv[i] = c[k * 3 + 2]; shown[i] = i < n ? 1 : 0
+      if (next.model3D) {
+        if (shape?.model3D) next.pose = shape.pose
+        if (!shape?.model3D || next.tall !== shape.tall) landing = awake ? .32 : 0
+        setMorph3D(morph, next.model3D)
+        if (next.ringCells) targets(next.ringCells, Math.min(Math.floor(N * .78), next.cells.length / 3))
+      } else {
+        setMorph3D(morph, null)
+        targets(next.cells)
       }
+      shape = next; stir = 1; repaint = true
     },
     /** Something hit the crowd. */
     stir(k = 1) { stir = Math.max(stir, k) },
     /** p: {x, y, scale, sx, sy, look: [x, y], text, loud, act, mouse: [x, y]|null, frame: 0..1 how much of a window he is} */
     draw(dt, p) {
       if (!shape) return
-      if (symbolsEnabled && !atlas) ink()
+      if (symbolsEnabled) for (const b of bands) if (!b.spirit) b.atlas ??= ink(b.style)
+      const wasCalm = calm
       calm = quiet()
-      t += dt; stir = Math.max(0, stir - dt * 1.6); open += ((shape.window ? 1 : 0) - open) * (calm ? 1 : 1 - Math.exp(-dt * 9))
-      const kx = p.scale * p.sx, ky = p.scale * p.sy, amp = calm ? 0 : unit * (shape.window ? .22 : .5) * p.scale, big = shape.window ? 1 : p.scale
+      const mat = symbolsEnabled ? bands[0].style : null
+      // Hold only the paint. Changes to the expression, shape, or Stop take effect immediately.
+      // The wave itself is no clay: while it runs he is drawn at least 30 times a second.
+      const cap = Math.max(mat?.fpsCap ?? 60, ripple.active ? 30 : 0)
+      if (mat && !calm && cap < 60) {
+        pending += dt
+        const frames = Math.floor(pending * cap + 1e-7)
+        if (!frames && !repaint && !wasCalm && lastText === p.text) return
+        dt = frames / cap
+        pending -= dt
+      } else pending = 0
+      repaint = false; lastText = p.text
+      if (!calm) t += dt
+      if (ripple.active && !ripple.step(dt, {calm})) settle()
+      stir = Math.max(0, stir - dt * 1.6); open += ((shape.window ? 1 : 0) - open) * (calm ? 1 : 1 - Math.exp(-dt * 9))
+      const model = shape.model3D
+      if (model) {
+        stepMorph3D(morph, dt, calm)
+        pose.dt = dt; pose.time = t; pose.vx = p.vx; pose.vy = p.vy; pose.look = p.look
+        pose.squash = (p.squash ?? 0) + (!calm && mat?.squash ? mat.squash * Math.sin(t * 8) : 0); pose.stir = stir; pose.calm = calm; pose.stare = p.stare
+        projectModel3DToCells(morph.curPts, morph.curFace, morph.weights, shape.tall, pose, shape)
+        targets(shape.cells, 0, shape.ringCells ? Math.min(Math.floor(N * .78), shape.cells.length / 3) : N)
+        landing = calm ? 0 : Math.max(0, landing - dt)
+      }
+      const squash = !model && !calm && mat?.squash && !shape.window ? mat.squash * Math.sin(t * 8) : 0
+      const kx = p.scale * (model ? 1 : p.sx) * (1 + squash), ky = p.scale * (model ? 1 : p.sy) * (1 - squash)
+      const amp = calm || model ? 0 : unit * (shape.window ? .22 : .5) * p.scale, big = shape.window ? 1 : p.scale
       if (dirty) g.clearRect(...dirty)
       let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9
       const f = calm ? 1 : 0
+      const follow = model ? 1 - Math.min(1, landing / .16) : 0
       for (let i = 0; i < N; i++) {
         const gx = p.x + tx[i] * kx, gy = p.y + ty[i] * ky
         if (!awake) { px[i] = gx; py[i] = gy }
-        const e = f || 1 - Math.exp(-dt * rate[i] * (shape.window ? 1.25 : 1.9))
+        const e = f || (follow === 1 ? 1 : 1 - (1 - follow) * Math.exp(-dt * rate[i] * (shape.window ? 1.25 : 1.9)))
         px[i] += (gx - px[i]) * e; py[i] += (gy - py[i]) * e
+        if (ripple.active && shown[i]) reach = Math.max(reach, Math.hypot(px[i] - p.x, py[i] - p.y))
         if (px[i] < x0) x0 = px[i]; if (px[i] > x1) x1 = px[i]; if (py[i] < y0) y0 = py[i]; if (py[i] > y1) y1 = py[i]
       }
       awake = true
       g.setTransform(dpr, 0, 0, dpr, 0, 0)
-      const q = shape.face, ease = f || 1 - Math.exp(-dt * 14)
+      const q = shape.face, ease = f || 1 - (1 - follow) * Math.exp(-dt * 14)
       face.x += (q.x * kx - face.x) * ease; face.y += (q.y * ky - face.y) * ease
       face.w += (q.w * kx - face.w) * ease; face.h += (q.h * ky - face.h) * ease
-      const fx = p.x + face.x + p.look[0] * face.w * .12 + (calm ? 0 : Math.sin(t * 2.3 + face.y * .04) * amp), fy = p.y + face.y + p.look[1] * face.h * .14
+      const fx = p.x + face.x + (model ? 0 : p.look[0] * face.w * .12 + Math.sin(t * 2.3 + face.y * .04) * amp)
+      const fy = p.y + face.y + (model ? 0 : p.look[1] * face.h * .14)
+      // Pixels in one length of the wave: its corner is his farthest symbol.
+      const per = Math.max(reach, 24) / CORNER, limit = CORNER + .12, bx0 = x0, by0 = y0, bx1 = x1, by1 = y1
+      if (ripple.active) {
+        const R = limit * per + unit * 2
+        bands[0].radius = ripple.radius
+        bands = bands.filter((b, k) => !k || b.radius > ripple.radius)
+        x0 = Math.min(x0, p.x - R); x1 = Math.max(x1, p.x + R); y0 = Math.min(y0, p.y - R); y1 = Math.max(y1, p.y + R)
+      }
+      const wave = {cx: p.x, cy: p.y, scale: per, limit, size: clamp(reach * .1, 6, 15), symbolsEnabled}
+      const spirit = () => {
+        const w = Math.max(unit * 1.5, face.w * (shape.window ? .58 : .83)), h = Math.max(unit * 1.65, face.h * (shape.window ? .87 : 1.16))
+        paintWisp(g, fx, fy, w, h, {time: t, look: p.look, mood: p.expression, stir, calm})
+        x0 = Math.min(x0, fx - w * 1.7); x1 = Math.max(x1, fx + w * 1.7)
+        y0 = Math.min(y0, fy - h * 1.55); y1 = Math.max(y1, fy + h * 1.95)
+      }
       // Behind him: his own glow, and the dark he is seen against. As a window it is what you read on.
       if (symbolsEnabled && open < .98) {
-        const r = Math.max(x1 - x0, y1 - y0) * .62, cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, glow = g.createRadialGradient(cx, cy, 0, cx, cy, Math.max(1, r))
-        glow.addColorStop(0, `rgba(34,10,82,${.62 * (1 - open)})`); glow.addColorStop(.5, `rgba(76,28,168,${.3 * (1 - open)})`); glow.addColorStop(1, 'rgba(90,40,200,0)')
-        g.fillStyle = glow; g.fillRect(cx - r, cy - r, r * 2, r * 2); x0 = Math.min(x0, cx - r); y0 = Math.min(y0, cy - r); x1 = Math.max(x1, cx + r); y1 = Math.max(y1, cy + r)
+        const r = Math.max(bx1 - bx0, by1 - by0) * .62, cx = (bx0 + bx1) / 2, cy = (by0 + by1) / 2
+        each(p.x, p.y, per, ({style: mat}) => {
+          const glow = g.createRadialGradient(cx, cy, 0, cx, cy, Math.max(1, r))
+          if (mat) {
+            glow.addColorStop(0, mat.faceBg + 'ba')
+            glow.addColorStop(.66, mat.glowColor + (mat.paperWash ? '80' : '47'))
+            glow.addColorStop(1, mat.glowColor + '00')
+          } else { glow.addColorStop(0, `rgba(34,10,82,${.62 * (1 - open)})`); glow.addColorStop(.5, `rgba(76,28,168,${.3 * (1 - open)})`); glow.addColorStop(1, 'rgba(90,40,200,0)') }
+          g.fillStyle = glow; g.fillRect(cx - r, cy - r, r * 2, r * 2)
+        })
+        x0 = Math.min(x0, cx - r); y0 = Math.min(y0, cy - r); x1 = Math.max(x1, cx + r); y1 = Math.max(y1, cy + r)
       }
       if (shape.window && open > .02) {
-        const w = shape.window.W * (.25 + .75 * open), h = shape.window.H * (.1 + .9 * open); g.fillStyle = `rgba(17,8,38,${.95 * open})`
-        g.beginPath(); g.roundRect(p.x - w / 2, p.y - h / 2, w, h, 20); g.fill()
+        const w = shape.window.W * (.25 + .75 * open), h = shape.window.H * (.1 + .9 * open)
+        each(p.x, p.y, per, b => {
+          g.fillStyle = symbolsEnabled && b.style ? b.style.faceBg + 'ed' : `rgba(17,8,38,${.95 * open})`
+          g.beginPath(); g.roundRect(p.x - w / 2, p.y - h / 2, w, h, 20); g.fill()
+        })
         if (!symbolsEnabled) {
           g.lineWidth = 2.5; g.strokeStyle = `rgba(185,135,255,${.63 * open})`; g.stroke()
         }
@@ -144,32 +253,103 @@ export function createGenieBody({canvas, lean = false, calm: quiet = () => false
             g.beginPath(); g.ellipse(p.x, p.y + 34, rx, ry, 0, 0, Math.PI * 2); g.stroke()
           }
         }
-        const w = Math.max(unit * 1.5, face.w * (shape.window ? .58 : .83))
-        const h = Math.max(unit * 1.65, face.h * (shape.window ? .87 : 1.16))
-        paintWisp(g, fx, fy, w, h, {time: t, look: p.look, mood: p.expression, stir, calm})
-        x0 = Math.min(x0, fx - w * 1.7); x1 = Math.max(x1, fx + w * 1.7)
-        y0 = Math.min(y0, fy - h * 1.55); y1 = Math.max(y1, fy + h * 1.95)
+        spirit()
+        paintRippleFrontier(g, ripple, 0, 0, wave)
         const pad = unit * 2
         dirty = [x0 - pad, y0 - pad, x1 - x0 + pad * 2, y1 - y0 + pad * 2]
         return
       }
-      const s = (shape.ink ?? unit * 1.7) * big, half = s / 2, step = Math.floor(t * 3)
+      const s = (shape.ink ?? unit * 1.7) * big, step = calm ? 0 : Math.floor(t * 3)
+      if (bands.some(b => b.spirit)) each(p.x, p.y, per, b => { if (b.spirit) spirit() })
+      if (bands.some(b => b.style?.cascade)) each(p.x, p.y, per, ({style: mat}) => {
+        if (!mat?.cascade) return
+        g.strokeStyle = mat.faceGlow; g.lineWidth = 1
+        const w = shape.window?.W ?? face.w * 1.28, h = shape.window?.H ?? face.h * 1.45
+        const cx = shape.window ? p.x : fx, cy = shape.window ? p.y : fy
+        for (let j = 0; j <= 3; j += 3) g.strokeRect(cx - w / 2 - j, cy - h / 2 - j, w + j * 2, h + j * 2)
+      })
+      const scatter = calm || model ? 0 : stir * unit * .9
+      let wears = bands[0], flare = false
       for (let i = 0; i < N; i++) {
         if (!shown[i]) continue
-        let x = px[i] + Math.sin(ty[i] * .045 + t * 2.3) * amp + Math.sin(seed[i] + t * 5) * stir * unit * .9, y = py[i] + Math.sin(tx[i] * .05 + t * 1.9) * amp + Math.cos(seed[i] * 2 + t * 4) * stir * unit * .9
-        if (p.mouse) { const dx = x - p.mouse[0], dy = y - p.mouse[1], d = dx * dx + dy * dy; if (d < 1600) { const k = (1 - d / 1600) * (shape.window ? 7 : 15) / Math.max(4, Math.sqrt(d)); x += dx * k; y += dy * k } }
-        const l = lv[i], shade = clamp(Math.floor(l * .62 + hash(i + (step + i & 7) * 13) * 1.1), 0, 5)
-        g.drawImage(atlas, (l * 3 + (i * 7 + ((step + i) >> 2)) % 3) * cell, shade * cell, cell, cell, x - half, y - half, s, s)
+        if (ripple.active) {
+          const d = Math.hypot(px[i] - p.x, py[i] - p.y) / per
+          wears = bands[0]
+          for (let k = 1; k < bands.length && d >= wears.radius; k++) wears = bands[k]
+          if (wears.spirit) continue
+          flare = Math.abs(d - ripple.radius) < .055
+        }
+        const mat = wears.style, motion = !calm && mat, snap = mat?.snapPx, atlas = wears.atlas, half = flare ? s * .66 : s / 2, s2 = half * 2
+        let x = px[i] + Math.sin(ty[i] * .045 + t * 2.3) * amp + Math.sin(seed[i] + t * 5) * scatter, y = py[i] + Math.sin(tx[i] * .05 + t * 1.9) * amp + Math.cos(seed[i] * 2 + t * 4) * scatter
+        if (p.mouse && !model && !calm) { const dx = x - p.mouse[0], dy = y - p.mouse[1], d = dx * dx + dy * dy; if (d < 1600) { const k = (1 - d / 1600) * (shape.window ? 7 : 15) / Math.max(4, Math.sqrt(d)); x += dx * k; y += dy * k } }
+        const dx = x - fx, dy = y - fy
+        if (motion?.spikeAmp) {
+          const angle = Math.atan2(dy, dx), d = Math.max(1, Math.hypot(dx, dy))
+          const hover = p.mouse ? Math.max(0, 1 - Math.hypot(x - p.mouse[0], y - p.mouse[1]) / 95) : 0
+          const curl = Math.sin(t * 4 + angle * 5)
+          const k = mat.spikeAmp * (.25 + stir + hover) * Math.max(0, Math.cos(13 * angle + curl)) ** 6 * Math.min(1, unit * 9 / d)
+          x += (dx - dy * curl * .28) * k; y += (dy + dx * curl * .28) * k
+        }
+        if (motion?.waveAmp) y += mat.waveAmp * Math.min(95, Math.abs(dx) + Math.abs(dy)) * Math.sin(dx * .14 - t * 11)
+        if (motion?.cascade) y += ((t * 3 + seed[i] + Math.floor(x / unit)) % 1 - .5) * s
+        if (snap) { x = Math.round(x / snap) * snap; y = Math.round(y / snap) * snap }
+        const l = lv[i], flip = motion?.cascade ? Math.floor(t * 11 + seed[i]) : step
+        let shade = clamp(Math.floor(l * .62 + hash(i + (flip + i & 7) * 13) * 1.1), 0, 5)
+        if (mat?.spikeAmp) shade = l >= 7 || i % 37 === 0 ? 5 : Math.min(3, shade)
+        if (mat?.scan && (Math.floor(y / snap) + flip) % 4 === 0) shade = Math.max(0, shade - 1)
+        if (flare) shade = 5
+        const src = (l * 3 + (i * 7 + ((flip + i) >> 2)) % 3) * cell
+        if (mat?.blockGrid) {
+          g.fillStyle = mat.shades[flare ? 5 : 1 + i % 4]
+          g.beginPath(); g.roundRect(x - 3, y - 3, 6, 6, 1.25); g.fill()
+          g.fillStyle = mat.shades[5]; g.fillRect(x - 2, y - 2, 4, 1)
+          shade = 0
+        } else if (mat?.rgbSplit) {
+          g.globalAlpha = .48
+          g.drawImage(atlas, src, cell * 3, cell, cell, x - half - mat.rgbSplit, y - half, s2, s2)
+          g.drawImage(atlas, src, cell * 4, cell, cell, x - half + mat.rgbSplit, y - half, s2, s2)
+          g.globalAlpha = .76
+        } else if (mat?.paperWash && i % 3 === 0) {
+          g.fillStyle = mat.shades[shade]; g.globalAlpha = mat.impasto ? .8 : .18
+          g.beginPath(); g.ellipse(x, y, s * .83, s * (mat.impasto ? .24 : .58), seed[i] * .25 - .9, 0, Math.PI * 2); g.fill()
+          g.globalAlpha = 1
+        } else if (mat && (mat.wireframe || mat.fold || mat.hatch || mat.braid) && i % 4 === 0) {
+          const a = half * (mat.wireframe || mat.fold ? 1.7 : .8)
+          g.strokeStyle = mat.shades[shade]; g.lineWidth = mat.braid ? 1.8 : .85
+          g.beginPath(); g.moveTo(x - a, y - a); g.lineTo(x, y + a)
+          if (mat.hatch) g.moveTo(x - a, y + a)
+          g.lineTo(x + a, y - a)
+          if (mat.wireframe || mat.fold) g.closePath()
+          if (mat.fold) { g.fillStyle = mat.shades[shade] + '80'; g.fill() }
+          g.stroke()
+        }
+        g.drawImage(atlas, src, shade * cell, cell, cell, x - half, y - half, s2, s2)
+        if (mat?.rgbSplit) g.globalAlpha = 1
       }
+      paintRippleFrontier(g, ripple, 0, 0, wave)
       // His face, always the brightest thing on him.
-      const rows = !p.loud && shape.rows ? shape.rows : [p.text], tall = rows.length > 1 ? face.h / rows.length * 1.35 : Math.min(face.h * 1.15, face.w / Math.max(2, p.text.length) * 1.75)
-      const halo = Math.max(face.w * .62, 8), dark = g.createRadialGradient(fx, fy, 0, fx, fy, halo); dark.addColorStop(0, 'rgba(22,6,56,.9)'); dark.addColorStop(.62, 'rgba(22,6,56,.72)'); dark.addColorStop(1, 'rgba(22,6,56,0)')
+      const away = Math.hypot(fx - p.x, fy - p.y) / per, skin = (bands.find(b => away < b.radius) ?? bands[bands.length - 1]).style
+      const rows = !skin && !model && !p.loud && shape.rows ? shape.rows : [p.text], tall = rows.length > 1 ? face.h / rows.length * 1.35 : Math.min(face.h * 1.15, face.w / Math.max(2, p.text.length) * 1.75)
+      const halo = Math.max(face.w * .62, 8), dark = g.createRadialGradient(fx, fy, 0, fx, fy, halo); if (skin) {
+        dark.addColorStop(0, skin.faceBg); dark.addColorStop(.86, skin.faceBg); dark.addColorStop(1, skin.faceBg + '00')
+      } else { dark.addColorStop(0, 'rgba(22,6,56,.9)'); dark.addColorStop(.62, 'rgba(22,6,56,.72)'); dark.addColorStop(1, 'rgba(22,6,56,0)') }
       g.save(); g.translate(0, fy); g.scale(1, clamp(face.h / face.w * 1.25, .5, 1)); g.translate(0, -fy); g.fillStyle = dark; g.fillRect(fx - halo, fy - halo, halo * 2, halo * 2); g.restore()
-      g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `800 ${tall.toFixed(1)}px Glyph, ui-monospace, monospace`; g.shadowColor = '#b98bff'; g.shadowBlur = 9 * dpr; g.fillStyle = '#fff'
-      rows.forEach((r, i) => g.fillText(r, fx, fy + (i - (rows.length - 1) / 2) * tall * .78)); g.shadowBlur = 0
+      g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `800 ${tall.toFixed(1)}px Glyph, ui-monospace, monospace`; g.shadowColor = skin?.faceGlow ?? '#b98bff'; g.shadowBlur = (skin ? 2 : 9) * dpr; g.fillStyle = skin?.faceFg ?? '#fff'
+      if (skin) {
+        g.save(); g.translate(fx, fy); if (model) g.rotate(q.roll)
+        g.shadowBlur = 0; g.fillStyle = skin.faceBg
+        g.beginPath(); g.roundRect(-face.w * .59, -tall * .59, face.w * 1.18, tall * 1.18, tall * .4); g.fill()
+        g.restore()
+      }
+      if (model) {
+        g.save(); g.translate(fx, fy); g.rotate(q.roll); g.fillText(p.text, 0, 0); g.restore()
+        x0 = Math.min(x0, fx - halo); x1 = Math.max(x1, fx + halo)
+        y0 = Math.min(y0, fy - halo); y1 = Math.max(y1, fy + halo)
+      } else rows.forEach((r, i) => g.fillText(r, fx, fy + (i - (rows.length - 1) / 2) * tall * .78))
+      g.shadowBlur = 0
       const S = 300 * unit / 9 * p.scale
       PROPS[p.act]?.((text, x, y, size, colour) => { g.font = `800 ${size.toFixed(1)}px Glyph, "Segoe UI Symbol", ui-monospace, monospace`; g.fillStyle = colour; g.fillText(text, p.x + x, p.y + y) }, t, S)
-      const m = unit * 5 + (PROPS[p.act] ? S * .5 : 0); dirty = [x0 - m, y0 - m, x1 - x0 + 2 * m, y1 - y0 + 2 * m]
+      const m = unit * (bands.some(b => b.style?.spikeAmp) ? 12 : 5) + (PROPS[p.act] ? S * .5 : 0); dirty = [x0 - m, y0 - m, x1 - x0 + 2 * m, y1 - y0 + 2 * m]
     },
   }
 }
