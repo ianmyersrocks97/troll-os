@@ -40,6 +40,7 @@ from scaffold.coordinator.genie_actions import (
 from scaffold.coordinator.intent_jobs import IntentJobs, result as job_result
 from scaffold.docs_pipeline.folder_index import OptInFolderIndex
 from scaffold.durable.task_undo import JournalSizeError, TaskUndoJournal, UndoConflictError
+from scaffold.learning.artifact_annotations import ArtifactAnnotationStore
 from scaffold.exec_graph import graph as eg
 from scaffold.gateway.model_packs import select_pack
 from scaffold.v4_forge.app_bridge import detect_apps, open_in_app
@@ -1196,5 +1197,56 @@ def build_router(ctx: dict[str, Any]) -> APIRouter:
                 detail="active profile or session changed after undo committed",
             )
         return res
+
+
+    @router.post("/artifacts/{task_id}/annotate")
+    async def annotate_artifact(request: Request, task_id: str):
+        guard_mutating(request, ctx)
+        gen, pid = _snapshot_profile()
+        _check_bound(gen)
+        body = await read_json(
+            request,
+            max_bytes=16384,
+            allowed=("rating", "desk_id", "artifact_name", "correction", "tags", "anchor"),
+            required=("rating",),
+        )
+        if not isinstance(body, dict):
+            raise HTTPException(status_code=400, detail="body must be a JSON object")
+        store = ArtifactAnnotationStore(_profile_dir(pid))
+        try:
+            res = await asyncio.to_thread(
+                lambda: store.add(
+                    task_id=task_id,
+                    rating=str(body.get("rating") or ""),
+                    desk_id=str(body.get("desk_id") or "general"),
+                    artifact_name=str(body.get("artifact_name") or ""),
+                    correction=str(body.get("correction") or ""),
+                    tags=body.get("tags") if isinstance(body.get("tags"), list) else [],
+                    anchor=str(body.get("anchor") or ""),
+                )
+            )
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from None
+        _check_bound(gen)
+        return res
+
+    @router.get("/artifacts/{task_id}/annotations")
+    async def list_artifact_annotations(
+        request: Request,
+        task_id: str,
+        desk_id: str | None = Query(default=None, max_length=64),
+        limit: int = Query(default=100, ge=1, le=500),
+    ):
+        guard_user(request, ctx, private=True)
+        gen, pid = _snapshot_profile()
+        _check_private_read_bound(gen)
+        store = ArtifactAnnotationStore(_profile_dir(pid))
+        try:
+            annotations = await asyncio.to_thread(lambda: store.list_for_task(task_id, limit=limit))
+            hints = await asyncio.to_thread(lambda: store.recent_hints_for_desk(desk_id=desk_id))
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from None
+        _check_private_read_bound(gen)
+        return {"ok": True, "task_id": task_id, "annotations": annotations, "hints": hints}
 
     return router

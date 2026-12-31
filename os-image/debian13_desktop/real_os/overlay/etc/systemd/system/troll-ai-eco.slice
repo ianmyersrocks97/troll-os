@@ -1,0 +1,10 @@
+# Nested child of troll-ai.slice for AI/media ecosystem workloads (Immich ML, Jellyfin transcoding, AI Node-RED flows).
+# Because its cgroup sits inside /sys/fs/cgroup/troll.slice/troll-ai.slice, troll-stop.py terminates it cleanly on STOP.
+[Unit]
+Description=Troll OS Home Ecosystem AI/Media workloads (stopped by STOP)
+After=troll-ai.slice
+
+[Slice]
+CPUWeight=35
+MemoryHigh=3G
+MemoryMax=6G

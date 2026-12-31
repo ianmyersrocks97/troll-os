@@ -341,8 +341,11 @@ class Settings(unittest.TestCase):
         self.assertIn(f"meta skuid {number} jump scout", rules)
         self.assertRegex(rules, r"tcp dport 443 accept\n    reject with icmpx admin-prohibited\n")
         self.assertLess(rules.index("fib daddr type != unicast reject"), rules.index("tcp dport 443 accept"))
-        self.assertEqual(re.findall(r"(?m)^ .*dport 53 .*$", rules), [f"    ip{v} daddr @dns{n} meta l4proto {{ tcp, udp }} th dport 53 accept"
-                                                                      for v, n in (("", 4), ("6", 6))], "only this network's own DNS servers")
+        dns_rules = re.findall(r"(?m)^ .*dport 53 .*$", rules)
+        expected_dns = [f"    ip{v} daddr @dns{n} meta l4proto {{ tcp, udp }} th dport 53 accept"
+                        for v, n in (("", 4), ("6", 6))]
+        self.assertEqual(sorted(set(dns_rules)), sorted(expected_dns), "only this network's own DNS servers")
+        self.assertEqual(len(dns_rules), 4, "scout and hxeco_egress each permit only @dns4 and @dns6 on port 53")
         core = (OVERLAY / "etc/systemd/system/hexgenie-coordinator.service.d/troll.conf").read_text("utf8")
         for text in (unit, core):
             self.assertRegex(text, r"(?m)^InaccessiblePaths=.*-/state\b")

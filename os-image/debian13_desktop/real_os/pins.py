@@ -69,6 +69,9 @@ ROOTS = {
     # (vendor_wheels.py). 656-660 replay fixed offline pages through the sealed WebKit worker.
     "abilities": ["python3-onnxruntime", "python3-pypdf", "git"],
 }
+# Pending Closed Home Ecosystem packages: move into ROOTS["ecosystem"] only when real-os.lock.json is
+# re-locked against the signed Debian keyring and fetched into ~/hx-real-os/debs (keeps pins.ROOTS == lock["roots"]).
+ECOSYSTEM_PENDING_ROOTS = ("aardvark-dns", "catatonit", "wireguard-tools", "unbound", "qrencode")
 # Owner rule: no AGPL, so no Ghostscript. No compiler or automatic driver builds on the device either.
 # xserver-xorg-legacy would make the X server setuid root.
 FORBIDDEN = re.compile(r"xserver-xorg-legacy|ghostscript|libgs10.*|libgs-common|cups|dkms|.*-dkms|gcc-\d+|linux-headers.*")

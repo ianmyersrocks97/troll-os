@@ -1,0 +1,16 @@
+[Unit]
+Description=Troll OS Home Ecosystem Unix socket broker
+Requires=troll-eco-door.socket
+After=troll-eco-door.socket
+
+[Service]
+Type=exec
+ExecStart=/usr/bin/python3 -IB /usr/libexec/hexgenie/troll-eco-door.py
+ProtectSystem=strict
+ReadOnlyPaths=-/var/lib/hive-ecosystem
+PrivateNetwork=true
+ProtectHome=true
+PrivateDevices=true
+PrivateTmp=true
+CapabilityBoundingSet=
+NoNewPrivileges=true

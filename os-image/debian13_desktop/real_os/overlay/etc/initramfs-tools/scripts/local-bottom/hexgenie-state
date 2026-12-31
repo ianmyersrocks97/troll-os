@@ -206,9 +206,11 @@ for d in etc var; do
   mount -t overlay overlay -o "lowerdir=${rootmnt}/$d,upperdir=$s/system/$d/upper,workdir=$s/system/$d/work" "${rootmnt}/$d" \
     || panic "Troll OS could not prepare /$d."
 done
-mkdir -p "$s/home" "$s/hexgenie" "${rootmnt}/var/lib/hexgenie"
+mkdir -p "$s/home" "$s/hexgenie" "$s/hive-ecosystem" "${rootmnt}/var/lib/hexgenie" "${rootmnt}/var/lib/hive-ecosystem"
+chmod 0711 "$s/hive-ecosystem" || true
 mount -o bind "$s/home" "${rootmnt}/home"
 mount -o bind "$s/hexgenie" "${rootmnt}/var/lib/hexgenie"
+mount -o bind "$s/hive-ecosystem" "${rootmnt}/var/lib/hive-ecosystem"
 mount -t ext4 -o rw,nodev,nosuid,noexec "$bootdev" "${rootmnt}/boot" || panic "Troll OS could not open its start-up area. Restart to try again."
 # This drive's own partitions, for the update tool (rauc/system.conf).
 mkdir -p /run/troll-disk

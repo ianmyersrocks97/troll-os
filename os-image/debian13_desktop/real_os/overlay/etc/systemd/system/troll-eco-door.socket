@@ -1,0 +1,16 @@
+# Socket-activated Unix broker for Troll OS Home Ecosystem.
+# Keeps hexgenie-coordinator.service strictly PrivateNetwork=true + AppArmor deny network inet.
+[Unit]
+Description=Troll OS Home Ecosystem Unix socket broker, waiting to be asked
+ConditionKernelCommandLine=!troll.graphics=basic
+
+[Socket]
+ListenStream=/run/troll-eco/door.sock
+SocketUser=root
+SocketGroup=hexgenie
+SocketMode=0660
+DirectoryMode=0755
+RemoveOnStop=yes
+
+[Install]
+WantedBy=sockets.target
