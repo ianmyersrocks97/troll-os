@@ -27774,6 +27774,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 				}
 			};
 			const stopBtn = button("Stop everything (M4)", async () => {
+				api.onStopState?.(true);
 				if (api.stopLocal) api.stopLocal();
 				else {
 					resetPrivate("stop");
@@ -27794,6 +27795,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 				if (!live) return say("Clear stop requires the loopback Coordinator.");
 				try {
 					await coord.clearStop();
+					api.onStopState?.(false);
 					refreshControls();
 					say("Stop latch cleared; local writes resumed.");
 				} catch (e) {
@@ -48244,12 +48246,25 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 		[XBOX_BUTTONS.B, "cancel_or_back"],
 		[XBOX_BUTTONS.X, "context_actions"],
 		[XBOX_BUTTONS.Y, "toggle_inspector"],
-		[XBOX_BUTTONS.LB, "undo_or_prev"],
-		[XBOX_BUTTONS.RB, "redo_or_next"],
 		[XBOX_BUTTONS.View, "toggle_inspector"],
 		[XBOX_BUTTONS.Menu, "context_actions"],
 		[XBOX_BUTTONS.LS, "grab_edit"],
 		[XBOX_BUTTONS.RS, "release_edit"]
+	]);
+	var DEFERRED_TAP_BUTTONS = Object.freeze([["LB", "undo_or_prev"], ["RB", "redo_or_next"]]);
+	var CHORD_BUTTONS = Object.freeze([
+		"LB",
+		"RB",
+		"P1",
+		"P4"
+	]);
+	var GESTURE_NUMERIC_FIELDS = Object.freeze([
+		"dx",
+		"dy",
+		"dz",
+		"value",
+		"x",
+		"y"
 	]);
 	var clampAxis = (v, dz, scale) => {
 		if (!Number.isFinite(v)) return 0;
@@ -48291,17 +48306,19 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 		let p3HoldFired = false;
 		const prevButtons = /* @__PURE__ */ new Set();
 		const keyPaddles = /* @__PURE__ */ new Set();
+		const chordUsed = /* @__PURE__ */ new Set();
 		let lastGamepad = null;
 		function emit(action, source, extra = {}) {
 			if (stopped && action !== "emergency_stop") return null;
+			const ctxMap = CONTEXT_BINDINGS[activeContext] || CONTEXT_BINDINGS.everywhere;
 			const evt = {
+				...extra,
 				action,
-				binding: (CONTEXT_BINDINGS[activeContext] || CONTEXT_BINDINGS.everywhere)[action] ?? action,
+				binding: ctxMap[action] ?? action,
 				source,
 				context: activeContext,
 				precision: precisionHeld,
-				canApproveT2: false,
-				...extra
+				canApproveT2: false
 			};
 			onAction?.(evt);
 			return evt;
@@ -48314,14 +48331,21 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 			const lb = curr.has("LB");
 			const rb = curr.has("RB");
 			if (lb && rb && p4 || p1 && p4) {
+				for (const name of CHORD_BUTTONS) if (curr.has(name)) chordUsed.add(name);
+				if (voiceHeld) {
+					voiceHeld = false;
+					emit("voice_ptt_hold", source, {
+						phase: "up",
+						cancelled: true
+					});
+				}
+				p3Down = false;
+				p3Elapsed = 0;
+				p3HoldFired = false;
 				stopHoldElapsed += Math.max(0, dtMs);
 				if (stopHoldElapsed >= stopMs && !stopFired) {
 					stopFired = true;
 					stopped = true;
-					voiceHeld = false;
-					p3Down = false;
-					p3Elapsed = 0;
-					p3HoldFired = false;
 					grabbing = false;
 					const evt = {
 						action: "emergency_stop",
@@ -48349,13 +48373,16 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 			}
 			if (p1 !== prevButtons.has("P1")) {
 				if (p1) {
-					if (!stopped) {
+					if (!stopped && !chordUsed.has("P1")) {
 						voiceHeld = true;
 						emit("voice_ptt_hold", source, { phase: "down" });
 					}
-				} else if (voiceHeld) {
-					voiceHeld = false;
-					emit("voice_ptt_hold", source, { phase: "up" });
+				} else {
+					chordUsed.delete("P1");
+					if (voiceHeld) {
+						voiceHeld = false;
+						emit("voice_ptt_hold", source, { phase: "up" });
+					}
 				}
 			}
 			const wasP3 = prevButtons.has("P3");
@@ -48382,7 +48409,9 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 				p3HoldFired = false;
 			}
 			const wasP4 = prevButtons.has("P4");
-			if (p4 && !wasP4) emit("toggle_gesture_bridge", source, { phase: "tap" });
+			if (!p4 && wasP4) {
+				if (!chordUsed.delete("P4")) emit("toggle_gesture_bridge", source, { phase: "tap" });
+			}
 			return false;
 		}
 		function snapshotButtons(gp) {
@@ -48400,6 +48429,31 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 		function pollGamepad(gp, dtMs = 16.67) {
 			lastGamepad = gp || null;
 			const curr = snapshotButtons(lastGamepad);
+			if (!lastGamepad && !keyPaddles.size) {
+				stopHoldElapsed = 0;
+				stopFired = false;
+				chordUsed.clear();
+				if (voiceHeld) {
+					voiceHeld = false;
+					emit("voice_ptt_hold", "gamepad", {
+						phase: "up",
+						cancelled: true
+					});
+				}
+				if (precisionHeld) {
+					precisionHeld = false;
+					emit("edit_precision_hold", "gamepad", {
+						phase: "up",
+						scale: 1
+					});
+				}
+				p3Down = false;
+				p3Elapsed = 0;
+				p3HoldFired = false;
+				grabbing = false;
+				commitPrev(curr);
+				return;
+			}
 			if (updatePaddles(curr, dtMs, "gamepad") || stopped) {
 				commitPrev(curr);
 				return;
@@ -48416,6 +48470,12 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 							phase: "down"
 						});
 					}
+				}
+				for (const [name, action] of DEFERRED_TAP_BUTTONS) if (!curr.has(name) && prevButtons.has(name)) {
+					if (!chordUsed.delete(name)) emit(action, "gamepad", {
+						button: name,
+						phase: "tap"
+					});
 				}
 				const dpadX = (curr.has("DRight") ? 1 : 0) - (curr.has("DLeft") ? 1 : 0);
 				const dpadY = (curr.has("DDown") ? 1 : 0) - (curr.has("DUp") ? 1 : 0);
@@ -48479,17 +48539,20 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 			if (!action) return null;
 			if (stopped) return null;
 			const scale = precisionHeld ? prec : 1;
-			const extra = {
+			const safe = {
 				gestureId,
-				...payload,
 				scale
 			};
-			if (typeof payload.dx === "number" && Number.isFinite(payload.dx)) extra.dx = payload.dx * scale;
-			if (typeof payload.dy === "number" && Number.isFinite(payload.dy)) extra.dy = payload.dy * scale;
-			if (typeof payload.value === "number" && Number.isFinite(payload.value)) extra.value = payload.value * scale;
+			if (payload && typeof payload === "object") {
+				for (const key of GESTURE_NUMERIC_FIELDS) {
+					const v = payload[key];
+					if (typeof v === "number" && Number.isFinite(v)) safe[key] = key === "dx" || key === "dy" || key === "dz" || key === "value" ? v * scale : v;
+				}
+				if (payload.hand === "left" || payload.hand === "right" || payload.hand === "both") safe.hand = payload.hand;
+			}
 			if (action === "grab_edit") grabbing = true;
 			if (action === "release_edit") grabbing = false;
-			return emit(action, "gesture", extra);
+			return emit(action, "gesture", safe);
 		}
 		return {
 			setContext(next) {
@@ -49240,11 +49303,7 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 		});
 		document.addEventListener("keydown", (e) => {
 			if (e.isComposing || e.defaultPrevented) return;
-			if (Object.hasOwn(PADDLE_KEY_FALLBACKS, e.code) && ![
-				"INPUT",
-				"SELECT",
-				"TEXTAREA"
-			].includes(e.target.tagName)) {
+			if (Object.hasOwn(PADDLE_KEY_FALLBACKS, e.code)) {
 				e.preventDefault();
 				unifiedInput.handleKey(e.code, true, 0);
 				return;
@@ -49375,6 +49434,7 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 			genieRunner,
 			speech,
 			stopLocal,
+			onStopState: (s) => unifiedInput.setStopped(s),
 			runRecipe: genieRunner.runRecipe,
 			runIntent: genieRunner.runIntent,
 			state,
@@ -49477,11 +49537,12 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 				if (ev.type === "roles" && ev.roles) roleRegistry.sync(ev.roles);
 				if (ev.type === "proposal" || ev.type === "task" || ev.type === "biological_state" || ev.type === "override" || ev.type === "voice" || ev.type === "wind_down") engine.wake();
 				if (ev.type === "stop" || ev.type === "voice" && ev.payload?.command === "stop" || ev.type === "override" && ev.result?.override === "stop") {
-					if (ev.type === "stop") unifiedInput.setStopped(true);
+					unifiedInput.setStopped(true);
 					genieRunner.reset();
 					panels.resetPrivate("stop");
 					room?.reset("stop");
 				}
+				if (ev.type === "override" && ev.kind === "clear_stop" && ev.control_state?.stopped !== true) unifiedInput.setStopped(false);
 				if (ev.type === "stop" || ev.type === "sensor_kill" || ev.type === "voice" && (ev.payload?.mic_enabled === false || ev.payload?.command === "stop")) speech.cancel();
 				if (ev.type === "voice") panels.voicePanel?.handleVoiceEvent?.(ev);
 				if (ev.type === "task") {
@@ -49529,11 +49590,16 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 		tick();
 		setInterval(tick, 1e3);
 		setInterval(idleAct, 45e3);
+		let lastGamepadAt = performance.now();
 		const gamepadTimer = setInterval(() => {
-			if (document.hidden) return;
+			if (document.hidden) {
+				lastGamepadAt = performance.now();
+				return;
+			}
+			const now = performance.now(), dtMs = Math.min(250, Math.max(0, now - lastGamepadAt));
+			lastGamepadAt = now;
 			const gp = globalThis.navigator?.getGamepads?.()?.find?.(Boolean) ?? null;
-			if (gp) unifiedInput.pollGamepad(gp, 60);
-			else unifiedInput.tick(60);
+			unifiedInput.pollGamepad(gp, dtMs);
 		}, 60);
 		window.addEventListener?.("pagehide", () => clearInterval(gamepadTimer), { once: true });
 		document.addEventListener("visibilitychange", () => {

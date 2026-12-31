@@ -296,7 +296,7 @@ async function start() {
     },
     boxLook(mode) { if(level==='base') suiteControls?.configure({mode}) },
     chat(v) { genie.setChat(v) },
-    stopAll() { jobs.stopAll(); jobs.stopHive().then(() => panels.say('Everything open was stopped.'), e => panels.say('This page’s jobs were stopped. HIVE did not answer: ' + e.message)) },
+    stopAll() { unifiedInput?.setStopped?.(true); jobs.stopAll(); jobs.stopHive().then(() => panels.say('Everything open was stopped.'), e => panels.say('This page’s jobs were stopped. HIVE did not answer: ' + e.message)) },
     async computeTier(next) {
       if (next === 'headless') {
         keeper.touched()
@@ -1072,7 +1072,7 @@ async function start() {
     if (x + 1 > p.x - .3 && x < p.x + .3 && z + 1 > p.z - .3 && z < p.z + .3 && y + 1 > p.y && y < p.y + 1.75) return
     try { change({cmd: 'block.set', x, y, z, block: BAG[block][0].id}, 'player'); sound.play('tick'); genie.react('place') } catch { /* outside the world */ }
   }
-  function use() {
+  function use({previewOnly = false} = {}) {
     if (stage.is2D) {
       const ent = stage.pickCenterEntity?.({maxDist: 6.5})
       if (!ent) return
@@ -1084,6 +1084,7 @@ async function start() {
       if (ent.kind === 'pin') {
         const p = room.lists.pins.find(p => p.id === ent.id); if (!p) return
         if (p.widget !== 'button') { const j = jobs.get(p.source); return j ? panels.wire(j) : METERS.includes(p.source) ? panels.show('wire', {job: null, tab: 'Events'}) : panels.say(p.body || p.title) }
+        if (previewOnly) { panels.say(`Press E or click to start ${p.title}.`, 2200); return }
         sound.play('gear')
         try { const what = JSON.parse(p.body); if (what.hive) { const j = jobs.get('hive:' + what.hive); if (!j) throw Error('HIVE no longer knows this task'); panels.wire(j) } else order(what) } catch (e) { panels.say(e.message) }
         return
@@ -1104,6 +1105,7 @@ async function start() {
     if (o.pin) {
       const p = room.lists.pins.find(p => p.id === o.pin); if (!p) return
       if (p.widget !== 'button') { const j = jobs.get(p.source); return j ? panels.wire(j) : METERS.includes(p.source) ? panels.show('wire', {job: null, tab: 'Events'}) : panels.say(p.body || p.title) }
+      if (previewOnly) { panels.say(`Press E or click to start ${p.title}.`, 2200); return }
       const c = base.pins.get(p.id)?.userData.cap; if (c) { c.position.y = .91; setTimeout(() => { c.position.y = .96 }, 180) }
       sound.play('gear')
       try { const what = JSON.parse(p.body); if (what.hive) { const j = jobs.get('hive:' + what.hive); if (!j) throw Error('HIVE no longer knows this task'); panels.wire(j) } else order(what) } catch (e) { panels.say(e.message) }
@@ -1129,7 +1131,7 @@ async function start() {
       else if (ev.action === 'context_actions') panels?.toggle('genie')
       else if (ev.action === 'toggle_inspector') panels?.toggle('zones')
       else if (ev.action === 'cancel_or_back') { panels?.open ? panels.close(true) : level === 'realm' ? realm.back() : 0 }
-      else if (ev.action === 'select_primary') { if (level === 'base' && player.on) use() }
+      else if (ev.action === 'select_primary') { if (level === 'base' && player.on) use({previewOnly: true}) }
       else if (ev.action === 'toggle_gesture_bridge') act.camera(!cameraOn)
       else if (ev.action === 'voice_ptt_hold' && ev.phase === 'down') panels?.say('Voice draft active (never auto-runs). Speak or type in Ask Trollie.', 2600)
       else if (ev.action === 'clarify_or_readback') panels?.say(ev.mode === 'edit_draft' ? 'Edit draft mode ready in Ask Trollie (requires Plan Review).' : 'Readback / clarify requested in Ask Trollie.', 2400)
@@ -1158,8 +1160,8 @@ async function start() {
     // Closing Effects returns keyboard focus to its launcher. Keep its
     // activation keys accessible without swallowing movement, use or punch.
     if (e.target === suiteControls?.host && (suiteControls.busy || e.code==='Space' || e.code==='Enter')) return
-    if (typing(e)) { if (e.key === 'Escape') e.target.blur(); return }
     if (Object.hasOwn(PADDLE_KEY_FALLBACKS, e.code)) { e.preventDefault(); unifiedInput.handleKey(e.code, true, 0); return }
+    if (typing(e)) { if (e.key === 'Escape') e.target.blur(); return }
     if (e.ctrlKey || e.metaKey || e.altKey) return
     if ((e.code === 'Space' || e.code === 'Enter') && e.target.tagName === 'BUTTON') return
     const k = e.code, once = {
@@ -1308,7 +1310,7 @@ async function start() {
       if (hadMove && !gpDrivingMove) { player.move.x = 0; player.move.z = 0 }
     } else {
       if (gpDrivingMove) { player.move.x = 0; player.move.z = 0; gpDrivingMove = false }
-      unifiedInput.tick(dt * 1000)
+      unifiedInput.pollGamepad(null, dt * 1000)
     }
     if (level === 'base' && suite?.frozen) { suite.update(dt); return }
     const now = performance.now(), still = mode === 'CRITICAL' ? 'all' : mode === 'PRESSURE' ? 'far' : null, frozen = still === 'all'

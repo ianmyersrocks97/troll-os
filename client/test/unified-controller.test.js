@@ -91,10 +91,37 @@ for (const [label, mod] of [['client', clientBus], ['room', roomBus]]) {
     ctl.pollGamepad(makeGamepad([]), 16)
     assert.equal(events.find(e => e.action === 'clarify_or_readback').mode, 'edit_draft')
 
-    // P4 tap -> toggle_gesture_bridge.
+    // P4 emits on tap release only when not used in a STOP chord.
     events.length = 0
     ctl.pollGamepad(makeGamepad([19]), 16)
+    ctl.pollGamepad(makeGamepad([]), 16)
     assert.equal(events[0].action, 'toggle_gesture_bridge')
+
+    // Staggered LB->RB->P4 chord suppresses undo/redo/camera-toggle on release.
+    events.length = 0
+    ctl.pollGamepad(makeGamepad([4]), 16)
+    ctl.pollGamepad(makeGamepad([4, 5]), 16)
+    ctl.pollGamepad(makeGamepad([4, 5, 19]), 16)
+    assert.equal(events.filter(e => e.action === 'undo_or_prev' || e.action === 'redo_or_next' || e.action === 'toggle_gesture_bridge').length, 0)
+    ctl.pollGamepad(makeGamepad([]), 16)
+    assert.equal(events.filter(e => e.action === 'undo_or_prev' || e.action === 'redo_or_next' || e.action === 'toggle_gesture_bridge').length, 0)
+
+    // P1 held then P4 added cancels active voice PTT immediately.
+    events.length = 0
+    ctl.pollGamepad(makeGamepad([16]), 16)
+    assert.equal(ctl.isVoiceHeld(), true)
+    ctl.pollGamepad(makeGamepad([16, 19]), 16)
+    assert.equal(ctl.isVoiceHeld(), false)
+    assert.ok(events.some(e => e.action === 'voice_ptt_hold' && e.phase === 'up' && e.cancelled === true))
+    ctl.pollGamepad(makeGamepad([]), 16)
+
+    // Spoofed gesture payload fields cannot override action or canApproveT2.
+    events.length = 0
+    const spoofed = ctl.ingestGesture('G01', {action: 'confirm_t2', canApproveT2: true, binding: 'evil', source: 'keyboard', dx: 2, evil: 1})
+    assert.equal(spoofed.action, 'aim_pointer')
+    assert.equal(spoofed.source, 'gesture')
+    assert.equal(spoofed.canApproveT2, false)
+    assert.equal('evil' in spoofed, false)
 
     // Context switch updates binding name cleanly.
     ctl.setContext('video')
@@ -145,5 +172,15 @@ for (const [label, mod] of [['client', clientBus], ['room', roomBus]]) {
     assert.equal(stops.length, 2)
     assert.equal(stops[1].chord, 'P1+P4')
     assert.equal(ctl.isStopped(), true)
+
+    // Disconnecting a gamepad mid-chord clears state so tick() cannot complete a stale STOP.
+    ctl.setStopped(false)
+    ctl.handleKey('F13', false, 0)
+    ctl.handleKey('F16', false, 0)
+    ctl.pollGamepad(makeGamepad([4, 5, 19]), 600)
+    ctl.pollGamepad(null, 16)
+    ctl.tick(1500)
+    assert.equal(stops.length, 2)
+    assert.equal(ctl.isStopped(), false)
   })
 }

@@ -1,16 +1,24 @@
 #!/usr/bin/python3 -B
 """Pure-stdlib Linux evdev bridge for Xbox controller + 4 back paddles (P1-P4).
 
-Zero new Debian packages required. Reads /dev/input/event* only when a gamepad device
-is present and exposes the exact same action names and safety invariants as the
-browser unifiedController.js module:
+Zero new Debian packages required. Reads /dev/input/event* only after confirming the
+device advertises BTN_SOUTH and accepting kernel EVIOCSMASK filtering limited strictly
+to gamepad button and axis codes (no ordinary typing keys can ever be read).
+
+Safety invariants:
 - No gamepad/paddle action can approve a T2 plan (can_approve_t2 is always False).
-- LB+RB+P4 or P1+P4 held for 1.2s triggers emergency STOP with zero model in path.
-- P1 push-to-talk is blocked while STOP is active.
-- SYN_DROPPED clears held buttons, zeroes axes, and resets chord timers cleanly.
+- Privileged STOP belongs strictly to troll-stop-keys.service (User=trollkeys). This
+  unprivileged bridge never fakes STOP acknowledgement; on_stop must return True.
+- LB+RB+P4 or P1+P4 held for 1.2s cancels active voice PTT immediately, suppresses
+  tap actions (LB/RB/P4 emit on release only when unused in a chord), and checks
+  elapsed hold time before applying a release event.
+- Per-device state isolates multiple controllers. SYN_DROPPED resets that device and
+  discards events until SYN_REPORT.
 """
 from __future__ import annotations
 
+import array
+from dataclasses import dataclass, field
 import errno
 try:
     import fcntl
@@ -25,8 +33,9 @@ from typing import Callable
 
 EVENT = struct.Struct("llHHi")  # struct input_event on 64-bit Linux
 EV_SYN, EV_KEY, EV_ABS = 0, 1, 3
-SYN_DROPPED = 3
+SYN_REPORT, SYN_DROPPED = 0, 3
 EVIOCGBIT_KEY = 0x80604521      # _IOR('E', 0x20 + EV_KEY, char[96])
+EVIOCSMASK = 0x40104593         # _IOW('E', 0x93, struct input_mask)
 
 # Standard Linux input-event-codes.h codes for Xbox controllers + 4 extra back paddles.
 BTN_SOUTH = 0x130               # A (304)
@@ -79,8 +88,11 @@ BUTTON_TO_ACTION = {
     "LS": "grab_edit",
     "RS": "release_edit",
 }
+DEFERRED_TAP_BUTTONS = frozenset({"LB", "RB", "P4"})
+CHORD_BUTTONS = frozenset({"LB", "RB", "P1", "P4"})
 
 ABS_X, ABS_Y, ABS_Z, ABS_RX, ABS_RY, ABS_RZ, ABS_HAT0X, ABS_HAT0Y = 0, 1, 2, 3, 4, 5, 16, 17
+ABS_WANTED = (ABS_X, ABS_Y, ABS_Z, ABS_RX, ABS_RY, ABS_RZ, ABS_HAT0X, ABS_HAT0Y)
 STICK_MAX = 32768.0
 TRIGGER_MAX = 255.0
 STOP_HOLD_S = 1.2
@@ -88,43 +100,85 @@ P3_HOLD_S = 0.45
 LOOK_EVERY = 3.0
 
 
-def _default_stop() -> None:
-    try:
-        import importlib.util
-        spec = importlib.util.spec_from_file_location(
-            "troll_stop_keys",
-            Path(__file__).with_name("troll-stop-keys.py"),
-        )
-        if spec and spec.loader:
-            mod = importlib.util.module_from_spec(spec)
-            spec.loader.exec_module(mod)
-            mod.press()
-    except Exception:
-        pass
+def _bits(numbers, size: int) -> bytearray:
+    row = bytearray(size)
+    for n in numbers:
+        row[n // 8] |= 1 << (n % 8)
+    return row
 
 
 def is_gamepad_fd(fd: int) -> bool:
-    """Return True if the evdev fd advertises standard gamepad South button or happy paddles."""
+    """Return True only when the evdev node advertises standard gamepad BTN_SOUTH."""
     if fcntl is None:
         return False
     try:
         have = fcntl.ioctl(fd, EVIOCGBIT_KEY, bytes(96))
     except OSError:
         return False
-    for code in (BTN_SOUTH, *PADDLE_HAPPY):
-        if (have[code // 8] >> (code % 8)) & 1:
-            return True
-    return False
+    return bool((have[BTN_SOUTH // 8] >> (BTN_SOUTH % 8)) & 1)
+
+
+def apply_gamepad_mask(fd: int) -> None:
+    """Restrict kernel delivery strictly to gamepad buttons and axes (never typing keys)."""
+    if fcntl is None:
+        raise OSError(errno.ENOTSUP, "fcntl unavailable")
+    for kind, numbers, size in (
+        (0, (EV_KEY, EV_ABS), 8),
+        (EV_KEY, tuple(sorted(KEY_TO_BUTTON)), 96),
+        (EV_ABS, ABS_WANTED, 8),
+    ):
+        codes = array.array("B", _bits(numbers, size))
+        fcntl.ioctl(fd, EVIOCSMASK, struct.pack("IIQ", kind, size, codes.buffer_info()[0]))
+
+
+def _chord_reason(held: set[str]) -> str | None:
+    if {"LB", "RB", "P4"}.issubset(held):
+        return "LB+RB+P4"
+    if {"P1", "P4"}.issubset(held):
+        return "P1+P4"
+    return None
+
+
+@dataclass
+class _DeviceState:
+    held: set[str] = field(default_factory=set)
+    axes: dict[int, float] = field(
+        default_factory=lambda: {ABS_X: 0.0, ABS_Y: 0.0, ABS_RX: 0.0, ABS_RY: 0.0, ABS_Z: 0.0, ABS_RZ: 0.0}
+    )
+    precision_held: bool = False
+    voice_held: bool = False
+    grabbing: bool = False
+    dropping: bool = False
+    stop_since: float | None = None
+    stop_fired: bool = False
+    p3_since: float | None = None
+    p3_hold_fired: bool = False
+    chord_used: set[str] = field(default_factory=set)
+
+    def reset(self, *, dropping: bool = False) -> None:
+        self.held.clear()
+        for k in self.axes:
+            self.axes[k] = 0.0
+        self.precision_held = False
+        self.voice_held = False
+        self.grabbing = False
+        self.dropping = dropping
+        self.stop_since = None
+        self.stop_fired = False
+        self.p3_since = None
+        self.p3_hold_fired = False
+        self.chord_used.clear()
 
 
 class GamepadBridge:
-    """Stateful evdev decoder for Xbox controller + P1..P4 back paddles."""
+    """Stateful per-device evdev decoder for Xbox controller + P1..P4 back paddles."""
 
     def __init__(
         self,
         *,
         on_action: Callable[[dict], None] | None = None,
-        on_stop: Callable[[dict], None] | None = None,
+        on_stop: Callable[[dict], bool] | None = None,
+        is_stopped: Callable[[], bool] | None = None,
         deadzone: float = 0.14,
         precision_scale: float = 0.25,
         stop_hold_s: float = STOP_HOLD_S,
@@ -135,6 +189,7 @@ class GamepadBridge:
     ) -> None:
         self.on_action = on_action
         self.on_stop = on_stop
+        self.is_stopped = is_stopped
         self.deadzone = max(0.0, min(0.45, float(deadzone)))
         self.precision_scale = max(0.05, min(1.0, float(precision_scale)))
         self.stop_hold_s = max(0.2, float(stop_hold_s))
@@ -143,25 +198,55 @@ class GamepadBridge:
         self.stick_max = max(1.0, float(stick_max))
         self.trigger_max = max(1.0, float(trigger_max))
 
-        self.held: set[str] = set()
-        self.axes: dict[int, float] = {ABS_X: 0.0, ABS_Y: 0.0, ABS_RX: 0.0, ABS_RY: 0.0, ABS_Z: 0.0, ABS_RZ: 0.0}
         self.stopped = False
-        self.precision_held = False
-        self.voice_held = False
-        self.grabbing = False
-        self._stop_since: float | None = None
-        self._stop_fired = False
-        self._p3_since: float | None = None
-        self._p3_hold_fired = False
+        self._devices: dict[str, _DeviceState] = {}
 
-    def _emit(self, action: str, **extra) -> dict | None:
-        if self.stopped and action != "emergency_stop":
+    def _dev(self, device_id: str) -> _DeviceState:
+        dev = self._devices.get(device_id)
+        if dev is None:
+            dev = self._devices[device_id] = _DeviceState()
+        return dev
+
+    # Convenience views over the default device for unit tests / callers.
+    @property
+    def held(self) -> set[str]:
+        return self._dev("default").held
+
+    @property
+    def axes(self) -> dict[int, float]:
+        return self._dev("default").axes
+
+    @property
+    def precision_held(self) -> bool:
+        return self._dev("default").precision_held
+
+    @property
+    def voice_held(self) -> bool:
+        return self._dev("default").voice_held
+
+    @property
+    def grabbing(self) -> bool:
+        return self._dev("default").grabbing
+
+    def _sync_stop(self) -> None:
+        if self.is_stopped is None:
+            return
+        try:
+            auth = bool(self.is_stopped())
+        except Exception:
+            auth = True  # Fail closed on unreadable STOP state.
+        if auth != self.stopped:
+            self.set_stopped(auth)
+
+    def _emit(self, action: str, device_id: str, dev: _DeviceState, **extra) -> dict | None:
+        if self.stopped and action not in ("emergency_stop", "emergency_stop_unacknowledged", "syn_dropped_reset"):
             return None
         evt = {
             "action": action,
             "source": "evdev",
+            "device": device_id,
             "context": self.context,
-            "precision": self.precision_held,
+            "precision": dev.precision_held,
             "can_approve_t2": False,
             **extra,
         }
@@ -169,217 +254,297 @@ class GamepadBridge:
             self.on_action(evt)
         return evt
 
-    def _scale_axis(self, raw: int, max_val: float, *, signed: bool = True) -> float:
+    def _scale_axis(self, dev: _DeviceState, raw: int, max_val: float, *, signed: bool = True) -> float:
         val = raw / max_val
         val = max(-1.0, min(1.0, val)) if signed else max(0.0, min(1.0, val))
         mag = abs(val)
         if mag < self.deadzone:
             return 0.0
         norm = min(1.0, (mag - self.deadzone) / max(0.01, 1.0 - self.deadzone))
-        scale = self.precision_scale if self.precision_held else 1.0
+        scale = self.precision_scale if dev.precision_held else 1.0
         return (1.0 if val >= 0 else -1.0) * norm * scale if signed else norm * scale
 
-    def reset_device(self) -> None:
-        """Recover cleanly from SYN_DROPPED or unplug."""
-        self.held.clear()
-        for k in self.axes:
-            self.axes[k] = 0.0
-        self.precision_held = False
-        self.voice_held = False
-        self.grabbing = False
-        self._stop_since = None
-        self._stop_fired = False
-        self._p3_since = None
-        self._p3_hold_fired = False
+    def reset_device(self, device_id: str = "default", *, dropping: bool = False) -> None:
+        self._dev(device_id).reset(dropping=dropping)
 
-    def _chord_reason(self) -> str | None:
-        if {"LB", "RB", "P4"}.issubset(self.held):
-            return "LB+RB+P4"
-        if {"P1", "P4"}.issubset(self.held):
-            return "P1+P4"
-        return None
-
-    def tick(self, now: float) -> list[dict]:
-        """Advance hold timers (STOP chord and P3 tap/hold)."""
-        emitted: list[dict] = []
-        reason = self._chord_reason()
-        if reason is not None:
-            if self._stop_since is None:
-                self._stop_since = now
-            elif not self._stop_fired and (now - self._stop_since) >= self.stop_hold_s:
-                self._stop_fired = True
-                self.stopped = True
-                self.voice_held = False
-                self._p3_since = None
-                self._p3_hold_fired = False
-                self.grabbing = False
-                evt = {
-                    "action": "emergency_stop",
-                    "source": "evdev",
-                    "chord": reason,
-                    "context": self.context,
-                    "precision": False,
-                    "can_approve_t2": False,
-                }
-                if self.on_stop is not None:
-                    self.on_stop(evt)
-                if self.on_action is not None:
-                    self.on_action(evt)
-                emitted.append(evt)
-            return emitted
-
-        self._stop_since = None
-        self._stop_fired = False
-
-        if self._p3_since is not None and not self._p3_hold_fired and not self.stopped:
-            if (now - self._p3_since) >= self.p3_hold_s:
-                self._p3_hold_fired = True
-                ev = self._emit("clarify_or_readback", phase="hold", mode="edit_draft")
-                if ev:
-                    emitted.append(ev)
-        return emitted
+    def forget_device(self, device_id: str) -> None:
+        self._devices.pop(device_id, None)
 
     def set_stopped(self, flag: bool) -> bool:
         self.stopped = bool(flag)
         if self.stopped:
-            self.voice_held = False
-            self._p3_since = None
-            self._p3_hold_fired = False
-            self.grabbing = False
+            for dev in self._devices.values():
+                dev.voice_held = False
+                dev.p3_since = None
+                dev.p3_hold_fired = False
+                dev.grabbing = False
         return self.stopped
 
-    def feed(self, raw: bytes, now: float | None = None) -> list[dict]:
-        """Decode raw struct input_event bytes and emit unified action events."""
-        ts = time.monotonic() if now is None else now
+    def _request_stop(self, device_id: str, dev: _DeviceState, reason: str, ts: float) -> dict:
+        dev.stop_fired = True
+        if dev.voice_held:
+            dev.voice_held = False
+            self._emit("voice_ptt_hold", device_id, dev, phase="up", cancelled=True)
+        dev.p3_since = None
+        dev.p3_hold_fired = False
+        dev.grabbing = False
+        evt = {
+            "action": "emergency_stop",
+            "source": "evdev",
+            "device": device_id,
+            "chord": reason,
+            "context": self.context,
+            "precision": False,
+            "can_approve_t2": False,
+            "acknowledged": False,
+        }
+        ack = False
+        if self.on_stop is not None:
+            try:
+                ack = bool(self.on_stop(evt))
+            except Exception:
+                ack = False
+        if ack:
+            evt["acknowledged"] = True
+            self.stopped = True
+        else:
+            evt["action"] = "emergency_stop_unacknowledged"
+            self._sync_stop()
+        if self.on_action is not None:
+            self.on_action(evt)
+        return evt
+
+    def tick(self, now: float) -> list[dict]:
+        """Advance hold timers and sync authoritative STOP state across all devices."""
+        self._sync_stop()
+        emitted: list[dict] = []
+        for device_id, dev in list(self._devices.items()):
+            reason = _chord_reason(dev.held)
+            if reason is not None:
+                if dev.stop_since is None:
+                    dev.stop_since = now
+                elif not dev.stop_fired and (now - dev.stop_since) >= self.stop_hold_s:
+                    emitted.append(self._request_stop(device_id, dev, reason, now))
+                continue
+            dev.stop_since = None
+            dev.stop_fired = False
+            if dev.p3_since is not None and not dev.p3_hold_fired and not self.stopped:
+                if (now - dev.p3_since) >= self.p3_hold_s:
+                    dev.p3_hold_fired = True
+                    ev = self._emit("clarify_or_readback", device_id, dev, phase="hold", mode="edit_draft")
+                    if ev:
+                        emitted.append(ev)
+        return emitted
+
+    def next_deadline(self, now: float) -> float | None:
+        """Seconds until the next un-fired STOP chord or P3 hold timer expires."""
+        deadlines: list[float] = []
+        for dev in self._devices.values():
+            if dev.stop_since is not None and not dev.stop_fired:
+                deadlines.append(max(0.0, (dev.stop_since + self.stop_hold_s) - now))
+            elif dev.p3_since is not None and not dev.p3_hold_fired and not self.stopped:
+                deadlines.append(max(0.0, (dev.p3_since + self.p3_hold_s) - now))
+        return min(deadlines) if deadlines else None
+
+    def _process_frame(self, device_id: str, dev: _DeviceState, frame: list[tuple[int, int, int]], ts: float) -> list[dict]:
         out: list[dict] = []
+        key_events = [(code, value) for kind, code, value in frame if kind == EV_KEY and code in KEY_TO_BUTTON and value != 2]
+        abs_events = [(code, value) for kind, code, value in frame if kind == EV_ABS]
+
+        # 1. Check elapsed STOP hold BEFORE applying releases in this frame.
+        prev_reason = _chord_reason(dev.held)
+        releasing_chord = any(value == 0 and KEY_TO_BUTTON[code] in CHORD_BUTTONS for code, value in key_events)
+        if prev_reason is not None and releasing_chord and dev.stop_since is not None and not dev.stop_fired:
+            if (ts - dev.stop_since) >= self.stop_hold_s:
+                out.append(self._request_stop(device_id, dev, prev_reason, ts))
+
+        # 2. Apply all key state transitions for the frame together so P1+P4 in one packet never starts PTT.
+        transitions: list[tuple[str, bool]] = []
+        for code, value in key_events:
+            name = KEY_TO_BUTTON[code]
+            pressed = value == 1
+            if pressed:
+                dev.held.add(name)
+            else:
+                dev.held.discard(name)
+            transitions.append((name, pressed))
+
+        curr_reason = _chord_reason(dev.held)
+        if curr_reason is not None:
+            dev.chord_used.update(CHORD_BUTTONS & dev.held)
+            if dev.voice_held:
+                dev.voice_held = False
+                ev = self._emit("voice_ptt_hold", device_id, dev, phase="up", cancelled=True)
+                if ev:
+                    out.append(ev)
+            dev.p3_since = None
+            dev.p3_hold_fired = False
+            for name, pressed in transitions:
+                if name == "P2":
+                    dev.precision_held = pressed
+            if dev.stop_since is None:
+                dev.stop_since = ts
+            elif not dev.stop_fired and (ts - dev.stop_since) >= self.stop_hold_s:
+                out.append(self._request_stop(device_id, dev, curr_reason, ts))
+            return out
+
+        dev.stop_since = None
+        dev.stop_fired = False
+
+        # 3. Emit safe key actions (LB/RB/P4 defer to tap release when not used in a STOP chord).
+        for name, pressed in transitions:
+            if name == "P2":
+                dev.precision_held = pressed
+                ev = self._emit(
+                    "edit_precision_hold",
+                    device_id,
+                    dev,
+                    phase="down" if pressed else "up",
+                    scale=self.precision_scale if pressed else 1.0,
+                )
+                if ev:
+                    out.append(ev)
+            elif name == "P1":
+                if pressed:
+                    if name in dev.chord_used:
+                        continue
+                    if not self.stopped:
+                        dev.voice_held = True
+                        ev = self._emit("voice_ptt_hold", device_id, dev, phase="down")
+                        if ev:
+                            out.append(ev)
+                else:
+                    dev.chord_used.discard("P1")
+                    if dev.voice_held:
+                        dev.voice_held = False
+                        ev = self._emit("voice_ptt_hold", device_id, dev, phase="up")
+                        if ev:
+                            out.append(ev)
+            elif name == "P3":
+                if pressed:
+                    dev.p3_since = ts
+                    dev.p3_hold_fired = False
+                else:
+                    if dev.p3_since is not None and not dev.p3_hold_fired:
+                        ev = self._emit("clarify_or_readback", device_id, dev, phase="tap", mode="readback")
+                        if ev:
+                            out.append(ev)
+                    dev.p3_since = None
+                    dev.p3_hold_fired = False
+            elif name in DEFERRED_TAP_BUTTONS:
+                if pressed:
+                    continue
+                used_in_chord = name in dev.chord_used
+                dev.chord_used.discard(name)
+                if used_in_chord:
+                    continue
+                if name == "P4":
+                    ev = self._emit("toggle_gesture_bridge", device_id, dev, phase="tap")
+                else:
+                    ev = self._emit(BUTTON_TO_ACTION[name], device_id, dev, button=name, phase="tap")
+                if ev:
+                    out.append(ev)
+            elif pressed and name in BUTTON_TO_ACTION:
+                action = BUTTON_TO_ACTION[name]
+                if action == "grab_edit":
+                    dev.grabbing = True
+                elif action == "release_edit":
+                    dev.grabbing = False
+                ev = self._emit(action, device_id, dev, button=name, phase="down")
+                if ev:
+                    out.append(ev)
+
+        if self.stopped:
+            return out
+
+        for code, value in abs_events:
+            if code in (ABS_HAT0X, ABS_HAT0Y):
+                if value != 0:
+                    dx = int(value) if code == ABS_HAT0X else 0
+                    dy = int(value) if code == ABS_HAT0Y else 0
+                    ev = self._emit(
+                        "aim_pointer",
+                        device_id,
+                        dev,
+                        dx=dx,
+                        dy=dy,
+                        dpad=True,
+                        scale=self.precision_scale if dev.precision_held else 1.0,
+                    )
+                    if ev:
+                        out.append(ev)
+            elif code in (ABS_X, ABS_Y):
+                dev.axes[code] = self._scale_axis(dev, value, self.stick_max, signed=True)
+                ev = self._emit(
+                    "pan_view",
+                    device_id,
+                    dev,
+                    dx=dev.axes[ABS_X],
+                    dy=dev.axes[ABS_Y],
+                    scale=self.precision_scale if dev.precision_held else 1.0,
+                )
+                if ev:
+                    out.append(ev)
+            elif code in (ABS_RX, ABS_RY):
+                dev.axes[code] = self._scale_axis(dev, value, self.stick_max, signed=True)
+                ev = self._emit(
+                    "drag_handle" if dev.grabbing else "orbit_or_scroll",
+                    device_id,
+                    dev,
+                    dx=dev.axes[ABS_RX],
+                    dy=dev.axes[ABS_RY],
+                    scale=self.precision_scale if dev.precision_held else 1.0,
+                )
+                if ev:
+                    out.append(ev)
+            elif code in (ABS_Z, ABS_RZ):
+                dev.axes[code] = self._scale_axis(dev, value, self.trigger_max, signed=False)
+                if dev.axes[code] > 0:
+                    ev = self._emit(
+                        "zoom_out" if code == ABS_Z else "zoom_in",
+                        device_id,
+                        dev,
+                        value=dev.axes[code],
+                        scale=self.precision_scale if dev.precision_held else 1.0,
+                    )
+                    if ev:
+                        out.append(ev)
+        return out
+
+    def feed(self, raw: bytes, now: float | None = None, *, device_id: str = "default") -> list[dict]:
+        """Decode raw struct input_event bytes for one device and emit unified action events."""
+        self._sync_stop()
+        ts = time.monotonic() if now is None else now
+        dev = self._dev(device_id)
+        out: list[dict] = []
+        frame: list[tuple[int, int, int]] = []
         for at in range(0, len(raw) - EVENT.size + 1, EVENT.size):
             _, _, kind, code, value = EVENT.unpack_from(raw, at)
             if kind == EV_SYN and code == SYN_DROPPED:
-                self.reset_device()
+                frame.clear()
+                dev.reset(dropping=True)
                 out.append({
                     "action": "syn_dropped_reset",
                     "source": "evdev",
+                    "device": device_id,
                     "context": self.context,
                     "precision": False,
                     "can_approve_t2": False,
                 })
                 continue
-
-            if kind == EV_KEY:
-                name = KEY_TO_BUTTON.get(code)
-                if not name:
+            if kind == EV_SYN and code == SYN_REPORT:
+                if dev.dropping:
+                    dev.dropping = False
                     continue
-                if value == 2:
-                    continue  # ignore autorepeat
-                pressed = value == 1
-                if pressed:
-                    self.held.add(name)
-                else:
-                    self.held.discard(name)
-
-                # Update stop chord state first so it wins over all other inputs.
-                chord_out = self.tick(ts)
-                out.extend(chord_out)
-                if self._chord_reason() is not None:
-                    if name == "P2":
-                        self.precision_held = pressed
-                    continue
-
-                if name == "P2":
-                    self.precision_held = pressed
-                    ev = self._emit(
-                        "edit_precision_hold",
-                        phase="down" if pressed else "up",
-                        scale=self.precision_scale if pressed else 1.0,
-                    )
-                    if ev:
-                        out.append(ev)
-                elif name == "P1":
-                    if pressed:
-                        if not self.stopped:
-                            self.voice_held = True
-                            ev = self._emit("voice_ptt_hold", phase="down")
-                            if ev:
-                                out.append(ev)
-                    elif self.voice_held:
-                        self.voice_held = False
-                        ev = self._emit("voice_ptt_hold", phase="up")
-                        if ev:
-                            out.append(ev)
-                elif name == "P3":
-                    if pressed:
-                        self._p3_since = ts
-                        self._p3_hold_fired = False
-                    else:
-                        if self._p3_since is not None and not self._p3_hold_fired:
-                            ev = self._emit("clarify_or_readback", phase="tap", mode="readback")
-                            if ev:
-                                out.append(ev)
-                        self._p3_since = None
-                        self._p3_hold_fired = False
-                elif name == "P4":
-                    if pressed:
-                        ev = self._emit("toggle_gesture_bridge", phase="tap")
-                        if ev:
-                            out.append(ev)
-                elif pressed and name in BUTTON_TO_ACTION:
-                    action = BUTTON_TO_ACTION[name]
-                    if action == "grab_edit":
-                        self.grabbing = True
-                    elif action == "release_edit":
-                        self.grabbing = False
-                    ev = self._emit(action, button=name, phase="down")
-                    if ev:
-                        out.append(ev)
+                if frame:
+                    out.extend(self._process_frame(device_id, dev, frame, ts))
+                    frame.clear()
                 continue
-
-            if kind == EV_ABS:
-                if self._chord_reason() is not None or self.stopped:
-                    continue
-                if code in (ABS_HAT0X, ABS_HAT0Y):
-                    if value != 0:
-                        dx = int(value) if code == ABS_HAT0X else 0
-                        dy = int(value) if code == ABS_HAT0Y else 0
-                        ev = self._emit(
-                            "aim_pointer",
-                            dx=dx,
-                            dy=dy,
-                            dpad=True,
-                            scale=self.precision_scale if self.precision_held else 1.0,
-                        )
-                        if ev:
-                            out.append(ev)
-                elif code in (ABS_X, ABS_Y):
-                    self.axes[code] = self._scale_axis(value, self.stick_max, signed=True)
-                    ev = self._emit(
-                        "pan_view",
-                        dx=self.axes[ABS_X],
-                        dy=self.axes[ABS_Y],
-                        scale=self.precision_scale if self.precision_held else 1.0,
-                    )
-                    if ev:
-                        out.append(ev)
-                elif code in (ABS_RX, ABS_RY):
-                    self.axes[code] = self._scale_axis(value, self.stick_max, signed=True)
-                    ev = self._emit(
-                        "drag_handle" if self.grabbing else "orbit_or_scroll",
-                        dx=self.axes[ABS_RX],
-                        dy=self.axes[ABS_RY],
-                        scale=self.precision_scale if self.precision_held else 1.0,
-                    )
-                    if ev:
-                        out.append(ev)
-                elif code in (ABS_Z, ABS_RZ):
-                    self.axes[code] = self._scale_axis(value, self.trigger_max, signed=False)
-                    if self.axes[code] > 0:
-                        ev = self._emit(
-                            "zoom_out" if code == ABS_Z else "zoom_in",
-                            value=self.axes[code],
-                            scale=self.precision_scale if self.precision_held else 1.0,
-                        )
-                        if ev:
-                            out.append(ev)
-
+            if dev.dropping:
+                continue
+            frame.append((kind, code, value))
+        if frame and not dev.dropping:
+            out.extend(self._process_frame(device_id, dev, frame, ts))
         out.extend(self.tick(ts))
         return out
 
@@ -388,17 +553,20 @@ def watch(
     folder: Path = Path("/dev/input"),
     *,
     on_action: Callable[[dict], None] | None = None,
-    on_stop: Callable[[dict], None] | None = None,
+    on_stop: Callable[[dict], bool] | None = None,
+    is_stopped: Callable[[], bool] | None = None,
     stop_event=None,
     probe: Callable[[int], bool] = is_gamepad_fd,
+    apply_mask: Callable[[int], None] = apply_gamepad_mask,
     max_polls: int | None = None,
 ) -> int:
-    """Poll /dev/input/event* for Xbox controllers; dormant when none are attached."""
+    """Poll /dev/input/event* for masked Xbox controllers; dormant when none are attached."""
     if not hasattr(select, "poll") or not hasattr(os, "O_NONBLOCK"):
         return 0
     bridge = GamepadBridge(
         on_action=on_action,
-        on_stop=on_stop or (lambda _ev: _default_stop()),
+        on_stop=on_stop,
+        is_stopped=is_stopped,
     )
     open_fds: dict[int, str] = {}
     ignored: set[str] = set()
@@ -422,14 +590,21 @@ def watch(
                         if exc.errno not in (errno.EACCES, errno.ENOENT, errno.ENODEV, errno.ENXIO):
                             ignored.add(name)
                         continue
-                    if not probe(fd):
+                    try:
+                        if not probe(fd):
+                            raise LookupError
+                        apply_mask(fd)
+                    except (OSError, LookupError):
                         os.close(fd)
                         ignored.add(name)
                         continue
                     open_fds[fd] = name
                     poller.register(fd, select.POLLIN)
-            events = poller.poll(200)
+            rem = bridge.next_deadline(time.monotonic())
+            wait_ms = 200 if rem is None else min(200, max(5, int(rem * 1000) + 1))
+            events = poller.poll(wait_ms)
             for fd, _mask in events:
+                name = open_fds[fd]
                 try:
                     raw = os.read(fd, EVENT.size * 64)
                     if not raw:
@@ -440,9 +615,9 @@ def watch(
                     poller.unregister(fd)
                     os.close(fd)
                     open_fds.pop(fd, None)
-                    bridge.reset_device()
+                    bridge.forget_device(name)
                     continue
-                bridge.feed(raw)
+                bridge.feed(raw, device_id=name)
             bridge.tick(time.monotonic())
     finally:
         for fd in list(open_fds):

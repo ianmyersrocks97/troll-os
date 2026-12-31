@@ -100,6 +100,7 @@ class Outcome:
     task_id: str | None = None
     state: str | None = None
     clarification: dict | None = None
+    desktop_picker_query: str | None = None
 
     @property
     def pending_id(self):
@@ -132,21 +133,31 @@ def _safe_clarification(raw) -> dict | None:
         cleaned.append({"index": idx, "id": cid[:64], "label": label[:120],
                         "category": (cat or "general")[:40], "summary": summary[:240],
                         "canonical_prompt": canon})
-    try:
-        orig = draft(raw.get("original_hint", "")).strip()[:512]
-    except IntentError:
-        orig = ""
     rnd = raw.get("round", 1)
     if type(rnd) is not int or not 1 <= rnd <= 5:
         rnd = 1
-    return {"draft_id": draft_id, "original_hint": orig, "round": rnd, "candidates": cleaned}
+    return {"draft_id": draft_id, "round": rnd, "candidates": cleaned}
 
 
 def _plan_result(row: dict, profile: str) -> Outcome:
     if row.get("status") in ("declined", "needs_input") or row.get("requires_approval") is False:
         why = row.get("why_line")
         clar = _safe_clarification(row.get("clarification")) if row.get("status") == "needs_input" else None
-        return Outcome(why if isinstance(why, str) and why else "There is no action to approve.", clarification=clar)
+        dpq = row.get("desktop_picker_query") if row.get("status") == "needs_input" else None
+        if isinstance(dpq, str):
+            try:
+                dpq = draft(dpq).strip()
+            except IntentError:
+                dpq = None
+            if dpq is not None and len(dpq) > 120:
+                dpq = None
+        else:
+            dpq = None
+        return Outcome(
+            why if isinstance(why, str) and why else "There is no action to approve.",
+            clarification=clar,
+            desktop_picker_query=dpq,
+        )
     t2 = row.get("t2_proposal")
     graph = row.get("graph")
     if (row.get("status") != "planned" or row.get("requires_approval") is not True or
@@ -270,7 +281,7 @@ class NativeIntent:
             if path != _RELEASE and not recovery and not reduce_hive and stop_marked(HARDWARE_STOP):
                 raise IntentError("Hardware STOP is active. No request was sent.")
             data = json.dumps(body, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
-            if len(data) > {_SPEECH: 700000, _COMPOSE: 44 << 20}.get(path, 8192):
+            if len(data) > {_SPEECH: 700000, _COMPOSE: 44 << 20, "/api/comp/intent/plan": 16384}.get(path, 8192):
                 raise IntentError("Shorten the request to fit the local planner.")
             headers["Content-Type"] = "application/json"
         conn = UnixHTTPConnection(COORD_SOCK, timeout=210 if path == _SPEECH else 600 if path == "/api/comp/intent/plan" else 170 if path == _RELEASE else 30 if body else 5)
@@ -624,8 +635,9 @@ class NativeIntent:
         payload = {"text": text}
         if clarification_context is not None:
             safe_ctx = _safe_clarification(clarification_context)
-            if safe_ctx is not None:
-                payload["clarification_context"] = safe_ctx
+            if safe_ctx is None:
+                raise IntentError("The clarification choices could not be verified. Start a new request.")
+            payload["clarification_context"] = safe_ctx
         return self._proposal(payload)
 
     def plan_slot(self, recipe, use_id, selection) -> Outcome:

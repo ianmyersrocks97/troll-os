@@ -556,3 +556,49 @@ def test_self_tune_bridge_route_enforces_m3_and_strict_body(tmp_path, monkeypatc
     }
     assert "time" in imported_names
     assert "_run_cohesive_bridge" in srv_src and "_bridge_ticket" in srv_src
+
+
+def test_real_coordinator_bridge_route_unpacks_ticket_and_profile_properly(tmp_path, monkeypatch):
+    from fastapi.testclient import TestClient
+
+    from scaffold.coordinator.server import create_app
+
+    flight_dir = tmp_path / "flight_real"
+    obs_dir = tmp_path / "obs_real"
+    monkeypatch.setenv("HIVE_FLIGHT_ROOT", str(flight_dir))
+    monkeypatch.setenv("HIVE_OBSIDIAN_STAGING", str(obs_dir))
+    flight_recorder.record("HIVE-242", "error", run_ms=5.0)
+
+    user_hdr = {"X-HG-Token": "cohesive-user-token-0000"}
+    hive_hdr = {"X-HG-Token": "cohesive-hive-token-0000"}
+    html = tmp_path / "HexGenieOS.html"
+    html.write_text("<title>cohesive</title>", encoding="utf-8")
+    app = create_app(
+        tmp_path / "state",
+        token=user_hdr["X-HG-Token"],
+        hive_token=hive_hdr["X-HG-Token"],
+        html_path=html,
+        use_dbos=False,
+    )
+    with TestClient(app, base_url="http://127.0.0.1:8765") as client:
+        h = client.get("/api/health", headers={**user_hdr, "X-HG-Stop-Status": "1"})
+        assert h.status_code == 200, h.text
+        ns = h.json()["native_stop"]
+        pgen = int(ns["profile_generation"])
+        sgen = int(ns["stop_generation"])
+        en = client.post(
+            "/api/self-tune/hive/enable",
+            headers=user_hdr,
+            json={"profile_generation": pgen, "stop_generation": sgen},
+        )
+        assert en.status_code == 200, en.text
+        resp = client.post("/api/self-tune/bridge", headers=user_hdr, json={"probe_services": False})
+        # Wait-state guard (e.g. "OBS is open") runs AFTER _bridge_ticket() and hive_workers.guard(ticket),
+        # so either 200 or 409 "Bridge cycle deferred:" proves (ticket, pid) unpacked cleanly without TypeError.
+        if resp.status_code == 409:
+            assert resp.json()["detail"].startswith("Bridge cycle deferred:"), resp.text
+        else:
+            assert resp.status_code == 200, resp.text
+            body = resp.json()
+            assert body["ok"] is True
+            assert body["failures_collected"] == 1

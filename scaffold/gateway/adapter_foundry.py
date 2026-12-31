@@ -2313,9 +2313,11 @@ class AdapterFoundryRegistry:
         fd = os.open(str(artifact_path), open_flags)
         hasher = hashlib.sha256()
         total = 0
-        tmp_fd, tmp_name = _tempfile.mkstemp(prefix=".lora-", suffix=".tmp", dir=str(snap_root))
-        tmp_path = Path(tmp_name)
+        tmp_fd = -1
+        tmp_path: Path | None = None
         try:
+            tmp_fd, tmp_name = _tempfile.mkstemp(prefix=".lora-", suffix=".tmp", dir=str(snap_root))
+            tmp_path = Path(tmp_name)
             st_fd = os.fstat(fd)
             if st_fd.st_size != int(row["artifact_size_bytes"]):
                 raise AdapterTamperError(f"on-disk size changed during launch prep for {row['adapter_id']!r}")
@@ -2338,10 +2340,11 @@ class AdapterFoundryRegistry:
                     os.close(tmp_fd)
                 except OSError:
                     pass
-            try:
-                tmp_path.unlink()
-            except OSError:
-                pass
+            if tmp_path is not None:
+                try:
+                    tmp_path.unlink()
+                except OSError:
+                    pass
             raise
         finally:
             os.close(fd)

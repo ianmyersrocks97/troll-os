@@ -22,6 +22,13 @@ SOCK = "/run/troll-stop/sock"
 MARK = Path("/run/troll-stop-keys/STOP")  # safe.KEYS_NOW
 EV_KEY, ESC, META, STOP = 1, 1, (125, 126), 128
 WANTED = (ESC, *META, STOP)
+BTN_TL, BTN_TR = 310, 311
+PAD_P1 = (708, 148)                      # BTN_TRIGGER_HAPPY5, KEY_PROG1
+PAD_P4 = (711, 203)                      # BTN_TRIGGER_HAPPY8, KEY_PROG4
+GAMEPAD_STOP = (BTN_TL, BTN_TR, *PAD_P1, *PAD_P4)
+ALL_WANTED = (*WANTED, *GAMEPAD_STOP)
+GP_NAMES = {BTN_TL: "LB", BTN_TR: "RB", 708: "P1", 148: "P1", 711: "P4", 203: "P4"}
+GAMEPAD_HOLD_S = 1.2
 EVENT = struct.Struct("llHHi")           # struct input_event on 64-bit
 EVIOCSMASK = 0x40104593                  # _IOW('E', 0x93, struct input_mask)
 EVIOCGBIT_KEY = 0x80604521               # _IOR('E', 0x20 + EV_KEY, char[96])
@@ -36,38 +43,93 @@ def bits(numbers, size):
 
 
 def only_our_keys(fd):
-    for kind, numbers, size in ((0, (EV_KEY,), 8), (EV_KEY, WANTED, 96)):   # kind 0 is the list of kinds
+    for kind, numbers, size in ((0, (EV_KEY,), 8), (EV_KEY, ALL_WANTED, 96)):   # kind 0 is the list of kinds
         codes = array.array("B", bits(numbers, size))
         fcntl.ioctl(fd, EVIOCSMASK, struct.pack("IIQ", kind, size, codes.buffer_info()[0]))
 
 
 def has_our_keys(fd):
     have = fcntl.ioctl(fd, EVIOCGBIT_KEY, bytes(96))
-    return any(have[n // 8] >> n % 8 & 1 for n in (ESC, STOP))
+    return any(have[n // 8] >> n % 8 & 1 for n in (ESC, STOP, *PAD_P4))
+
+
+def _gp_chord(held):
+    return {"LB", "RB", "P4"}.issubset(held) or {"P1", "P4"}.issubset(held)
 
 
 class Keys:
-    """Which Super keys are down, on any keyboard. feed() says when the person asked for STOP."""
+    """Which Super keys and gamepad STOP buttons are down. feed() and tick() say when the person asked for STOP."""
 
-    def __init__(self):
+    def __init__(self, hold_s=GAMEPAD_HOLD_S):
         self.held = set()
+        self.hold_s = hold_s
+        self.gp_held = {}
+        self.gp_since = {}
+        self.gp_fired = set()
+        self.gp_dropping = set()
 
-    def feed(self, who, raw):
+    def feed(self, who, raw, now=None):
+        ts = time.monotonic() if now is None else now
         pressed = False
         for at in range(0, len(raw) - EVENT.size + 1, EVENT.size):
             _, _, kind, code, value = EVENT.unpack_from(raw, at)
             if kind == 0 and code == 3:      # SYN_DROPPED: some events were lost, so forget what was held
                 self.forget(who)
+                self.gp_dropping.add(who)
+                continue
+            if kind == 0 and code == 0:      # SYN_REPORT ends drop-recovery discard
+                self.gp_dropping.discard(who)
+                continue
             if kind != EV_KEY:
+                continue
+            if code in GP_NAMES:
+                if who in self.gp_dropping or value == 2:
+                    continue
+                name = GP_NAMES[code]
+                if not value and who in self.gp_since and who not in self.gp_fired and (ts - self.gp_since[who]) >= self.hold_s:
+                    self.gp_fired.add(who)
+                    pressed = True
+                held = self.gp_held.setdefault(who, set())
+                (held.add if value else held.discard)(name)
+                if _gp_chord(held):
+                    if who not in self.gp_since:
+                        self.gp_since[who] = ts
+                    elif who not in self.gp_fired and (ts - self.gp_since[who]) >= self.hold_s:
+                        self.gp_fired.add(who)
+                        pressed = True
+                else:
+                    self.gp_since.pop(who, None)
+                    self.gp_fired.discard(who)
                 continue
             if code in META:
                 (self.held.add if value else self.held.discard)((who, code))
             elif value == 1 and (code == STOP or code == ESC and self.held):
                 pressed = True
+        if self.tick(ts):
+            pressed = True
         return pressed
+
+    def tick(self, now=None):
+        ts = time.monotonic() if now is None else now
+        pressed = False
+        for who, since in list(self.gp_since.items()):
+            if who not in self.gp_fired and (ts - since) >= self.hold_s:
+                self.gp_fired.add(who)
+                pressed = True
+        return pressed
+
+    def next_deadline(self, now=None):
+        ts = time.monotonic() if now is None else now
+        remaining = [max(0.0, (since + self.hold_s) - ts)
+                     for who, since in self.gp_since.items() if who not in self.gp_fired]
+        return min(remaining) if remaining else None
 
     def forget(self, who):
         self.held = {h for h in self.held if h[0] != who}
+        self.gp_held.pop(who, None)
+        self.gp_since.pop(who, None)
+        self.gp_fired.discard(who)
+        self.gp_dropping.discard(who)
 
 
 def press(path=SOCK, tries=20, mark=MARK):
@@ -127,7 +189,9 @@ def watch(folder=Path("/dev/input"), prepare=(has_our_keys, only_our_keys), said
                     continue
                 open_[fd] = name
                 poll.register(fd, select.POLLIN)
-        for fd, _ in poll.poll(LOOK_EVERY * 1000):
+        rem = keys.next_deadline()
+        wait_ms = LOOK_EVERY * 1000 if rem is None else min(LOOK_EVERY * 1000, max(10, int(rem * 1000) + 1))
+        for fd, _ in poll.poll(wait_ms):
             try:
                 raw = os.read(fd, EVENT.size * 64)
                 if not raw:
@@ -140,6 +204,8 @@ def watch(folder=Path("/dev/input"), prepare=(has_our_keys, only_our_keys), said
                 continue
             if keys.feed(open_[fd], raw):
                 print("STOP keys pressed:", said() or "nobody took it", flush=True)
+        if keys.tick():
+            print("STOP keys pressed:", said() or "nobody took it", flush=True)
 
 
 if __name__ == "__main__":

@@ -513,7 +513,7 @@ function interact(){
   })
   document.addEventListener('keydown',e=>{
     if(e.isComposing||e.defaultPrevented)return
-    if(Object.hasOwn(PADDLE_KEY_FALLBACKS,e.code)&&!['INPUT','SELECT','TEXTAREA'].includes(e.target.tagName)){
+    if(Object.hasOwn(PADDLE_KEY_FALLBACKS,e.code)){
       e.preventDefault();unifiedInput.handleKey(e.code,true,0);return
     }
     if((e.ctrlKey||e.metaKey)&&e.key===' '){
@@ -562,7 +562,7 @@ async function start(createRoom){
   refresh()
   engine=await createEngine(document.querySelector('canvas'),()=>state,text=>signal('rest',text),
     {clock:/^\d{1,9}$/.test(clockParam||'')?+clockParam:null,hold:hold.hooks})
-  panels=places({genieRunner,speech,stopLocal,runRecipe:genieRunner.runRecipe,runIntent:genieRunner.runIntent,state,refresh,navigate,signal,home,engine,bus,library,saveShapes,recordings,mockPlay,mockStop,hold,photo,heart,coordinator,roleRegistry})
+  panels=places({genieRunner,speech,stopLocal,onStopState:s=>unifiedInput.setStopped(s),runRecipe:genieRunner.runRecipe,runIntent:genieRunner.runIntent,state,refresh,navigate,signal,home,engine,bus,library,saveShapes,recordings,mockPlay,mockStop,hold,photo,heart,coordinator,roleRegistry})
   hold.bind({engine,state,refresh,navigate,signal,heart})
   photo.bind({engine,state,refresh,navigate,signal,hold,coordinator})
   if(createRoom){
@@ -619,10 +619,13 @@ async function start(createRoom){
       // Calm mode redraws and then returns to idle stillness.
       if(ev.type==='proposal'||ev.type==='task'||ev.type==='biological_state'||ev.type==='override'||ev.type==='voice'||ev.type==='wind_down')engine.wake()
       if(ev.type==='stop'||(ev.type==='voice'&&ev.payload?.command==='stop')||(ev.type==='override'&&ev.result?.override==='stop')){
-        if(ev.type==='stop')unifiedInput.setStopped(true)
+        unifiedInput.setStopped(true)
         genieRunner.reset()
         panels.resetPrivate('stop')
         room?.reset('stop')
+      }
+      if(ev.type==='override'&&ev.kind==='clear_stop'&&ev.control_state?.stopped!==true){
+        unifiedInput.setStopped(false)
       }
       if(ev.type==='stop'||ev.type==='sensor_kill'||ev.type==='voice'&&(ev.payload?.mic_enabled===false||ev.payload?.command==='stop'))speech.cancel()
       if(ev.type==='voice')panels.voicePanel?.handleVoiceEvent?.(ev)
@@ -655,10 +658,12 @@ async function start(createRoom){
   document.addEventListener('hexgenie-tier-change',refresh)
   tick();setInterval(tick,1000)
   setInterval(idleAct,45000)
+  let lastGamepadAt=performance.now()
   const gamepadTimer=setInterval(()=>{
-    if(document.hidden)return
+    if(document.hidden){lastGamepadAt=performance.now();return}
+    const now=performance.now(),dtMs=Math.min(250,Math.max(0,now-lastGamepadAt));lastGamepadAt=now
     const gp=globalThis.navigator?.getGamepads?.()?.find?.(Boolean)??null
-    if(gp)unifiedInput.pollGamepad(gp,60);else unifiedInput.tick(60)
+    unifiedInput.pollGamepad(gp,dtMs)
   },60)
   window.addEventListener?.('pagehide',()=>clearInterval(gamepadTimer),{once:true})
   document.addEventListener('visibilitychange',()=>{if(document.hidden){clearTimeout(longPress);longPress=0}else{tick();engine.wake()}})

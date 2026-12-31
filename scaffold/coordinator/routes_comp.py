@@ -301,20 +301,32 @@ def build_router(ctx: dict[str, Any]) -> APIRouter:
             return gates.action_snapshot(ctx["active_profile_id"])
         return _snapshot_profile()
 
+    clar_secret = ctx.get("clarification_secret") or os.urandom(32)
+
     def _prepare_plan(body, gen, pid):
         text = body.get("text", "")
         if not isinstance(text, str) or "\x00" in text or ("text" in body) == ("recipe" in body):
             raise HTTPException(400, "Provide one text request or one saved tool.")
+        clar_binding = (clar_secret, pid, gen)
         clar_ctx = body.get("clarification_context")
         if clar_ctx is not None:
             from .layman_clarifier import evaluate_layman_request, sanitize_clarification_context
             try:
-                clar_ctx = sanitize_clarification_context(clar_ctx)
+                clar_ctx = sanitize_clarification_context(clar_ctx, binding=clar_binding)
             except ValueError as exc:
                 raise HTTPException(400, str(exc)) from None
             if "recipe" in body or "parent_task_id" in body or "input_files" in body or "arguments" in body:
                 raise HTTPException(400, "Clarify a plain-text request without attachments or recipes.")
-            step = evaluate_layman_request(text, clarification_context=clar_ctx)
+            step = evaluate_layman_request(text, clarification_context=clar_ctx, binding=clar_binding)
+            if step and step["action"] == "desktop_picker":
+                return {
+                    "status": "needs_input",
+                    "requires_approval": False,
+                    "why_line": step["why_line"],
+                    "clarification": None,
+                    "desktop_picker_query": step["desktop_picker_query"],
+                    "model_calls": 0,
+                }, {}
             if step and step["action"] in ("abort", "clarify"):
                 return {
                     "status": "needs_input",
@@ -395,9 +407,9 @@ def build_router(ctx: dict[str, Any]) -> APIRouter:
             if not custom:
                 from .layman_clarifier import evaluate_layman_request
                 try:
-                    guided = evaluate_layman_request(text, has_files=False, has_arguments=False)
+                    guided = evaluate_layman_request(text, has_files=False, has_arguments=False, binding=clar_binding)
                 except ValueError:
-                    guided = None
+                    raise HTTPException(400, "Could not safely check this request. Rephrase in plain text.") from None
                 if guided and guided["action"] in ("abort", "clarify"):
                     return {
                         "status": "needs_input",
@@ -415,9 +427,9 @@ def build_router(ctx: dict[str, Any]) -> APIRouter:
             if planned.get("status") == "declined" and not custom:
                 from .layman_clarifier import evaluate_layman_request
                 try:
-                    guided = evaluate_layman_request(text, force_clarify=True)
+                    guided = evaluate_layman_request(text, force_clarify=True, binding=clar_binding)
                 except ValueError:
-                    guided = None
+                    raise HTTPException(400, "Could not safely check this request. Rephrase in plain text.") from None
                 if guided and guided["action"] == "clarify":
                     return {
                         "status": "needs_input",
@@ -484,7 +496,11 @@ def build_router(ctx: dict[str, Any]) -> APIRouter:
             raise HTTPException(status_code=400, detail="confidence must be between zero and one")
         if "data_class" in body and not isinstance(body["data_class"], str):
             raise HTTPException(400, "Invalid data class.")
-        command = match_closed_grammar(body["text"]) if ctx.get("tuner") and isinstance(body.get("text"), str) else None
+        command = (
+            match_closed_grammar(body["text"])
+            if ctx.get("tuner") and body.get("clarification_context") is None and isinstance(body.get("text"), str)
+            else None
+        )
         if command and (said := ctx["tuner"].command(command.command)):
             _check_bound(gen)
             return {"status": "needs_input", "requires_approval": False, "why_line": said, "model_calls": 0}

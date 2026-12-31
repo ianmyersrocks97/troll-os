@@ -386,6 +386,7 @@ export function places(api){
       }catch(e){say(e.message)}
     }
     const stopBtn=button('Stop everything (M4)',async()=>{
+      api.onStopState?.(true)
       if(api.stopLocal)api.stopLocal()
       else {resetPrivate('stop');api.hold?.rest?.('stop')}
       if(live){
@@ -403,6 +404,7 @@ export function places(api){
       if(!live)return say('Clear stop requires the loopback Coordinator.')
       try{
         await coord.clearStop()
+        api.onStopState?.(false)
         refreshControls()
         say('Stop latch cleared; local writes resumed.')
       }catch(e){say(e.message)}

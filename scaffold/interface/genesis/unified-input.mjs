@@ -121,13 +121,17 @@ const BUTTON_TO_ACTION = Object.freeze([
   [XBOX_BUTTONS.B, 'cancel_or_back'],
   [XBOX_BUTTONS.X, 'context_actions'],
   [XBOX_BUTTONS.Y, 'toggle_inspector'],
-  [XBOX_BUTTONS.LB, 'undo_or_prev'],
-  [XBOX_BUTTONS.RB, 'redo_or_next'],
   [XBOX_BUTTONS.View, 'toggle_inspector'],
   [XBOX_BUTTONS.Menu, 'context_actions'],
   [XBOX_BUTTONS.LS, 'grab_edit'],
   [XBOX_BUTTONS.RS, 'release_edit'],
 ])
+const DEFERRED_TAP_BUTTONS = Object.freeze([
+  ['LB', 'undo_or_prev'],
+  ['RB', 'redo_or_next'],
+])
+const CHORD_BUTTONS = Object.freeze(['LB', 'RB', 'P1', 'P4'])
+const GESTURE_NUMERIC_FIELDS = Object.freeze(['dx', 'dy', 'dz', 'value', 'x', 'y'])
 
 const clampAxis = (v, dz, scale) => {
   if (!Number.isFinite(v)) return 0
@@ -183,19 +187,20 @@ export function createUnifiedController({
 
   const prevButtons = new Set()
   const keyPaddles = new Set()
+  const chordUsed = new Set()
   let lastGamepad = null
 
   function emit(action, source, extra = {}) {
     if (stopped && action !== 'emergency_stop') return null
     const ctxMap = CONTEXT_BINDINGS[activeContext] || CONTEXT_BINDINGS.everywhere
     const evt = {
+      ...extra,
       action,
       binding: ctxMap[action] ?? action,
       source,
       context: activeContext,
       precision: precisionHeld,
       canApproveT2: false,
-      ...extra,
     }
     onAction?.(evt)
     return evt
@@ -211,14 +216,20 @@ export function createUnifiedController({
 
     const stopChord = (lb && rb && p4) || (p1 && p4)
     if (stopChord) {
+      for (const name of CHORD_BUTTONS) {
+        if (curr.has(name)) chordUsed.add(name)
+      }
+      if (voiceHeld) {
+        voiceHeld = false
+        emit('voice_ptt_hold', source, {phase: 'up', cancelled: true})
+      }
+      p3Down = false
+      p3Elapsed = 0
+      p3HoldFired = false
       stopHoldElapsed += Math.max(0, dtMs)
       if (stopHoldElapsed >= stopMs && !stopFired) {
         stopFired = true
         stopped = true
-        voiceHeld = false
-        p3Down = false
-        p3Elapsed = 0
-        p3HoldFired = false
         grabbing = false
         const reason = (lb && rb && p4) ? 'LB+RB+P4' : 'P1+P4'
         const evt = {
@@ -248,13 +259,16 @@ export function createUnifiedController({
     const wasP1 = prevButtons.has('P1')
     if (p1 !== wasP1) {
       if (p1) {
-        if (!stopped) {
+        if (!stopped && !chordUsed.has('P1')) {
           voiceHeld = true
           emit('voice_ptt_hold', source, {phase: 'down'})
         }
-      } else if (voiceHeld) {
-        voiceHeld = false
-        emit('voice_ptt_hold', source, {phase: 'up'})
+      } else {
+        chordUsed.delete('P1')
+        if (voiceHeld) {
+          voiceHeld = false
+          emit('voice_ptt_hold', source, {phase: 'up'})
+        }
       }
     }
 
@@ -279,8 +293,11 @@ export function createUnifiedController({
     }
 
     const wasP4 = prevButtons.has('P4')
-    if (p4 && !wasP4) {
-      emit('toggle_gesture_bridge', source, {phase: 'tap'})
+    if (!p4 && wasP4) {
+      const usedInChord = chordUsed.delete('P4')
+      if (!usedInChord) {
+        emit('toggle_gesture_bridge', source, {phase: 'tap'})
+      }
     }
     return false
   }
@@ -306,6 +323,25 @@ export function createUnifiedController({
   function pollGamepad(gp, dtMs = 16.67) {
     lastGamepad = gp || null
     const curr = snapshotButtons(lastGamepad)
+    if (!lastGamepad && !keyPaddles.size) {
+      stopHoldElapsed = 0
+      stopFired = false
+      chordUsed.clear()
+      if (voiceHeld) {
+        voiceHeld = false
+        emit('voice_ptt_hold', 'gamepad', {phase: 'up', cancelled: true})
+      }
+      if (precisionHeld) {
+        precisionHeld = false
+        emit('edit_precision_hold', 'gamepad', {phase: 'up', scale: 1})
+      }
+      p3Down = false
+      p3Elapsed = 0
+      p3HoldFired = false
+      grabbing = false
+      commitPrev(curr)
+      return
+    }
     const chordActive = updatePaddles(curr, dtMs, 'gamepad')
     if (chordActive || stopped) {
       commitPrev(curr)
@@ -320,6 +356,14 @@ export function createUnifiedController({
           if (action === 'grab_edit') grabbing = true
           if (action === 'release_edit') grabbing = false
           emit(action, 'gamepad', {button: name, phase: 'down'})
+        }
+      }
+      for (const [name, action] of DEFERRED_TAP_BUTTONS) {
+        if (!curr.has(name) && prevButtons.has(name)) {
+          const usedInChord = chordUsed.delete(name)
+          if (!usedInChord) {
+            emit(action, 'gamepad', {button: name, phase: 'tap'})
+          }
         }
       }
 
@@ -374,13 +418,21 @@ export function createUnifiedController({
     if (!action) return null
     if (stopped) return null
     const scale = precisionHeld ? prec : 1
-    const extra = {gestureId, ...payload, scale}
-    if (typeof payload.dx === 'number' && Number.isFinite(payload.dx)) extra.dx = payload.dx * scale
-    if (typeof payload.dy === 'number' && Number.isFinite(payload.dy)) extra.dy = payload.dy * scale
-    if (typeof payload.value === 'number' && Number.isFinite(payload.value)) extra.value = payload.value * scale
+    const safe = {gestureId, scale}
+    if (payload && typeof payload === 'object') {
+      for (const key of GESTURE_NUMERIC_FIELDS) {
+        const v = payload[key]
+        if (typeof v === 'number' && Number.isFinite(v)) {
+          safe[key] = (key === 'dx' || key === 'dy' || key === 'dz' || key === 'value') ? v * scale : v
+        }
+      }
+      if (payload.hand === 'left' || payload.hand === 'right' || payload.hand === 'both') {
+        safe.hand = payload.hand
+      }
+    }
     if (action === 'grab_edit') grabbing = true
     if (action === 'release_edit') grabbing = false
-    return emit(action, 'gesture', extra)
+    return emit(action, 'gesture', safe)
   }
 
   return {

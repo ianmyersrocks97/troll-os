@@ -171,6 +171,7 @@ class IntentDialog:
                 selection, version, clar = self._selection, self._version, self._clarification
                 if selection is None and version is None and clar is None and self._app_review(request, modality):
                     return True
+                self._last_plan_modality = modality
                 self._show("Preparing the plan…")
                 self._work(lambda: self._intent.plan(request, selection, version=version, clarification_context=clar), self._result)
             return True
@@ -393,8 +394,14 @@ class IntentDialog:
         """Only the GNOME desktop has a trusted installed-app picker."""
         return False
 
+    def _open_apps_picker(self, query, modality):
+        """Only the GNOME desktop has a trusted installed-app picker."""
+        return False
+
     def _edited(self, *_):
         self._review = None
+        if not self.entry.get_text().strip():
+            self._clarification = None
         self._intent.dismiss_review()
         self._intent.shortcuts.discard_pending()
         self.task_id = self.task_state = None
@@ -447,6 +454,10 @@ class IntentDialog:
             return
         if result.task_id is not None:
             self._clear_version()
+        if result.desktop_picker_query is not None and not self._stopped:
+            self._clarification = None
+            if self._open_apps_picker(result.desktop_picker_query, getattr(self, "_last_plan_modality", "pointer")):
+                return
         self._review = result.review
         self._clarification = result.clarification if result.review is None else None
         self.task_id, self.task_state = result.task_id, result.state
@@ -537,6 +548,7 @@ class IntentDialog:
                 self._ready = False
                 self._intent.shortcuts.clear()
                 self._review = None
+                self._clarification = None
                 self._selection = None
                 self._clear_version()
                 self._leave_library()

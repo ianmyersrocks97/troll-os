@@ -169,14 +169,17 @@ def with_apps(base, sock):
                 self._apps_wait_release = False
             return False
 
-        def _app_review(self, request, modality):
-            query = app_query(request)
-            if query is None:
-                return False
+        def _open_apps_picker(self, query, modality):
             self._apps_wait_release = modality == "keyboard"
             self._apps_find.set_text(query)
             self._show_apps()
             return True
+
+        def _app_review(self, request, modality):
+            query = app_query(request)
+            if query is None:
+                return False
+            return self._open_apps_picker(query, modality)
 
         def _show_apps(self):
             self._stack.set_visible_child_name("apps")
@@ -288,10 +291,21 @@ def main():
                 except OSError:
                     pass
 
+        def _gamepad_stop_ack(_ev):
+            # Only the confined troll-stop-keys service can assert privileged STOP.
+            # Never fake acknowledgement if STOP is not visibly marked.
+            deadline = time.monotonic() + 0.6
+            while time.monotonic() < deadline:
+                if kiosk_contract.stop_marked():
+                    return True
+                time.sleep(0.05)
+            return bool(kiosk_contract.stop_marked())
+
         threading.Thread(
             target=lambda: troll_gamepad.watch(
                 on_action=_gamepad_action,
-                on_stop=lambda _ev: troll_gamepad._default_stop(),
+                on_stop=_gamepad_stop_ack,
+                is_stopped=kiosk_contract.stop_marked,
             ),
             daemon=True,
             name="troll-gamepad",

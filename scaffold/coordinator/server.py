@@ -10470,8 +10470,8 @@ def create_app(
     app.include_router(hive_workers.router(_tuning_owner, _read_json_dict))
 
     def _bridge_ticket() -> tuple[str, tuple[int, int], int]:
-        # Preserve the exact atomic (pid, ticket) snapshot from _hive_profile() before reading request body.
-        pid, ticket = _hive_profile()
+        # Preserve the exact atomic (ticket, pid) snapshot from _hive_profile() before reading request body.
+        ticket, pid = _hive_profile()
         return (pid, ticket, hive_workers.epoch)
 
     def _run_cohesive_bridge(probe_services: bool, snap: tuple[str, tuple[int, int], int] | None = None) -> dict[str, Any]:

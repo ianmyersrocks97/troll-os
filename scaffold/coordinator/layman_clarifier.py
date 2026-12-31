@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import functools
 import hashlib
+import hmac
 import re
 from typing import Any
 
@@ -44,8 +45,13 @@ _ABORT_EXACT = re.compile(
 )
 _ABORT_LEAD = re.compile(
     r"^(?:wait|hold on|never ?mind|cancel(?: that| it)?|actually,? no|not that|"
+    r"no(?:\s*,|\s+thanks\b)|"
     r"don['’]?t|do not|never|stop(?!\s+(?:motion|watch|frame)))"
     r"(?:\b|,|\s)",
+    re.I,
+)
+_NEGATION_RE = re.compile(
+    r"\b(?:no|not|never|don['’]?t|do not|except|without|neither|none of|anything but|rather not|skip|wrong)\b",
     re.I,
 )
 
@@ -154,6 +160,7 @@ _DESKTOP_ENTRIES: tuple[dict[str, Any], ...] = (
         "category": "desktop",
         "summary": "Open the Apps picker to launch or review installed software.",
         "canonical_prompt": "Open apps",
+        "desktop_picker_query": "",
         "keywords": ("app", "apps", "open", "launch", "program", "software"),
         "needs_file": False,
         "destructive": False,
@@ -164,6 +171,7 @@ _DESKTOP_ENTRIES: tuple[dict[str, Any], ...] = (
         "category": "input",
         "summary": "Practice and test camera hand gestures before enabling manual gesture editing.",
         "canonical_prompt": "Open Gesture Lab",
+        "desktop_picker_query": "Gesture Lab",
         "keywords": ("gesture", "hand", "camera", "lab", "sign", "controller", "input", "edit"),
         "needs_file": False,
         "destructive": False,
@@ -174,6 +182,7 @@ _DESKTOP_ENTRIES: tuple[dict[str, Any], ...] = (
         "category": "input",
         "summary": "Review Xbox controller with 4 back paddles (P1-P4) and hand gesture bindings.",
         "canonical_prompt": "Open controller settings",
+        "desktop_picker_query": "Settings",
         "keywords": ("xbox", "controller", "gamepad", "paddle", "input", "settings", "button", "remap"),
         "needs_file": False,
         "destructive": False,
@@ -184,6 +193,7 @@ _DESKTOP_ENTRIES: tuple[dict[str, Any], ...] = (
         "category": "game",
         "summary": "Launch the 3D Sandbox / Box World environment.",
         "canonical_prompt": "Open Sandbox",
+        "desktop_picker_query": "Troll OS Sandbox",
         "keywords": ("sandbox", "box", "world", "3d", "game", "play"),
         "needs_file": False,
         "destructive": False,
@@ -194,6 +204,7 @@ _DESKTOP_ENTRIES: tuple[dict[str, Any], ...] = (
         "category": "game",
         "summary": "Open the HAUNT Companion entry in Apps.",
         "canonical_prompt": "Open HAUNT",
+        "desktop_picker_query": "HAUNT Companion",
         "keywords": ("haunt", "companion", "horror", "game"),
         "needs_file": False,
         "destructive": False,
@@ -254,6 +265,7 @@ _DESKTOP_ENTRIES: tuple[dict[str, Any], ...] = (
         "category": "safety",
         "summary": "Open Safety to review STOP status, backups, and recovery options.",
         "canonical_prompt": "Open settings",
+        "desktop_picker_query": "Settings",
         "keywords": ("backup", "restore", "safety", "stop", "recovery", "reset", "settings"),
         "needs_file": False,
         "destructive": False,
@@ -264,6 +276,7 @@ _DESKTOP_ENTRIES: tuple[dict[str, Any], ...] = (
         "category": "desktop",
         "summary": "Choose a specific app in Apps before anything is uninstalled (your files stay).",
         "canonical_prompt": "Open apps",
+        "desktop_picker_query": "",
         "keywords": ("delete", "remove", "uninstall", "app", "software", "cleanup"),
         "needs_file": False,
         "destructive": True,
@@ -381,9 +394,22 @@ def _strip_prefix(text: str) -> str:
     return _ADDRESS_PREFIX.sub("", " ".join(text.split()), count=1).strip()
 
 
-def _draft_id(text: str, candidate_ids: list[str]) -> str:
-    raw = ("|".join(candidate_ids) + "::" + text.casefold()[:128]).encode("utf-8")
+def _draft_id(round_num: int, candidate_ids: list[str]) -> str:
+    raw = (f"r{round_num}::" + "|".join(candidate_ids)).encode("utf-8")
     return hashlib.sha256(raw).hexdigest()[:24]
+
+
+def sign_draft_id(secret: bytes, profile_id: str, generation: Any, round_num: int, candidate_ids: list[str]) -> str:
+    """Bind a clarification draft to the router secret, profile, STOP/profile generation, round, and candidate IDs."""
+    payload = f"{profile_id}|{generation!r}|r{round_num}|{'|'.join(candidate_ids)}".encode("utf-8")
+    return hmac.new(secret, payload, hashlib.sha256).hexdigest()[:24]
+
+
+def _make_draft_id(round_num: int, candidate_ids: list[str], binding: tuple[bytes, str, Any] | None) -> str:
+    if binding is not None:
+        secret, profile_id, generation = binding
+        return sign_draft_id(secret, profile_id, generation, round_num, candidate_ids)
+    return _draft_id(round_num, candidate_ids)
 
 
 @functools.lru_cache(maxsize=1)
@@ -445,25 +471,36 @@ def unified_catalog() -> tuple[dict[str, Any], ...]:
     return tuple(items)
 
 
-def sanitize_clarification_context(raw: Any) -> dict[str, Any]:
-    """Strictly validate bounded, P0-safe clarification state from clients."""
+@functools.lru_cache(maxsize=1)
+def catalog_by_id() -> dict[str, dict[str, Any]]:
+    """Read-only lookup table from trusted capability ID to catalog entry."""
+    return {entry["id"]: entry for entry in unified_catalog()}
+
+
+def sanitize_clarification_context(
+    raw: Any,
+    *,
+    binding: tuple[bytes, str, Any] | None = None,
+) -> dict[str, Any]:
+    """Strictly validate bounded, P0-safe clarification state and reconstruct trusted candidates."""
     if not isinstance(raw, dict):
         raise ValueError("clarification_context must be an object")
-    allowed_top = {"draft_id", "candidates", "original_hint", "round"}
+    allowed_top = {"draft_id", "candidates", "round"}
     if not set(raw).issubset(allowed_top):
         raise ValueError("Unsupported fields in clarification_context")
     draft_id = _clean_plain(raw.get("draft_id", ""), 32, "draft_id")
     if not _DRAFT_ID_RE.fullmatch(draft_id):
         raise ValueError("Invalid clarification draft_id")
-    orig_hint = _clean_plain(raw.get("original_hint", ""), _MAX_PROMPT_LEN, "original_hint")
     round_num = raw.get("round", 1)
     if type(round_num) is not int or not 1 <= round_num <= 5:
         raise ValueError("Invalid clarification round")
     raw_cands = raw.get("candidates")
     if not isinstance(raw_cands, list) or not 1 <= len(raw_cands) <= _MAX_CANDIDATES:
         raise ValueError("clarification candidates must contain 1 to 6 items")
+    by_id = catalog_by_id()
     cleaned: list[dict[str, Any]] = []
     allowed_cand = {"index", "id", "label", "category", "summary", "canonical_prompt"}
+    candidate_ids: list[str] = []
     for expected_idx, entry in enumerate(raw_cands, start=1):
         if not isinstance(entry, dict) or not set(entry).issubset(allowed_cand):
             raise ValueError("Invalid clarification candidate")
@@ -473,23 +510,30 @@ def sanitize_clarification_context(raw: Any) -> dict[str, Any]:
         cid = _clean_plain(entry.get("id", ""), _MAX_ID_LEN, "candidate.id")
         if not _SAFE_ID_RE.fullmatch(cid):
             raise ValueError("Invalid clarification candidate id")
-        label = _clean_plain(entry.get("label", ""), _MAX_LABEL_LEN, "candidate.label")
-        category = _clean_plain(entry.get("category", "general"), _MAX_CATEGORY_LEN, "candidate.category")
-        summary = _clean_plain(entry.get("summary", ""), _MAX_SUMMARY_LEN, "candidate.summary")
-        canon = _clean_plain(entry.get("canonical_prompt", ""), _MAX_PROMPT_LEN, "candidate.canonical_prompt")
-        if not label or not canon:
-            raise ValueError("Clarification candidate requires label and canonical_prompt")
+        # Validate syntactic safety of client fields even though trusted values are reconstructed below.
+        _clean_plain(entry.get("label", ""), _MAX_LABEL_LEN, "candidate.label")
+        _clean_plain(entry.get("category", "general"), _MAX_CATEGORY_LEN, "candidate.category")
+        _clean_plain(entry.get("summary", ""), _MAX_SUMMARY_LEN, "candidate.summary")
+        _clean_plain(entry.get("canonical_prompt", ""), _MAX_PROMPT_LEN, "candidate.canonical_prompt")
+        trusted = by_id.get(cid)
+        if trusted is None:
+            raise ValueError("Unknown clarification candidate id")
+        candidate_ids.append(cid)
         cleaned.append({
             "index": idx,
-            "id": cid,
-            "label": label,
-            "category": category or "general",
-            "summary": summary,
-            "canonical_prompt": canon,
+            "id": trusted["id"],
+            "label": trusted["label"],
+            "category": trusted["category"],
+            "summary": trusted["summary"],
+            "canonical_prompt": trusted["canonical_prompt"],
         })
+    if binding is not None:
+        secret, profile_id, generation = binding
+        expected_id = sign_draft_id(secret, profile_id, generation, round_num, candidate_ids)
+        if not hmac.compare_digest(draft_id, expected_id):
+            raise ValueError("Clarification expired or does not match this session. Ask again.")
     return {
         "draft_id": draft_id,
-        "original_hint": orig_hint,
         "round": round_num,
         "candidates": cleaned,
     }
@@ -543,12 +587,13 @@ def _score_catalog(text: str, *, destructive_only: bool = False) -> list[dict[st
 
 
 def _build_clarification(
-    text: str,
     entries: list[dict[str, Any]],
     *,
     destructive: bool = False,
     missing_fields: list[str] | None = None,
     round_num: int = 1,
+    question_override: str | None = None,
+    binding: tuple[bytes, str, Any] | None = None,
 ) -> dict[str, Any]:
     candidates = [
         {
@@ -564,7 +609,9 @@ def _build_clarification(
     missing = list(missing_fields or [])
     if any(e.get("needs_file") for e in entries[:4]) and "file" not in missing:
         missing.append("file")
-    if destructive:
+    if question_override:
+        question = question_override
+    elif destructive:
         question = "That could change or remove files, apps, or settings. Which exact option did you mean?"
     elif missing:
         question = "I want to make sure I pick the right tool before drafting a plan. Which option fits what you want?"
@@ -574,16 +621,13 @@ def _build_clarification(
     for c in candidates:
         lines.append(f"{c['index']}. {c['label']} — {c['summary']}")
     lines.append("Say a number (or describe it in more detail), or say cancel. Nothing will run until you clarify and approve the plan.")
-    hint = _clean_plain(text, _MAX_PROMPT_LEN, "original_hint") if text else ""
-    if _CONTROL_OR_BIDI.search(hint):
-        hint = ""
+    bounded_round = min(round_num, 5)
     return {
         "action": "clarify",
         "why_line": "\n".join(lines),
         "clarification": {
-            "draft_id": _draft_id(hint, [c["id"] for c in candidates]),
-            "original_hint": hint[:160],
-            "round": min(round_num, 5),
+            "draft_id": _make_draft_id(bounded_round, [c["id"] for c in candidates], binding),
+            "round": bounded_round,
             "question": question[:_MAX_QUESTION_LEN],
             "candidates": candidates,
             "missing_fields": missing[:_MAX_MISSING_LEN],
@@ -613,9 +657,26 @@ def is_abort_request(text: str) -> bool:
     return _is_abort(_strip_prefix(str(text or "")).strip())
 
 
-def resolve_clarification(reply_text: str, clarification_context: dict[str, Any]) -> dict[str, Any]:
+def _resolved_choice(chosen: dict[str, Any]) -> dict[str, Any]:
+    trusted = catalog_by_id().get(chosen["id"], chosen)
+    if "desktop_picker_query" in trusted:
+        return {
+            "action": "desktop_picker",
+            "desktop_picker_query": trusted["desktop_picker_query"],
+            "why_line": f"Opening the Apps picker for {trusted['label']}. Choose an app yourself to launch it.",
+            "chosen": chosen,
+        }
+    return {"action": "resolved", "canonical_text": trusted["canonical_prompt"], "chosen": chosen}
+
+
+def resolve_clarification(
+    reply_text: str,
+    clarification_context: dict[str, Any],
+    *,
+    binding: tuple[bytes, str, Any] | None = None,
+) -> dict[str, Any]:
     """Resolve a user's voice/text clarification reply into a draft (never executes)."""
-    ctx = sanitize_clarification_context(clarification_context)
+    ctx = sanitize_clarification_context(clarification_context, binding=binding)
     cleaned = _strip_prefix(str(reply_text or "")).strip()
     if _is_abort(cleaned):
         return {
@@ -623,6 +684,14 @@ def resolve_clarification(reply_text: str, clarification_context: dict[str, Any]
             "why_line": "Okay, I stopped and did nothing. Tell me what you want to do instead.",
             "clarification": None,
         }
+    if _NEGATION_RE.search(cleaned):
+        return _build_clarification(
+            ctx["candidates"],
+            missing_fields=["choice"],
+            round_num=ctx["round"] + 1,
+            question_override="I did not pick a rejected option. Say the number you want, describe what you DO want, or say cancel.",
+            binding=binding,
+        )
     low = cleaned.casefold().rstrip(".!?")
     chosen_idx = _ORDINAL_WORDS.get(low)
     if chosen_idx is None:
@@ -632,12 +701,12 @@ def resolve_clarification(reply_text: str, clarification_context: dict[str, Any]
     if chosen_idx is not None:
         chosen = next((c for c in ctx["candidates"] if c["index"] == chosen_idx), None)
         if chosen is not None:
-            return {"action": "resolved", "canonical_text": chosen["canonical_prompt"], "chosen": chosen}
+            return _resolved_choice(chosen)
         return _build_clarification(
-            ctx["original_hint"],
             ctx["candidates"],
             missing_fields=["choice"],
             round_num=ctx["round"] + 1,
+            binding=binding,
         )
 
     # Match by candidate category or label words (e.g., "the audio one").
@@ -651,16 +720,16 @@ def resolve_clarification(reply_text: str, clarification_context: dict[str, Any]
                 hits.append((overlap, c))
         hits.sort(key=lambda pair: (-pair[0], pair[1]["index"]))
         if len(hits) == 1 or (len(hits) > 1 and hits[0][0] > hits[1][0]):
-            return {"action": "resolved", "canonical_text": hits[0][1]["canonical_prompt"], "chosen": hits[0][1]}
+            return _resolved_choice(hits[0][1])
 
     # Otherwise, treat longer specific text as a fresh refined draft for planning.
     if len(cleaned.split()) >= 3:
         return {"action": "resolved", "canonical_text": cleaned, "chosen": None}
     return _build_clarification(
-        ctx["original_hint"] or cleaned,
         ctx["candidates"],
         missing_fields=["choice"],
         round_num=ctx["round"] + 1,
+        binding=binding,
     )
 
 
@@ -671,10 +740,11 @@ def evaluate_layman_request(
     has_arguments: bool = False,
     clarification_context: dict[str, Any] | None = None,
     force_clarify: bool = False,
+    binding: tuple[bytes, str, Any] | None = None,
 ) -> dict[str, Any] | None:
-    """Return abort/clarify/resolved guidance, or None when exact/model planning may proceed."""
+    """Return abort/clarify/desktop_picker/resolved guidance, or None when exact/model planning may proceed."""
     if clarification_context is not None:
-        return resolve_clarification(text, clarification_context)
+        return resolve_clarification(text, clarification_context, binding=binding)
     words = _strip_prefix(str(text or "")).strip()
     if not words:
         return None
@@ -695,7 +765,7 @@ def evaluate_layman_request(
         missing = ["target"] if (broad or not has_files) else []
         if destructive and "confirmation" not in missing:
             missing.append("scope")
-        return _build_clarification(words, choices, destructive=destructive, missing_fields=missing)
+        return _build_clarification(choices, destructive=destructive, missing_fields=missing, binding=binding)
 
     # Multi-candidate everyday phrasing (e.g. "shrink my photo", "clean audio", "xbox paddles")
     # when exact deterministic routes missed.
@@ -704,7 +774,7 @@ def evaluate_layman_request(
         matches = _score_catalog(words)
         if matches:
             missing = ["file"] if any(m.get("needs_file") for m in matches[:2]) and not has_files else []
-            return _build_clarification(words, matches, destructive=False, missing_fields=missing)
+            return _build_clarification(matches, destructive=False, missing_fields=missing, binding=binding)
         if force_clarify:
-            return _build_clarification(words, _fallback_choices(words, destructive=False), missing_fields=["details"])
+            return _build_clarification(_fallback_choices(words, destructive=False), missing_fields=["details"], binding=binding)
     return None
