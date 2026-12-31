@@ -1285,8 +1285,9 @@ export function createMorphCursorOverlay({doc = globalThis.document, win = globa
       doc.removeEventListener?.('pointerleave', onLeave)
       win?.removeEventListener?.('blur', onLeave)
       doc.removeEventListener?.('pointerlockchange', onLockChange)
-      doc.documentElement?.removeAttribute('data-morph-cursor')
-      canvas.remove()
+      doc.documentElement?.removeAttribute?.('data-morph-cursor')
+      if (typeof canvas.remove === 'function') canvas.remove()
+      else canvas.parentNode?.removeChild?.(canvas)
     },
   }
 }
