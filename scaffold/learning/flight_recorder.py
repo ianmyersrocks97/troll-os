@@ -49,10 +49,17 @@ def root() -> Path | None:
     return (Path(base) if base else Path.home() / ".local" / "state") / "hexgenie-flight"
 
 
+# Reject email-like '@' and generic file extensions like `.pdf`, `.rtf`, `.heic`, `.env`, `.org`
+# while permitting model version dots followed by digits (e.g. `nanbeige4.3-3b`, `qwen3.8-27b-vl`).
+_FILENAME_OR_DOMAIN = re.compile(r"\.[A-Za-z][A-Za-z0-9]{1,7}$")
+
+
 def safe_id(value) -> str:
-    """A code or model id. Anything path-like or wordy is kept only as a hash."""
+    """A code or model id. Anything path-like, filename-like, email-like, or wordy is kept only as a hash."""
     text = value if isinstance(value, str) else ""
-    return text if _ID.fullmatch(text) else "id-" + hashlib.sha256(text.encode("utf-8", "replace")).hexdigest()[:12]
+    if _ID.fullmatch(text) and "@" not in text and not _FILENAME_OR_DOMAIN.search(text):
+        return text
+    return "id-" + hashlib.sha256(text.encode("utf-8", "replace")).hexdigest()[:12]
 
 
 def fingerprint(*settings) -> str:

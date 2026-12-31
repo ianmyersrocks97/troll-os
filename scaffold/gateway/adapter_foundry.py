@@ -2217,6 +2217,213 @@ class AdapterFoundryRegistry:
             "hardware_note": HARDWARE_NOTE,
         }
 
+    def get_serving_adapter(self, seat_id: str) -> dict[str, Any] | None:
+        """Return the currently SERVING adapter for `seat_id`, or None."""
+        sid = str(seat_id or "").strip()
+        if not sid:
+            return None
+        c = self._conn()
+        try:
+            row = c.execute(
+                f"SELECT {self._SELECT_COLS} FROM adapters WHERE base_seat_id=? AND state='SERVING' LIMIT 1",
+                (sid,),
+            ).fetchone()
+        finally:
+            c.close()
+        if row is None:
+            return None
+        return {
+            **self._row_to_dict(row),
+            "hardware_live_trained": HARDWARE_LIVE_TRAINED,
+            "hardware_note": HARDWARE_NOTE,
+        }
+
+    def prepare_llama_lora_launch(
+        self,
+        seat_id: str,
+        *,
+        expected_base_model_sha256: str,
+        snapshot_dir: Path | str,
+        scale: float = 1.0,
+    ) -> dict[str, Any] | None:
+        """Verify and prepare a TOCTOU-hardened llama-server LoRA launch binding for `seat_id`.
+
+        Fails closed:
+        - Returns None when no adapter is SERVING for `seat_id`.
+        - Requires exact `expected_base_model_sha256` match, verified local `snapshot_dir`,
+          finite scale in (0.0, 2.0], and `.gguf` artifact format.
+        - Rejects UNC paths and symlink / Windows reparse-point ancestors (failing closed on any
+          non-ENOENT `lstat` error).
+        - Streams artifact bytes in 1 MiB chunks from a single opened file descriptor directly to
+          a unique temp file while hashing against registered `adapter_sha256` (zero multi-GiB RAM
+          buffering), marks read-only (0o444), replaces into `<sha256[:24]>.gguf`, verifies any
+          reused snapshot is read-only and digest-identical, and re-confirms DB state == SERVING.
+        """
+        import stat as _stat
+        import tempfile as _tempfile
+
+        if isinstance(scale, bool) or not isinstance(scale, (int, float)) or not math.isfinite(scale) or not (0.0 < float(scale) <= 2.0):
+            raise ValueError("LoRA scale must be a finite number in (0.0, 2.0]")
+        want_base = str(expected_base_model_sha256 or "").strip().lower()
+        if len(want_base) != 64 or any(ch not in "0123456789abcdef" for ch in want_base):
+            raise ValueError("expected_base_model_sha256 must be a 64-char lowercase hex SHA-256")
+        row = self.get_serving_adapter(seat_id)
+        if row is None:
+            return None
+        if want_base != str(row["base_model_sha256"]).lower():
+            raise AdapterRefused(
+                f"base_model_sha256 mismatch for seat {seat_id!r}: expected {want_base}, "
+                f"adapter bound to {row['base_model_sha256']}"
+            )
+        self._verify_artifact_untampered(row)
+        artifact_path = Path(row["artifact_path"])
+        if artifact_path.suffix.lower() != ".gguf":
+            raise AdapterFormatError(
+                f"llama-server LoRA hot-swapping requires a .gguf adapter, got {artifact_path.suffix!r}"
+            )
+
+        def _has_reparse_or_link(p: Path) -> bool:
+            cur = p
+            while True:
+                try:
+                    st = os.lstat(cur)
+                except FileNotFoundError:
+                    st = None
+                except OSError:
+                    return True  # fail closed on PermissionError or any unreadable ancestor
+                if st is not None and (
+                    cur.is_symlink() or bool(getattr(st, "st_file_attributes", 0) & 0x400)
+                ):
+                    return True
+                if cur.parent == cur:
+                    return False
+                cur = cur.parent
+
+        if _has_reparse_or_link(artifact_path):
+            raise AdapterTamperError(f"Refusing symlink/reparse-point path for {row['adapter_id']!r}")
+
+        snap_root = Path(snapshot_dir)
+        if str(snap_root).startswith(("\\\\", "//")) or _has_reparse_or_link(snap_root):
+            raise AdapterTamperError("Refusing UNC or symlink/reparse-point snapshot directory")
+        snap_root.mkdir(parents=True, exist_ok=True)
+        if _has_reparse_or_link(snap_root):
+            raise AdapterTamperError("Snapshot directory became a symlink/reparse point")
+
+        open_flags = os.O_RDONLY | getattr(os, "O_BINARY", 0) | getattr(os, "O_NOFOLLOW", 0)
+        fd = os.open(str(artifact_path), open_flags)
+        hasher = hashlib.sha256()
+        total = 0
+        tmp_fd, tmp_name = _tempfile.mkstemp(prefix=".lora-", suffix=".tmp", dir=str(snap_root))
+        tmp_path = Path(tmp_name)
+        try:
+            st_fd = os.fstat(fd)
+            if st_fd.st_size != int(row["artifact_size_bytes"]):
+                raise AdapterTamperError(f"on-disk size changed during launch prep for {row['adapter_id']!r}")
+            with os.fdopen(tmp_fd, "wb") as out_f:
+                tmp_fd = -1
+                while True:
+                    chunk = os.read(fd, 1024 * 1024)
+                    if not chunk:
+                        break
+                    total += len(chunk)
+                    if total > MAX_ADAPTER_ARTIFACT_BYTES:
+                        raise AdapterTamperError("adapter exceeded MAX_ADAPTER_ARTIFACT_BYTES")
+                    hasher.update(chunk)
+                    out_f.write(chunk)
+                out_f.flush()
+                os.fsync(out_f.fileno())
+        except BaseException:
+            if tmp_fd >= 0:
+                try:
+                    os.close(tmp_fd)
+                except OSError:
+                    pass
+            try:
+                tmp_path.unlink()
+            except OSError:
+                pass
+            raise
+        finally:
+            os.close(fd)
+
+        live_sha = hasher.hexdigest()
+        if live_sha != row["adapter_sha256"]:
+            try:
+                tmp_path.unlink()
+            except OSError:
+                pass
+            raise AdapterTamperError(f"on-disk artifact digest changed during launch prep for {row['adapter_id']!r}")
+
+        snap_file = snap_root / f"lora-{live_sha[:24]}.gguf"
+        try:
+            if snap_file.exists():
+                if _has_reparse_or_link(snap_file):
+                    raise AdapterTamperError("Existing snapshot file is a symlink/reparse point")
+                st_snap = os.lstat(snap_file)
+                if bool(st_snap.st_mode & 0o222):
+                    raise AdapterTamperError("Existing snapshot file is writable; refusing non-read-only snapshot")
+                # Stream-verify existing snapshot digest
+                h_snap = hashlib.sha256()
+                with snap_file.open("rb") as sf:
+                    while True:
+                        blk = sf.read(1024 * 1024)
+                        if not blk:
+                            break
+                        h_snap.update(blk)
+                if h_snap.hexdigest() != live_sha:
+                    raise AdapterTamperError("Existing snapshot file failed integrity verification")
+                try:
+                    tmp_path.unlink()
+                except OSError:
+                    pass
+            else:
+                os.chmod(tmp_path, _stat.S_IREAD)
+                os.replace(tmp_path, snap_file)
+        except BaseException:
+            try:
+                tmp_path.unlink()
+            except OSError:
+                pass
+            raise
+
+        # Re-confirm DB state after snapshotting so mid-flight demotion/supersession fails closed.
+        current = self.get_serving_adapter(seat_id)
+        if current is None or current["adapter_id"] != row["adapter_id"] or current["adapter_sha256"] != live_sha:
+            raise AdapterRefused(f"Adapter {row['adapter_id']!r} was demoted or superseded during launch prep")
+
+        cli_args = (
+            ["--lora", str(snap_file)]
+            if abs(float(scale) - 1.0) < 1e-9
+            else ["--lora-scaled", str(snap_file), f"{float(scale):g}"]
+        )
+        return {
+            "adapter_id": row["adapter_id"],
+            "adapter_sha256": live_sha,
+            "base_seat_id": row["base_seat_id"],
+            "base_model_id": row["base_model_id"],
+            "base_model_sha256": row["base_model_sha256"],
+            "launch_path": str(snap_file),
+            "verified_readonly_snapshot": True,
+            "cli_args": cli_args,
+        }
+
+    def build_llama_lora_args(
+        self,
+        seat_id: str,
+        *,
+        expected_base_model_sha256: str,
+        snapshot_dir: Path | str,
+        scale: float = 1.0,
+    ) -> list[str]:
+        """Return tamper-verified, snapshot-bound llama-server CLI flags for the SERVING GGUF LoRA on `seat_id`."""
+        binding = self.prepare_llama_lora_launch(
+            seat_id,
+            scale=scale,
+            expected_base_model_sha256=expected_base_model_sha256,
+            snapshot_dir=snapshot_dir,
+        )
+        return [] if binding is None else list(binding["cli_args"])
+
     def list_adapters(self) -> dict[str, Any]:
         """Return JSON-serializable adapter inventory and currently serving adapters per seat."""
         c = self._conn()

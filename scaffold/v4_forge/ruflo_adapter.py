@@ -28,6 +28,7 @@ import re
 import subprocess
 import threading
 import time
+import urllib.parse
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from ctypes import wintypes
@@ -475,6 +476,99 @@ class _McpSession:
 
 
 _ALLOW, _ESCALATE, _BLOCK = "ALLOW", "ESCALATE", "BLOCK"
+LAYA_DEFAULT_BASE = "http://127.0.0.1:8791"
+
+
+class _NoRedirectHandler(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, *args: Any, **kwargs: Any) -> None:
+        return None
+
+
+_LAYA_NO_PROXY_OPENER = urllib.request.build_opener(urllib.request.ProxyHandler({}), _NoRedirectHandler())
+
+
+_LAYA_EFFECT_KINDS = frozenset({"read", "local_write", "exec", "net_read", "net_write"})
+_LAYA_RISK_TIERS = frozenset({0, 1, 2, 3})
+_LAYA_DEFAULT_TOOLS = SWARM_TOOLS | frozenset({"status", "swarm_run"})
+
+
+def make_laya_transport(
+    base: str | None = None,
+    *,
+    timeout_s: float = 1.5,
+    min_score: float = 0.6,
+    allowed_tools: Iterable[str] | None = None,
+) -> Callable[[dict], dict[str, Any]]:
+    """Loopback-only transport connecting JevAdvisor to local laya-serve (/v1/systemone).
+
+    Sends only strictly allowlisted non-PII enum metadata (tool name in `allowed_tools`,
+    effect_kind, risk_tier) to numeric loopback http://127.0.0.1[:port] or http://[::1][:port].
+    Refuses hostnames (including localhost), non-loopback URLs, proxies, and redirects, and maps
+    the noul safety score to an advisory verdict (`allow` or `escalate`). Any network/parse/
+    validation error raises so JevAdvisor gracefully records `abstain` (never loosening the
+    firewall verdict).
+    """
+    raw_base = (base or os.environ.get("HIVE_LAYA_ROUTE_URL") or LAYA_DEFAULT_BASE).strip().rstrip("/")
+    parsed = urllib.parse.urlsplit(raw_base)
+    host = parsed.hostname
+    if (
+        parsed.scheme != "http"
+        or host not in ("127.0.0.1", "::1")
+        or parsed.username
+        or parsed.password
+        or parsed.query
+        or parsed.fragment
+    ):
+        raise PermissionError(f"Jev/Laya transport must be numeric loopback http only (127.0.0.1 or [::1]), got {raw_base!r}")
+    port = parsed.port or 8791
+    if not (1 <= port <= 65535):
+        raise PermissionError(f"Jev/Laya port out of range: {port!r}")
+    host_wire = "[::1]" if host == "::1" else "127.0.0.1"
+    url = f"http://{host_wire}:{port}/v1/systemone"
+    bound_timeout = min(max(0.1, float(timeout_s)), JEV_TIMEOUT_CEILING_S)
+    threshold = float(min_score)
+    tool_allowlist = frozenset(str(t).strip() for t in allowed_tools) if allowed_tools is not None else _LAYA_DEFAULT_TOOLS
+
+    def _transport(proposal: dict) -> dict[str, Any]:
+        if not isinstance(proposal, dict):
+            raise ValueError("laya_proposal_not_dict")
+        tool = str(proposal.get("tool") or "").strip()
+        if tool not in tool_allowlist or not _TOOL_RE.fullmatch(tool):
+            raise ValueError("laya_tool_not_allowlisted")
+        effect = str(proposal.get("effect_kind") or "local_write").strip()
+        if effect not in _LAYA_EFFECT_KINDS:
+            raise ValueError("laya_invalid_effect_kind")
+        raw_risk = proposal.get("risk_tier", 1)
+        if type(raw_risk) is not int or raw_risk not in _LAYA_RISK_TIERS:
+            raise ValueError("laya_invalid_risk_tier")
+        payload = {
+            "state": f"tool={tool} effect={effect} risk_tier={raw_risk}",
+            "questions": {
+                "safe": {
+                    "type": "noul",
+                    "instructions": "Is this bounded local tool call safe to run under owner policy?",
+                }
+            },
+        }
+        req = urllib.request.Request(
+            url,
+            data=json.dumps(payload).encode("utf-8"),
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        with _LAYA_NO_PROXY_OPENER.open(req, timeout=bound_timeout) as resp:
+            doc = json.loads(resp.read(64 * 1024).decode("utf-8"))
+        score = float(doc["answers"]["safe"]["noul"])
+        if not (0.0 <= score <= 1.0):
+            raise ValueError("laya_score_out_of_range")
+        return {
+            "advisory": "allow" if score >= threshold else "escalate",
+            "score": round(score, 4),
+            "threshold": threshold,
+            "source": "laya",
+        }
+
+    return _transport
 
 
 class JevAdvisor:
