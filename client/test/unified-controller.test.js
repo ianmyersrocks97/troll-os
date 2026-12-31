@@ -1,0 +1,149 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {readFileSync} from 'node:fs'
+import {resolve} from 'node:path'
+
+import * as clientBus from '../src/input/unifiedController.js'
+import * as roomBus from '../../scaffold/interface/genesis/unified-input.mjs'
+
+const bindingsPath = resolve(import.meta.dirname, '../../scaffold/config/input_bindings.json')
+const registry = JSON.parse(readFileSync(bindingsPath, 'utf8'))
+
+function makeGamepad(pressedIndices = [], axes = [0, 0, 0, 0], triggerVals = {}) {
+  const pressed = new Set(pressedIndices)
+  const buttons = Array.from({length: 20}, (_, i) => ({
+    pressed: pressed.has(i),
+    value: Object.hasOwn(triggerVals, i) ? triggerVals[i] : pressed.has(i) ? 1 : 0,
+  }))
+  return {buttons, axes}
+}
+
+test('registry JSON matches client and Home Room modules with canApproveT2=false', () => {
+  assert.equal(registry.version, 1)
+  assert.equal(registry.safety.can_approve_t2, false)
+  assert.equal(Object.keys(registry.actions).length, 19)
+  assert.equal(Object.keys(registry.gestures).length, 14)
+
+  for (const [name, meta] of Object.entries(registry.actions)) {
+    assert.equal(meta.can_approve_t2, false, `action ${name} must not approve T2`)
+  }
+  for (const [gid, meta] of Object.entries(registry.gestures)) {
+    assert.equal(meta.can_approve_t2, false, `gesture ${gid} must not approve T2`)
+    assert.equal(clientBus.GESTURE_TO_ACTION[gid], meta.action)
+    assert.equal(roomBus.GESTURE_TO_ACTION[gid], meta.action)
+  }
+
+  assert.deepEqual(clientBus.XBOX_BUTTONS, roomBus.XBOX_BUTTONS)
+  assert.deepEqual(clientBus.DEFAULT_PADDLE_INDICES, roomBus.DEFAULT_PADDLE_INDICES)
+  assert.deepEqual(clientBus.PADDLE_KEY_FALLBACKS, roomBus.PADDLE_KEY_FALLBACKS)
+  assert.deepEqual(clientBus.CONTEXT_BINDINGS, roomBus.CONTEXT_BINDINGS)
+  assert.deepEqual(registry.contexts, clientBus.CONTEXT_BINDINGS)
+})
+
+for (const [label, mod] of [['client', clientBus], ['room', roomBus]]) {
+  test(`${label}: paddles P1-P4, precision scaling, deadzone, and gestures`, () => {
+    const events = []
+    const stops = []
+    const ctl = mod.createUnifiedController({
+      context: '3d_sandbox',
+      onAction: e => events.push(e),
+      onStop: e => stops.push(e),
+    })
+
+    // Small stick jitter inside deadzone emits nothing.
+    ctl.pollGamepad(makeGamepad([], [0.05, -0.08, 0.1, 0]), 16)
+    assert.equal(events.length, 0)
+
+    // P2 hold enables 0.25x precision scaling on sticks and triggers and gestures.
+    ctl.pollGamepad(makeGamepad([17], [1, 0, 0, 0], {7: 1}), 16)
+    assert.equal(ctl.isPrecisionHeld(), true)
+    const pan = events.find(e => e.action === 'pan_view')
+    assert.ok(pan && Math.abs(pan.dx - 0.25) < 1e-6)
+    const zoom = events.find(e => e.action === 'zoom_in')
+    assert.ok(zoom && Math.abs(zoom.value - 0.25) < 1e-6)
+    const drag = ctl.ingestGesture('G09', {dx: 4, dy: -2})
+    assert.equal(drag.dx, 1)
+    assert.equal(drag.dy, -0.5)
+    assert.equal(drag.canApproveT2, false)
+
+    // Release P2.
+    events.length = 0
+    ctl.pollGamepad(makeGamepad([]), 16)
+    assert.equal(ctl.isPrecisionHeld(), false)
+
+    // P1 hold -> voice_ptt_hold down/up.
+    ctl.pollGamepad(makeGamepad([16]), 16)
+    ctl.pollGamepad(makeGamepad([]), 16)
+    assert.deepEqual(
+      events.filter(e => e.action === 'voice_ptt_hold').map(e => e.phase),
+      ['down', 'up'],
+    )
+
+    // P3 tap -> readback; P3 hold -> edit_draft.
+    events.length = 0
+    ctl.pollGamepad(makeGamepad([18]), 100)
+    ctl.pollGamepad(makeGamepad([]), 16)
+    assert.equal(events.find(e => e.action === 'clarify_or_readback').mode, 'readback')
+
+    events.length = 0
+    ctl.pollGamepad(makeGamepad([18]), 16)
+    ctl.pollGamepad(makeGamepad([18]), 500)
+    ctl.pollGamepad(makeGamepad([]), 16)
+    assert.equal(events.find(e => e.action === 'clarify_or_readback').mode, 'edit_draft')
+
+    // P4 tap -> toggle_gesture_bridge.
+    events.length = 0
+    ctl.pollGamepad(makeGamepad([19]), 16)
+    assert.equal(events[0].action, 'toggle_gesture_bridge')
+
+    // Context switch updates binding name cleanly.
+    ctl.setContext('video')
+    events.length = 0
+    ctl.ingestGesture('G07')
+    assert.equal(events[0].binding, 'play_pause_or_select_clip')
+    assert.equal(stops.length, 0)
+
+    // All emitted events refuse T2 approval.
+    assert.ok(events.every(e => e.canApproveT2 === false))
+  })
+
+  test(`${label}: keyboard F13-F16 fallbacks and STOP chords win over all inputs`, () => {
+    const events = []
+    const stops = []
+    const ctl = mod.createUnifiedController({
+      stopHoldMs: 1200,
+      onAction: e => events.push(e),
+      onStop: e => stops.push(e),
+    })
+
+    // LB+RB+P4 held 1199ms must not fire yet.
+    ctl.pollGamepad(makeGamepad([4, 5, 19]), 1000)
+    ctl.pollGamepad(makeGamepad([4, 5, 19]), 199)
+    assert.equal(stops.length, 0)
+    // Reaching 1200ms fires STOP exactly once.
+    ctl.pollGamepad(makeGamepad([4, 5, 19]), 10)
+    ctl.pollGamepad(makeGamepad([4, 5, 19]), 500)
+    assert.equal(stops.length, 1)
+    assert.equal(stops[0].chord, 'LB+RB+P4')
+    assert.equal(stops[0].canApproveT2, false)
+    assert.equal(ctl.isStopped(), true)
+
+    // Under STOP, voice PTT (P1 / F13) and gestures are blocked.
+    events.length = 0
+    ctl.handleKey('F13', true, 16)
+    assert.equal(ctl.isVoiceHeld(), false)
+    assert.equal(ctl.ingestGesture('G01'), null)
+    assert.equal(events.length, 0)
+
+    // Second chord P1+P4 via keyboard fallback F13+F16 also triggers STOP when reset.
+    ctl.setStopped(false)
+    ctl.handleKey('F13', false, 0)
+    ctl.pollGamepad(makeGamepad([]), 16)
+    ctl.handleKey('F13', true, 0)
+    ctl.handleKey('F16', true, 600)
+    ctl.tick(650)
+    assert.equal(stops.length, 2)
+    assert.equal(stops[1].chord, 'P1+P4')
+    assert.equal(ctl.isStopped(), true)
+  })
+}

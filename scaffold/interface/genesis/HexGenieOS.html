@@ -31319,7 +31319,7 @@ if(uCrumble>0.0){
 	}
 	({ ...woodEffect() });
 	// interface/genesis/vendor/coach-portal/cracked-glass-core.mjs
-	var TAU$1 = Math.PI * 2;
+	var TAU$2 = Math.PI * 2;
 	function clamp$7(v, lo, hi) {
 		return v < lo ? lo : v > hi ? hi : v;
 	}
@@ -32171,11 +32171,11 @@ if(uCrumble>0.0){
 		const count = doubling ? 2 * N : N;
 		const R = Math.max(Math.hypot(ix, iy), Math.hypot(w - ix, iy), Math.hypot(ix, h - iy), Math.hypot(w - ix, h - iy)) * 1.08;
 		const r0 = Math.max(6, .05 * Math.min(w, h)) * o.impactHole;
-		const slot = TAU$1 / N;
+		const slot = TAU$2 / N;
 		const stepAtRing = (j) => !doubling ? 1 : j >= dS ? 1 : 2;
 		const rayStartRing = (a) => !doubling || a % 2 === 0 ? 0 : dS;
 		const asym = o.rings.asymmetry;
-		const strongDir = rand01(seed, "radial:strongDir") * TAU$1;
+		const strongDir = rand01(seed, "radial:strongDir") * TAU$2;
 		const keepArc = (j, a) => {
 			if (j <= 0 || j >= M) return true;
 			if (doubling && j === dS) return true;
@@ -32197,7 +32197,7 @@ if(uCrumble>0.0){
 		const angles = [];
 		if (doubling) for (let i = 0; i < N; i++) {
 			angles.push(baseAngles[i]);
-			const next = i + 1 < N ? baseAngles[i + 1] : baseAngles[0] + TAU$1;
+			const next = i + 1 < N ? baseAngles[i + 1] : baseAngles[0] + TAU$2;
 			const r = rand01(seed, "radial:secAngle", i);
 			angles.push((baseAngles[i] + next) / 2 + (r - .5) * 2 * .1 * slot);
 		}
@@ -32231,8 +32231,8 @@ if(uCrumble>0.0){
 		const kinkMag = [];
 		const kinkRing = [];
 		for (let a = 0; a < count; a++) {
-			const prev = angles[(a - 1 + count) % count] - (a === 0 ? TAU$1 : 0);
-			const next = angles[(a + 1) % count] + (a === count - 1 ? TAU$1 : 0);
+			const prev = angles[(a - 1 + count) % count] - (a === 0 ? TAU$2 : 0);
+			const next = angles[(a + 1) % count] + (a === count - 1 ? TAU$2 : 0);
 			budget.push(.32 * Math.min(angles[a] - prev, next - angles[a]));
 			if (hasDeviation && rand01(seed, "radial:kink", a) < o.deviation * .55 && M > 1) {
 				const jk = 1 + Math.floor(rand01(seed, "radial:kinkJ", a) * (M - 1));
@@ -32284,7 +32284,7 @@ if(uCrumble>0.0){
 				const B = anchors[b][j];
 				const angA = anchorAngle(a, j);
 				let angB = anchorAngle(b, j);
-				if (angB <= angA) angB += TAU$1;
+				if (angB <= angA) angB += TAU$2;
 				const rA = radii[a][j];
 				const rB = radii[b][j];
 				const gapDown = j > 0 ? Math.min(rA - radii[a][j - 1], rB - radii[b][j - 1]) : r0;
@@ -32652,9 +32652,9 @@ if(uCrumble>0.0){
 		for (let k = 0; k < centers.length; k++) {
 			const rng = rngFor(o.seed, "hero", k);
 			const nV = 11 + Math.floor(rng() * 5);
-			const rotOff = rng() * TAU$1;
+			const rotOff = rng() * TAU$2;
 			const rScale = .88 + rng() * .24;
-			const slot = TAU$1 / nV;
+			const slot = TAU$2 / nV;
 			const ring = [];
 			for (let i = 0; i < nV; i++) {
 				const ang = rotOff + i * slot + (rng() - .5) * slot * .55;
@@ -32688,13 +32688,13 @@ if(uCrumble>0.0){
 		const a0 = -Math.PI / 2 + (rng() - .5) * .5;
 		const out = [];
 		for (let k = 0; k < 3; k++) {
-			const a = a0 + k * TAU$1 / 3;
+			const a = a0 + k * TAU$2 / 3;
 			out.push([cx + Math.cos(a) * sep * .62, cy + Math.sin(a) * sep * .62]);
 		}
 		return out;
 	}
 	function wrapAngle(d) {
-		return ((d + Math.PI) % TAU$1 + TAU$1) % TAU$1 - Math.PI;
+		return ((d + Math.PI) % TAU$2 + TAU$2) % TAU$2 - Math.PI;
 	}
 	function webOrigin(w, h, dirDeg, distance) {
 		const dirRad = degToRad(dirDeg);
@@ -32736,7 +32736,7 @@ if(uCrumble>0.0){
 			if (d > maxCornerDist) maxCornerDist = d;
 		}
 		const slot0 = 2 * maxDev / Math.max(1, N - 1);
-		const spread = Math.min(TAU$1 * .95, 2 * maxDev + 2 * slot0);
+		const spread = Math.min(TAU$2 * .95, 2 * maxDev + 2 * slot0);
 		const slot = spread / Math.max(1, N - 1);
 		const nearX = Math.max(0, Math.min(w, px));
 		const nearY = Math.max(0, Math.min(h, py));
@@ -33131,17 +33131,17 @@ if(uCrumble>0.0){
 			const pts = unflattenPts(crack.points);
 			const s = rng() * crack.totalLen;
 			const p = pointAtLength(pts, crack.cumLen, s);
-			const offAng = rng() * TAU$1;
+			const offAng = rng() * TAU$2;
 			const offDist = 1 + rng() * 4;
 			const origin = [p[0] + Math.cos(offAng) * offDist, p[1] + Math.sin(offAng) * offDist];
 			const sizeT = Math.pow(rng(), 1.6);
 			const size = lerp(o.microSizeRange[0], o.microSizeRange[1], sizeT);
 			const nPts = rng() < .6 ? 3 : 4;
-			const baseAng = rng() * TAU$1;
+			const baseAng = rng() * TAU$2;
 			const elong = .45 + rng() * .55;
 			const poly = [];
 			for (let k = 0; k < nPts; k++) {
-				const a = baseAng + k / nPts * TAU$1 + (rng() - .5) * .9;
+				const a = baseAng + k / nPts * TAU$2 + (rng() - .5) * .9;
 				const r = size * (.5 + rng() * .6);
 				poly.push(Math.cos(a) * r, Math.sin(a) * r * elong);
 			}
@@ -33431,7 +33431,7 @@ if(uCrumble>0.0){
 			dirX /= n;
 			dirY /= n;
 		} else {
-			const a = rng() * TAU$1;
+			const a = rng() * TAU$2;
 			dirX = Math.cos(a) * .4;
 			dirY = .6 + rng() * .5;
 			const n = Math.hypot(dirX, dirY) || 1;
@@ -33949,10 +33949,10 @@ if(uCrumble>0.0){
 			dy: 0,
 			rot: 0
 		};
-		const phaseA = hashTo01(hashCombine(shardHash, 41)) * TAU$1;
-		const phaseB = hashTo01(hashCombine(shardHash, 53)) * TAU$1;
-		const phaseC = hashTo01(hashCombine(shardHash, 67)) * TAU$1;
-		const w = TAU$1 * f.cycles;
+		const phaseA = hashTo01(hashCombine(shardHash, 41)) * TAU$2;
+		const phaseB = hashTo01(hashCombine(shardHash, 53)) * TAU$2;
+		const phaseC = hashTo01(hashCombine(shardHash, 67)) * TAU$2;
+		const w = TAU$2 * f.cycles;
 		return {
 			dx: Math.sin(w * t + phaseA) * f.swayPx,
 			dy: Math.sin(w * t + phaseB) * f.bobPx,
@@ -33967,9 +33967,9 @@ if(uCrumble>0.0){
 		};
 		const tau = Math.max(0, t - sinceT);
 		const damp = Math.exp(-3.2 * tau);
-		const phaseA = hashTo01(hashCombine(shardHash, 11)) * TAU$1;
-		const phaseB = hashTo01(hashCombine(shardHash, 23)) * TAU$1;
-		const w = TAU$1 * frequency;
+		const phaseA = hashTo01(hashCombine(shardHash, 11)) * TAU$2;
+		const phaseB = hashTo01(hashCombine(shardHash, 23)) * TAU$2;
+		const w = TAU$2 * frequency;
 		return {
 			dx: Math.sin(w * tau + phaseA) * amplitudePx * damp,
 			dy: Math.cos(w * tau * .9 + phaseB) * amplitudePx * .7 * damp,
@@ -34014,8 +34014,8 @@ if(uCrumble>0.0){
 			const dy = y2 - y1;
 			if (Math.hypot(dx, dy) < .5) continue;
 			let ang = Math.atan2(-dx, dy);
-			if (ang < 0) ang += TAU$1;
-			const sector = Math.min(BEVEL_SECTORS - 1, Math.floor(ang / TAU$1 * BEVEL_SECTORS));
+			if (ang < 0) ang += TAU$2;
+			const sector = Math.min(BEVEL_SECTORS - 1, Math.floor(ang / TAU$2 * BEVEL_SECTORS));
 			const seg = `M${fmt(x1)} ${fmt(y1)}L${fmt(x2)} ${fmt(y2)}`;
 			full[sector] += seg;
 			if (hashTo01(hashCombine(shard.hash, BEVEL_SCATTER_KEY, i)) < BEVEL_SPEC_FRACTION) spec[sector] += seg;
@@ -34026,7 +34026,7 @@ if(uCrumble>0.0){
 			dFull: full[s],
 			dSpec: spec[s],
 			dShaded: shaded[s],
-			angle: (s + .5) / BEVEL_SECTORS * TAU$1,
+			angle: (s + .5) / BEVEL_SECTORS * TAU$2,
 			intrinsic: .45 + .55 * hashTo01(hashCombine(shard.hash, BEVEL_INTRINSIC_KEY, s)),
 			jitter: (hashTo01(hashCombine(shard.hash, BEVEL_JITTER_KEY, s)) - .5) * .8
 		});
@@ -34035,11 +34035,11 @@ if(uCrumble>0.0){
 	function shardPose(hash, fx) {
 		const rng = rngFor(hash, "pose");
 		return {
-			refrAngle: rng() * TAU$1,
+			refrAngle: rng() * TAU$2,
 			refrMag: fx.refraction.offsetPx * (.4 + .6 * rng()),
 			rotZ: fx.refraction.rotateDeg * (rng() * 2 - 1),
 			scaleDev: fx.refraction.scaleAmp * (rng() * 2 - 1),
-			tiltAxis: rng() * TAU$1,
+			tiltAxis: rng() * TAU$2,
 			tiltMag: fx.refraction.tiltDeg * (.35 + .65 * rng()),
 			facetAngle: rng() * 360,
 			facetMag: .6 + .4 * rng(),
@@ -35625,7 +35625,7 @@ if(uCrumble>0.0){
 		y: 0,
 		a: 0
 	}) {
-		const r = rng(seed * 7919 + 13), a = r() * TAU, off = (r() - .5) * .5, dx = Math.cos(a), dy = Math.sin(a), R = Math.hypot(.5, A / 2) + len * .6;
+		const r = rng(seed * 7919 + 13), a = r() * TAU$1, off = (r() - .5) * .5, dx = Math.cos(a), dy = Math.sin(a), R = Math.hypot(.5, A / 2) + len * .6;
 		const cx = .5 - dy * off, cy = A / 2 + dx * off;
 		out.x = cx + dx * R * (2 * t01 - 1);
 		out.y = cy + dy * R * (2 * t01 - 1);
@@ -35687,9 +35687,9 @@ if(uCrumble>0.0){
 			y: A * (.1 + .8 * rand()),
 			vx: 0,
 			vy: 0,
-			a: rand() * TAU,
-			w: rand() * TAU,
-			phase: rand() * TAU,
+			a: rand() * TAU$1,
+			w: rand() * TAU$1,
+			phase: rand() * TAU$1,
 			member: -1
 		}));
 	}
@@ -35759,9 +35759,9 @@ if(uCrumble>0.0){
 			steer(f, tx, ty, max, K.maxForce, arrive, dt);
 			const sp = Math.hypot(f.vx, f.vy);
 			let da = (face ? Math.atan2(touch.y - f.y, touch.x - f.x) : sp > .004 ? Math.atan2(f.vy, f.vx) : f.a) - f.a;
-			da -= TAU * Math.round(da / TAU);
+			da -= TAU$1 * Math.round(da / TAU$1);
 			f.a += da * Math.min(1, dt * (face ? 2.5 : 4));
-			f.phase += dt * TAU * K.swimHz * (.5 + Math.min(2, sp / K.wanderSpeed) * .5);
+			f.phase += dt * TAU$1 * K.swimHz * (.5 + Math.min(2, sp / K.wanderSpeed) * .5);
 		}
 		if (touch) {
 			let n = 0;
@@ -35848,7 +35848,7 @@ if(uCrumble>0.0){
 			.05
 		], idx = [];
 		for (let i = 0; i <= seg; i++) {
-			const a = notch / 2 + (TAU - notch) * i / seg;
+			const a = notch / 2 + (TAU$1 - notch) * i / seg;
 			pos.push(Math.cos(a) * .55, Math.sin(a) * .55, .03 + rand() * .04);
 			pos.push(Math.cos(a) * (.97 + rand() * .06), Math.sin(a) * (.97 + rand() * .06), .1 + rand() * .08);
 		}
@@ -35897,7 +35897,7 @@ if(uCrumble>0.0){
 			w: .34,
 			rot: .4
 		}]) for (let i = 0; i < L.n; i++) {
-			const a = L.rot + TAU * i / L.n, c = Math.cos(a), s = Math.sin(a), at = (r, da, z) => [
+			const a = L.rot + TAU$1 * i / L.n, c = Math.cos(a), s = Math.sin(a), at = (r, da, z) => [
 				Math.cos(a + da) * r,
 				Math.sin(a + da) * r,
 				z
@@ -35939,10 +35939,10 @@ if(uCrumble>0.0){
 		x.shadowBlur = 9;
 		x.fillStyle = "#000";
 		x.beginPath();
-		x.ellipse(150, 64, 74, 20, 0, 0, TAU);
+		x.ellipse(150, 64, 74, 20, 0, 0, TAU$1);
 		x.fill();
 		x.beginPath();
-		x.ellipse(205, 64, 22, 15, 0, 0, TAU);
+		x.ellipse(205, 64, 22, 15, 0, 0, TAU$1);
 		x.fill();
 		x.beginPath();
 		x.moveTo(84, 64);
@@ -36011,9 +36011,9 @@ if(uCrumble>0.0){
 			p.hx = p.x;
 			p.hy = p.y;
 			p.vx = p.vy = 0;
-			p.rot = lr() * TAU;
+			p.rot = lr() * TAU$1;
 			p.s = p.anchor && !p.vertex ? K.anchorScale : .85 + lr() * .3;
-			p.seed = lr() * TAU;
+			p.seed = lr() * TAU$1;
 			p.lily = p.vertex || !p.anchor && lr() < K.lilyShare;
 			p.hidden = false;
 		}
@@ -36224,7 +36224,7 @@ if(uCrumble>0.0){
 			m.compose(v, q, sc);
 			pondStretchMatrix(m, py / px);
 			fishMesh.setMatrixAt(n, m);
-			arr[4 * n] = now / 1e3 * TAU * .35 * (1 + 6 * b.e);
+			arr[4 * n] = now / 1e3 * TAU$1 * .35 * (1 + 6 * b.e);
 			arr[4 * n + 1] = b.alpha;
 			arr[4 * n + 2] = bend * (.7 + .8 * b.e);
 			arr[4 * n + 3] = b.mix;
@@ -36235,7 +36235,7 @@ if(uCrumble>0.0){
 		} else if (idle) {
 			const b = bigFishPose(S.bigSeed + idle.cycle, idle.t / K.bigMs, A, K.bigLen, S.big), fadeIn = Math.min(1, idle.t / 1500, (K.bigMs - idle.t) / 1500);
 			fishMesh.setMatrixAt(n, put(b.x, b.y, .4, 0, 0, -b.a, K.bigLen * px));
-			arr[4 * n] = now / 1e3 * TAU * .35;
+			arr[4 * n] = now / 1e3 * TAU$1 * .35;
 			arr[4 * n + 1] = .8 * Math.max(0, fadeIn) * (.92 + .08 * Math.sin(now / 300));
 			arr[4 * n + 2] = bend * .7;
 			arr[4 * n + 3] = .6;
@@ -36251,7 +36251,7 @@ if(uCrumble>0.0){
 		for (const p of pads) {
 			if (p.hidden) continue;
 			const drift = p.anchor ? 0 : K.drift;
-			const hx = p.hx + Math.sin(t * K.driftHz * TAU + p.seed) * drift, hy = p.hy + Math.cos(t * K.driftHz * TAU * .8 + p.seed * 1.7) * drift;
+			const hx = p.hx + Math.sin(t * K.driftHz * TAU$1 + p.seed) * drift, hy = p.hy + Math.cos(t * K.driftHz * TAU$1 * .8 + p.seed * 1.7) * drift;
 			let fx = (hx - p.x) * K.spring - p.vx * K.damping, fy = (hy - p.y) * K.spring - p.vy * K.damping;
 			for (const f of pointers.values()) {
 				let dx = p.x - f.x, dy = p.y - f.y, d = Math.hypot(dx, dy);
@@ -36279,7 +36279,7 @@ if(uCrumble>0.0){
 	function stepWater(t) {
 		const { K, waves, pointers } = S;
 		for (const f of pointers.values()) {
-			disturb(waves, f.x, f.y / S.A, f.moved ? K.wave.drag : K.wave.hold * Math.sin(t * TAU * K.wave.holdHz));
+			disturb(waves, f.x, f.y / S.A, f.moved ? K.wave.drag : K.wave.hold * Math.sin(t * TAU$1 * K.wave.holdHz));
 			f.moved = false;
 		}
 		const e = stepWaves(waves, K.wave.damping);
@@ -36359,7 +36359,7 @@ if(uCrumble>0.0){
 		S.ringN = 0;
 		S.drops = [];
 		for (let i = 0; i < DROPS; i++) {
-			const ang = Math.random() * TAU, up = i % 2 === 0;
+			const ang = Math.random() * TAU$1, up = i % 2 === 0;
 			S.drops.push({
 				x: c.x + Math.cos(ang) * .03,
 				y: c.y + Math.sin(ang) * .02,
@@ -36595,7 +36595,7 @@ if(uCrumble>0.0){
 		S.waveTex.dispose();
 		S = null;
 	}
-	var POND, TAU, SECRET, toPond, pondPoint, P0, F, G, WATER_DECLS, WATER_FRAGMENT, FISH_VS, FISH_FS, S, DROPS, reducedMotion, validTint, selectedTint, wrapA, ease$3, claims, pond;
+	var POND, TAU$1, SECRET, toPond, pondPoint, P0, F, G, WATER_DECLS, WATER_FRAGMENT, FISH_VS, FISH_FS, S, DROPS, reducedMotion, validTint, selectedTint, wrapA, ease$3, claims, pond;
 	var init_portal_board_pond = __esmMin((() => {
 		init_portal_shapes();
 		init_portal_cut();
@@ -36672,7 +36672,7 @@ if(uCrumble>0.0){
 				.03
 			]
 		};
-		TAU = Math.PI * 2;
+		TAU$1 = Math.PI * 2;
 		SECRET = {
 			riseMs: 2e3,
 			drift: .07,
@@ -36739,7 +36739,7 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 		reducedMotion = () => typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
 		validTint = (hex) => typeof hex === "string" && /^#[0-9a-f]{6}$/i.test(hex);
 		selectedTint = null;
-		wrapA = (d) => d - TAU * Math.round(d / TAU);
+		wrapA = (d) => d - TAU$1 * Math.round(d / TAU$1);
 		ease$3 = (p) => p * p * (3 - 2 * p);
 		claims = (id) => !!S && S.sec.id === id;
 		pond = {
@@ -45761,6 +45761,13 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 			get mood() {
 				return left > 0 ? now : stare >= 0 ? STARE[Math.floor(stare / 1.8) % STARE.length] : rest;
 			},
+			get expression() {
+				return {
+					mood: this.mood,
+					blinking: blink < 0 && stare < 0,
+					mouthOpen: talking && Math.floor(t * 9) % 2 !== 0
+				};
+			},
 			/** True while a flash or a stare speaks louder than the face his pose came with. */
 			get loud() {
 				return left > 0 || stare >= 0;
@@ -46171,6 +46178,128 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 			}
 		};
 	}
+	// interface/genesis/genie/wisp.mjs
+	var TAU = Math.PI * 2;
+	function ellipse(g, x, y, rx, ry, color) {
+		g.fillStyle = color;
+		g.beginPath();
+		g.ellipse(x, y, rx, ry, 0, 0, TAU);
+		g.fill();
+	}
+	function expression(g, pose, look, time) {
+		const { mood = "happy", blinking, mouthOpen } = pose ?? {};
+		const surprised = mood === "shock" || mood === "yay";
+		const happyEyes = mood === "grin" || mood === "proud" || mood === "love";
+		const tight = mood === "angry" || mood === "effort";
+		const sad = mood === "cry";
+		const x = look[0] * .05, y = -.06 + look[1] * .05;
+		g.lineCap = "round";
+		g.lineJoin = "round";
+		g.lineWidth = .047;
+		g.strokeStyle = "#f3e8ff";
+		g.shadowColor = "#cf9dff";
+		g.shadowBlur = 6;
+		for (const sign of [-1, 1]) {
+			const ex = x + sign * .31;
+			if (blinking || mood === "sleep" || mood === "wink" && sign < 0 || happyEyes) {
+				g.beginPath();
+				g.moveTo(ex - .105, y);
+				g.quadraticCurveTo(ex, y + (happyEyes ? -.17 : .065), ex + .105, y);
+				g.stroke();
+			} else {
+				const rh = tight ? .11 : surprised ? .17 : mood === "dizzy" && sign > 0 ? .19 : .142;
+				ellipse(g, ex, y - .024, .115, rh, "#f4eaff");
+				g.save();
+				g.shadowBlur = 0;
+				ellipse(g, ex + look[0] * .044, y - .018 + look[1] * .041, .047, rh * .53, "#412066");
+				ellipse(g, ex + look[0] * .044 - .015, y - .05 + look[1] * .041, .015, .023, "#fff");
+				if (tight) {
+					g.strokeStyle = "#573087";
+					g.lineWidth = .05;
+					g.beginPath();
+					g.moveTo(ex - .14, y - .18 - sign * .05);
+					g.lineTo(ex + .14, y - .18 + sign * .05);
+					g.stroke();
+				}
+				if (sad) ellipse(g, ex + sign * .06, y + .2, .035, .073, "#b9caff");
+				g.restore();
+			}
+		}
+		const my = y + .36;
+		g.shadowBlur = 0;
+		g.strokeStyle = "#f5dfff";
+		g.lineWidth = .053;
+		if (mouthOpen || surprised) {
+			const opening = mouthOpen ? .08 + .028 * Math.sin(time * 14) : .077;
+			ellipse(g, x, my, surprised ? .095 : .125, opening, "#281343");
+			ellipse(g, x, my + opening * .39, .052, opening * .25, "#f4a4e9");
+		} else {
+			g.beginPath();
+			g.moveTo(x - .14, my);
+			g.quadraticCurveTo(x, my + (sad || tight ? -.12 : mood === "deadpan" ? .01 : .15), x + .14, my);
+			g.stroke();
+		}
+	}
+	function paintWisp(g, x, y, width, height, { time, look, mood, stir, calm }) {
+		const curl = calm ? .24 : .27 + .3 * Math.sin(time * 1.8) + stir * .12;
+		const peak = calm ? -.34 : -.34 + .1 * Math.sin(time * 1.3);
+		g.save();
+		g.translate(x, y);
+		g.scale(width, height);
+		const halo = g.createRadialGradient(0, .14, .18, 0, .23, 1.59);
+		halo.addColorStop(0, "rgba(111,51,202,.43)");
+		halo.addColorStop(.64, "rgba(120,54,235,.23)");
+		halo.addColorStop(1, "rgba(132,78,248,0)");
+		g.fillStyle = halo;
+		g.fillRect(-1.65, -1.45, 3.3, 3.3);
+		const light = g.createRadialGradient(-.46, -.55, .04, -.13, -.12, 1.52);
+		light.addColorStop(0, "#e7bdff");
+		light.addColorStop(.28, "#ad6bf2");
+		light.addColorStop(.62, "#773bc7");
+		light.addColorStop(1, "#301052");
+		g.beginPath();
+		g.moveTo(peak, -1.1);
+		g.bezierCurveTo(-.24, -.66, .69, -.96, .96, -.3);
+		g.bezierCurveTo(1.3, .51, .48, .82, curl + .52, 1.08);
+		g.bezierCurveTo(curl + .54, 1.36, curl + .18, 1.52, curl - .22, 1.43);
+		g.bezierCurveTo(curl + .13, 1.28, curl - .48, 1.19, -.48, .84);
+		g.bezierCurveTo(-1.12, .59, -1.16, .14, -.94, -.38);
+		g.bezierCurveTo(-.78, -.78, -.55, -.66, peak, -1.1);
+		g.closePath();
+		g.fillStyle = light;
+		g.fill();
+		g.strokeStyle = "rgba(41,11,83,.74)";
+		g.lineWidth = .047;
+		g.stroke();
+		g.save();
+		g.clip();
+		const core = g.createRadialGradient(.12, .09, 0, .12, .09, .85);
+		core.addColorStop(0, "rgba(40,10,82,.55)");
+		core.addColorStop(1, "rgba(81,16,139,0)");
+		g.fillStyle = core;
+		g.fillRect(-1.1, -.8, 2.3, 1.8);
+		g.strokeStyle = "rgba(243,210,255,.72)";
+		g.lineWidth = .043;
+		g.lineCap = "round";
+		g.beginPath();
+		g.moveTo(-.85, -.2);
+		g.bezierCurveTo(-.72, -.66, -.37, -.48, -.28, -.76);
+		g.stroke();
+		g.strokeStyle = "rgba(191,134,255,.38)";
+		g.lineWidth = .032;
+		g.beginPath();
+		g.moveTo(.82, .39);
+		g.bezierCurveTo(.74, .64, .2, .69, curl + .24, 1.09);
+		g.stroke();
+		g.restore();
+		expression(g, mood, look, time);
+		if (!calm) for (let i = 0; i < 4; i++) {
+			const age = (time * (.29 + i * .025) + i / 4) % 1;
+			const r = .016 + .016 * (1 - age), fade = Math.sin(age * Math.PI) * (.56 + .3 * stir);
+			ellipse(g, curl + Math.sin(i * 2.2 + age * 6) * (.23 + age * .42), 1.04 + age * .49, r, r * 1.08, `rgba(214,174,255,${fade})`);
+		}
+		g.restore();
+	}
 	// interface/genesis/genie/body.mjs
 	var GLYPHS = [
 		".`,",
@@ -46259,7 +46388,8 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 		}
 		return {
 			...him,
-			cells
+			cells,
+			rings: s.rings
 		};
 	}
 	/** What each page does to his outline. s: the way round in pixels. */
@@ -46358,6 +46488,7 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 			seed[i] = hash(i + 999) * 6.283;
 		}
 		let shape = null, atlas = null, cell = 0, dpr = 1, unit = 9, dirty = null, t = 0, stir = 0, open = 0, awake = false, calm = quiet();
+		let symbolsEnabled = true;
 		const face = {
 			x: 0,
 			y: 0,
@@ -46392,6 +46523,12 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 				return unit;
 			},
 			size,
+			get symbolsEnabled() {
+				return symbolsEnabled;
+			},
+			setSymbolsEnabled(on) {
+				symbolsEnabled = Boolean(on);
+			},
 			/** The drawing font has arrived: draw the symbols again. */
 			ink() {
 				atlas = null;
@@ -46415,7 +46552,7 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 			/** p: {x, y, scale, sx, sy, look: [x, y], text, loud, act, mouse: [x, y]|null, frame: 0..1 how much of a window he is} */
 			draw(dt, p) {
 				if (!shape) return;
-				if (!atlas) ink();
+				if (symbolsEnabled && !atlas) ink();
 				calm = quiet();
 				t += dt;
 				stir = Math.max(0, stir - dt * 1.6);
@@ -46440,7 +46577,13 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 				}
 				awake = true;
 				g.setTransform(dpr, 0, 0, dpr, 0, 0);
-				if (open < .98) {
+				const q = shape.face, ease = f || 1 - Math.exp(-dt * 14);
+				face.x += (q.x * kx - face.x) * ease;
+				face.y += (q.y * ky - face.y) * ease;
+				face.w += (q.w * kx - face.w) * ease;
+				face.h += (q.h * ky - face.h) * ease;
+				const fx = p.x + face.x + p.look[0] * face.w * .12 + (calm ? 0 : Math.sin(t * 2.3 + face.y * .04) * amp), fy = p.y + face.y + p.look[1] * face.h * .14;
+				if (symbolsEnabled && open < .98) {
 					const r = Math.max(x1 - x0, y1 - y0) * .62, cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, glow = g.createRadialGradient(cx, cy, 0, cx, cy, Math.max(1, r));
 					glow.addColorStop(0, `rgba(34,10,82,${.62 * (1 - open)})`);
 					glow.addColorStop(.5, `rgba(76,28,168,${.3 * (1 - open)})`);
@@ -46458,6 +46601,43 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 					g.beginPath();
 					g.roundRect(p.x - w / 2, p.y - h / 2, w, h, 20);
 					g.fill();
+					if (!symbolsEnabled) {
+						g.lineWidth = 2.5;
+						g.strokeStyle = `rgba(185,135,255,${.63 * open})`;
+						g.stroke();
+					}
+				}
+				if (!symbolsEnabled) {
+					if (shape.rings) {
+						g.strokeStyle = "rgba(176,123,252,.32)";
+						g.lineWidth = 1.4;
+						for (const [rx, ry] of shape.rings) {
+							g.beginPath();
+							g.ellipse(p.x, p.y + 34, rx, ry, 0, 0, Math.PI * 2);
+							g.stroke();
+						}
+					}
+					const w = Math.max(unit * 1.5, face.w * (shape.window ? .58 : .83));
+					const h = Math.max(unit * 1.65, face.h * (shape.window ? .87 : 1.16));
+					paintWisp(g, fx, fy, w, h, {
+						time: t,
+						look: p.look,
+						mood: p.expression,
+						stir,
+						calm
+					});
+					x0 = Math.min(x0, fx - w * 1.7);
+					x1 = Math.max(x1, fx + w * 1.7);
+					y0 = Math.min(y0, fy - h * 1.55);
+					y1 = Math.max(y1, fy + h * 1.95);
+					const pad = unit * 2;
+					dirty = [
+						x0 - pad,
+						y0 - pad,
+						x1 - x0 + pad * 2,
+						y1 - y0 + pad * 2
+					];
+					return;
 				}
 				const s = (shape.ink ?? unit * 1.7) * big, half = s / 2, step = Math.floor(t * 3);
 				for (let i = 0; i < N; i++) {
@@ -46474,12 +46654,6 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 					const l = lv[i], shade = clamp$2(Math.floor(l * .62 + hash(i + (step + i & 7) * 13) * 1.1), 0, 5);
 					g.drawImage(atlas, (l * 3 + (i * 7 + (step + i >> 2)) % 3) * cell, shade * cell, cell, cell, x - half, y - half, s, s);
 				}
-				const q = shape.face, ease = f || 1 - Math.exp(-dt * 14);
-				face.x += (q.x * kx - face.x) * ease;
-				face.y += (q.y * ky - face.y) * ease;
-				face.w += (q.w * kx - face.w) * ease;
-				face.h += (q.h * ky - face.h) * ease;
-				const fx = p.x + face.x + p.look[0] * face.w * .12 + (calm ? 0 : Math.sin(t * 2.3 + face.y * .04) * amp), fy = p.y + face.y + p.look[1] * face.h * .14;
 				const rows = !p.loud && shape.rows ? shape.rows : [p.text], tall = rows.length > 1 ? face.h / rows.length * 1.35 : Math.min(face.h * 1.15, face.w / Math.max(2, p.text.length) * 1.75);
 				const halo = Math.max(face.w * .62, 8), dark = g.createRadialGradient(fx, fy, 0, fx, fy, halo);
 				dark.addColorStop(0, "rgba(22,6,56,.9)");
@@ -47409,6 +47583,7 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 				sy: 1 - sq * .5,
 				look,
 				text: face.text,
+				expression: face.expression,
 				loud: face.loud || !!said,
 				act,
 				mouse: t - mouse.t < 1.2 ? [mouse.x, mouse.y] : null
@@ -47618,6 +47793,14 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 			},
 			get act() {
 				return act;
+			},
+			get symbolsEnabled() {
+				return body.symbolsEnabled;
+			},
+			setSymbolsEnabled(on) {
+				if (body.symbolsEnabled === Boolean(on)) return;
+				body.setSymbolsEnabled(on);
+				drawn = "";
 			},
 			setChat(v) {
 				if (!(v in SECONDS)) return;
@@ -47947,6 +48130,401 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 			close
 		};
 	}
+	// interface/genesis/unified-input.mjs
+	var XBOX_BUTTONS = Object.freeze({
+		A: 0,
+		B: 1,
+		X: 2,
+		Y: 3,
+		LB: 4,
+		RB: 5,
+		LT: 6,
+		RT: 7,
+		View: 8,
+		Menu: 9,
+		LS: 10,
+		RS: 11,
+		DUp: 12,
+		DDown: 13,
+		DLeft: 14,
+		DRight: 15
+	});
+	var DEFAULT_PADDLE_INDICES = Object.freeze({
+		P1: 16,
+		P2: 17,
+		P3: 18,
+		P4: 19
+	});
+	var PADDLE_KEY_FALLBACKS = Object.freeze({
+		F13: "P1",
+		F14: "P2",
+		F15: "P3",
+		F16: "P4"
+	});
+	var GESTURE_TO_ACTION = Object.freeze({
+		G01: "aim_pointer",
+		G02: "cancel_or_back",
+		G03: "grab_edit",
+		G04: "select_primary",
+		G05: "orbit_or_scroll",
+		G06: "pan_view",
+		G07: "select_primary",
+		G08: "context_actions",
+		G09: "drag_handle",
+		G10: "grab_edit",
+		G11: "release_edit",
+		G12: "toggle_inspector",
+		G13: "zoom_in",
+		G14: "zoom_out"
+	});
+	var CONTEXT_BINDINGS = Object.freeze({
+		everywhere: Object.freeze({
+			select_primary: "activate_focused",
+			cancel_or_back: "back_or_close",
+			context_actions: "open_menu",
+			toggle_inspector: "toggle_details",
+			undo_or_prev: "undo_or_prev",
+			redo_or_next: "redo_or_next",
+			pan_view: "move_focus",
+			orbit_or_scroll: "scroll_view",
+			zoom_in: "zoom_in",
+			zoom_out: "zoom_out"
+		}),
+		"3d_sandbox": Object.freeze({
+			select_primary: "interact_or_place",
+			cancel_or_back: "clear_or_back",
+			context_actions: "open_ring_menu",
+			toggle_inspector: "toggle_zones",
+			undo_or_prev: "undo",
+			redo_or_next: "cycle_look_next",
+			pan_view: "move_player",
+			orbit_or_scroll: "orbit_or_look",
+			zoom_in: "zoom_in",
+			zoom_out: "zoom_out"
+		}),
+		document: Object.freeze({
+			select_primary: "select_block",
+			cancel_or_back: "clear_selection",
+			context_actions: "format_menu",
+			toggle_inspector: "toggle_outline",
+			undo_or_prev: "undo",
+			redo_or_next: "redo",
+			pan_view: "scroll_page",
+			orbit_or_scroll: "scroll_horizontal",
+			zoom_in: "zoom_in",
+			zoom_out: "zoom_out"
+		}),
+		video: Object.freeze({
+			select_primary: "play_pause_or_select_clip",
+			cancel_or_back: "deselect_clip",
+			context_actions: "clip_menu",
+			toggle_inspector: "toggle_properties",
+			undo_or_prev: "prev_frame_or_undo",
+			redo_or_next: "next_frame_or_redo",
+			pan_view: "scrub_timeline",
+			orbit_or_scroll: "scroll_tracks",
+			zoom_in: "zoom_timeline_in",
+			zoom_out: "zoom_timeline_out"
+		}),
+		audio: Object.freeze({
+			select_primary: "toggle_region_or_play",
+			cancel_or_back: "deselect_region",
+			context_actions: "track_menu",
+			toggle_inspector: "toggle_mixer",
+			undo_or_prev: "undo_or_prev_bar",
+			redo_or_next: "redo_or_next_bar",
+			pan_view: "scrub_playhead",
+			orbit_or_scroll: "adjust_level",
+			zoom_in: "zoom_waveform_in",
+			zoom_out: "zoom_waveform_out"
+		})
+	});
+	var BUTTON_TO_ACTION = Object.freeze([
+		[XBOX_BUTTONS.A, "select_primary"],
+		[XBOX_BUTTONS.B, "cancel_or_back"],
+		[XBOX_BUTTONS.X, "context_actions"],
+		[XBOX_BUTTONS.Y, "toggle_inspector"],
+		[XBOX_BUTTONS.LB, "undo_or_prev"],
+		[XBOX_BUTTONS.RB, "redo_or_next"],
+		[XBOX_BUTTONS.View, "toggle_inspector"],
+		[XBOX_BUTTONS.Menu, "context_actions"],
+		[XBOX_BUTTONS.LS, "grab_edit"],
+		[XBOX_BUTTONS.RS, "release_edit"]
+	]);
+	var clampAxis = (v, dz, scale) => {
+		if (!Number.isFinite(v)) return 0;
+		const mag = Math.abs(v);
+		if (mag < dz) return 0;
+		const norm = Math.min(1, (mag - dz) / Math.max(.01, 1 - dz));
+		return Math.sign(v) * norm * scale;
+	};
+	var btnPressed = (gp, idx) => {
+		const b = gp?.buttons?.[idx];
+		return Boolean(b && (b.pressed || typeof b.value === "number" && b.value > .5));
+	};
+	var btnValue = (gp, idx) => {
+		const b = gp?.buttons?.[idx];
+		if (!b) return 0;
+		if (typeof b.value === "number" && Number.isFinite(b.value)) return Math.max(0, Math.min(1, b.value));
+		return b.pressed ? 1 : 0;
+	};
+	function createUnifiedController({ onAction = null, onStop = null, context = "everywhere", deadzone = .14, precisionScale = .25, stopHoldMs = 1200, p3HoldMs = 450, paddleIndices = DEFAULT_PADDLE_INDICES } = {}) {
+		const paddles = {
+			P1: paddleIndices?.P1 ?? DEFAULT_PADDLE_INDICES.P1,
+			P2: paddleIndices?.P2 ?? DEFAULT_PADDLE_INDICES.P2,
+			P3: paddleIndices?.P3 ?? DEFAULT_PADDLE_INDICES.P3,
+			P4: paddleIndices?.P4 ?? DEFAULT_PADDLE_INDICES.P4
+		};
+		const dz = Math.max(0, Math.min(.45, Number.isFinite(deadzone) ? deadzone : .14));
+		const prec = Math.max(.05, Math.min(1, Number.isFinite(precisionScale) ? precisionScale : .25));
+		const stopMs = Math.max(200, Number.isFinite(stopHoldMs) ? stopHoldMs : 1200);
+		const p3Ms = Math.max(150, Number.isFinite(p3HoldMs) ? p3HoldMs : 450);
+		let activeContext = Object.hasOwn(CONTEXT_BINDINGS, context) ? context : "everywhere";
+		let stopped = false;
+		let precisionHeld = false;
+		let voiceHeld = false;
+		let stopHoldElapsed = 0;
+		let stopFired = false;
+		let grabbing = false;
+		let p3Down = false;
+		let p3Elapsed = 0;
+		let p3HoldFired = false;
+		const prevButtons = /* @__PURE__ */ new Set();
+		const keyPaddles = /* @__PURE__ */ new Set();
+		let lastGamepad = null;
+		function emit(action, source, extra = {}) {
+			if (stopped && action !== "emergency_stop") return null;
+			const evt = {
+				action,
+				binding: (CONTEXT_BINDINGS[activeContext] || CONTEXT_BINDINGS.everywhere)[action] ?? action,
+				source,
+				context: activeContext,
+				precision: precisionHeld,
+				canApproveT2: false,
+				...extra
+			};
+			onAction?.(evt);
+			return evt;
+		}
+		function updatePaddles(curr, dtMs, source) {
+			const p1 = curr.has("P1");
+			const p2 = curr.has("P2");
+			const p3 = curr.has("P3");
+			const p4 = curr.has("P4");
+			const lb = curr.has("LB");
+			const rb = curr.has("RB");
+			if (lb && rb && p4 || p1 && p4) {
+				stopHoldElapsed += Math.max(0, dtMs);
+				if (stopHoldElapsed >= stopMs && !stopFired) {
+					stopFired = true;
+					stopped = true;
+					voiceHeld = false;
+					p3Down = false;
+					p3Elapsed = 0;
+					p3HoldFired = false;
+					grabbing = false;
+					const evt = {
+						action: "emergency_stop",
+						binding: "emergency_stop",
+						source,
+						chord: lb && rb && p4 ? "LB+RB+P4" : "P1+P4",
+						context: activeContext,
+						precision: false,
+						canApproveT2: false
+					};
+					onStop?.(evt);
+					onAction?.(evt);
+				}
+				precisionHeld = p2;
+				return true;
+			}
+			stopHoldElapsed = 0;
+			stopFired = false;
+			if (p2 !== precisionHeld) {
+				precisionHeld = p2;
+				emit("edit_precision_hold", source, {
+					phase: p2 ? "down" : "up",
+					scale: p2 ? prec : 1
+				});
+			}
+			if (p1 !== prevButtons.has("P1")) {
+				if (p1) {
+					if (!stopped) {
+						voiceHeld = true;
+						emit("voice_ptt_hold", source, { phase: "down" });
+					}
+				} else if (voiceHeld) {
+					voiceHeld = false;
+					emit("voice_ptt_hold", source, { phase: "up" });
+				}
+			}
+			const wasP3 = prevButtons.has("P3");
+			if (p3 && !wasP3) {
+				p3Down = true;
+				p3Elapsed = 0;
+				p3HoldFired = false;
+			} else if (p3 && p3Down) {
+				p3Elapsed += Math.max(0, dtMs);
+				if (p3Elapsed >= p3Ms && !p3HoldFired) {
+					p3HoldFired = true;
+					emit("clarify_or_readback", source, {
+						phase: "hold",
+						mode: "edit_draft"
+					});
+				}
+			} else if (!p3 && wasP3) {
+				if (p3Down && !p3HoldFired) emit("clarify_or_readback", source, {
+					phase: "tap",
+					mode: "readback"
+				});
+				p3Down = false;
+				p3Elapsed = 0;
+				p3HoldFired = false;
+			}
+			const wasP4 = prevButtons.has("P4");
+			if (p4 && !wasP4) emit("toggle_gesture_bridge", source, { phase: "tap" });
+			return false;
+		}
+		function snapshotButtons(gp) {
+			const curr = new Set(keyPaddles);
+			if (gp) {
+				for (const [name, idx] of Object.entries(XBOX_BUTTONS)) if (btnPressed(gp, idx)) curr.add(name);
+				for (const [name, idx] of Object.entries(paddles)) if (btnPressed(gp, idx)) curr.add(name);
+			}
+			return curr;
+		}
+		function commitPrev(curr) {
+			prevButtons.clear();
+			for (const k of curr) prevButtons.add(k);
+		}
+		function pollGamepad(gp, dtMs = 16.67) {
+			lastGamepad = gp || null;
+			const curr = snapshotButtons(lastGamepad);
+			if (updatePaddles(curr, dtMs, "gamepad") || stopped) {
+				commitPrev(curr);
+				return;
+			}
+			if (lastGamepad) {
+				for (const [idx, action] of BUTTON_TO_ACTION) {
+					const name = Object.keys(XBOX_BUTTONS).find((k) => XBOX_BUTTONS[k] === idx);
+					if (!name) continue;
+					if (curr.has(name) && !prevButtons.has(name)) {
+						if (action === "grab_edit") grabbing = true;
+						if (action === "release_edit") grabbing = false;
+						emit(action, "gamepad", {
+							button: name,
+							phase: "down"
+						});
+					}
+				}
+				const dpadX = (curr.has("DRight") ? 1 : 0) - (curr.has("DLeft") ? 1 : 0);
+				const dpadY = (curr.has("DDown") ? 1 : 0) - (curr.has("DUp") ? 1 : 0);
+				if ([
+					"DUp",
+					"DDown",
+					"DLeft",
+					"DRight"
+				].some((k) => curr.has(k) && !prevButtons.has(k)) && (dpadX !== 0 || dpadY !== 0)) emit("aim_pointer", "gamepad", {
+					dx: dpadX,
+					dy: dpadY,
+					dpad: true,
+					scale: precisionHeld ? prec : 1
+				});
+				const scale = precisionHeld ? prec : 1;
+				const axes = Array.isArray(lastGamepad.axes) ? lastGamepad.axes : [];
+				const lx = clampAxis(axes[0] ?? 0, dz, scale);
+				const ly = clampAxis(axes[1] ?? 0, dz, scale);
+				const rx = clampAxis(axes[2] ?? 0, dz, scale);
+				const ry = clampAxis(axes[3] ?? 0, dz, scale);
+				if (lx !== 0 || ly !== 0) emit("pan_view", "gamepad", {
+					dx: lx,
+					dy: ly,
+					scale
+				});
+				if (rx !== 0 || ry !== 0) emit(grabbing ? "drag_handle" : "orbit_or_scroll", "gamepad", {
+					dx: rx,
+					dy: ry,
+					scale
+				});
+				const lt = btnValue(lastGamepad, XBOX_BUTTONS.LT);
+				const rt = btnValue(lastGamepad, XBOX_BUTTONS.RT);
+				if (lt >= dz) emit("zoom_out", "gamepad", {
+					value: Math.min(1, lt) * scale,
+					scale
+				});
+				if (rt >= dz) emit("zoom_in", "gamepad", {
+					value: Math.min(1, rt) * scale,
+					scale
+				});
+			}
+			commitPrev(curr);
+		}
+		function handleKey(code, pressed, dtMs = 0) {
+			const paddle = PADDLE_KEY_FALLBACKS[code];
+			if (!paddle) return false;
+			if (pressed) keyPaddles.add(paddle);
+			else keyPaddles.delete(paddle);
+			const curr = snapshotButtons(lastGamepad);
+			updatePaddles(curr, dtMs, "keyboard_paddle");
+			commitPrev(curr);
+			return true;
+		}
+		function tick(dtMs = 16.67) {
+			const curr = snapshotButtons(lastGamepad);
+			updatePaddles(curr, dtMs, keyPaddles.size ? "keyboard_paddle" : "gamepad");
+			commitPrev(curr);
+		}
+		function ingestGesture(gestureId, payload = {}) {
+			const action = GESTURE_TO_ACTION[gestureId];
+			if (!action) return null;
+			if (stopped) return null;
+			const scale = precisionHeld ? prec : 1;
+			const extra = {
+				gestureId,
+				...payload,
+				scale
+			};
+			if (typeof payload.dx === "number" && Number.isFinite(payload.dx)) extra.dx = payload.dx * scale;
+			if (typeof payload.dy === "number" && Number.isFinite(payload.dy)) extra.dy = payload.dy * scale;
+			if (typeof payload.value === "number" && Number.isFinite(payload.value)) extra.value = payload.value * scale;
+			if (action === "grab_edit") grabbing = true;
+			if (action === "release_edit") grabbing = false;
+			return emit(action, "gesture", extra);
+		}
+		return {
+			setContext(next) {
+				if (Object.hasOwn(CONTEXT_BINDINGS, next)) activeContext = next;
+				return activeContext;
+			},
+			setStopped(flag) {
+				stopped = Boolean(flag);
+				if (stopped) {
+					voiceHeld = false;
+					p3Down = false;
+					p3Elapsed = 0;
+					p3HoldFired = false;
+					grabbing = false;
+				}
+				return stopped;
+			},
+			isPrecisionHeld: () => precisionHeld,
+			isVoiceHeld: () => voiceHeld,
+			isStopped: () => stopped,
+			pollGamepad,
+			handleKey,
+			tick,
+			ingestGesture,
+			snapshot: () => ({
+				context: activeContext,
+				stopped,
+				precisionHeld,
+				voiceHeld,
+				grabbing,
+				stopHoldElapsed,
+				paddleIndices: { ...paddles }
+			})
+		};
+	}
 	// interface/genesis/main.mjs
 	var html = document.documentElement;
 	var reduced = matchMedia("(prefers-reduced-motion:reduce)");
@@ -47995,6 +48573,31 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 	var genieRunner = createIntentRunner(coordinator, navigate, state);
 	var speech = attachSpeech(coordinator, genieRunner);
 	var roleRegistry = createRoleRegistry();
+	var unifiedInput = createUnifiedController({
+		context: "everywhere",
+		onStop() {
+			stopLocal();
+			if (coordinator.isLive()) coordinator.voiceBargeIn(state.activeSelection).then(() => photo.refreshLive?.()).catch(() => coordinator.stopNow().then(() => photo.refreshLive?.()).catch(() => {}));
+			signal("rest", "Stopped immediately.");
+		},
+		onAction(ev) {
+			if (ev.action === "voice_ptt_hold" && ev.phase === "down") {
+				helper?.ring.close();
+				cmd.focus({ preventScroll: true });
+				signal("listen", "Voice draft active. Nothing runs without Plan Review.");
+			} else if (ev.action === "clarify_or_readback") {
+				helper?.ring.close();
+				cmd.focus({ preventScroll: true });
+				signal("explain", ev.mode === "edit_draft" ? "Edit your draft in Ask Trollie. Nothing runs until you confirm." : "Readback / clarify requested in Ask Trollie.");
+			} else if (ev.action === "toggle_gesture_bridge") navigate("motionstudio");
+			else if (ev.action === "context_actions") menu();
+			else if (ev.action === "cancel_or_back") {
+				if (state.menu) helper?.ring.close(true);
+				else home();
+			} else if (ev.action === "toggle_inspector") navigate("controls");
+			else if (ev.action === "undo_or_prev") navigate("control");
+		}
+	});
 	var longPress = 0;
 	var holdTap = () => hold.tap();
 	var holdPointer = (e, gen) => hold.pointer(e, gen);
@@ -48637,6 +49240,15 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 		});
 		document.addEventListener("keydown", (e) => {
 			if (e.isComposing || e.defaultPrevented) return;
+			if (Object.hasOwn(PADDLE_KEY_FALLBACKS, e.code) && ![
+				"INPUT",
+				"SELECT",
+				"TEXTAREA"
+			].includes(e.target.tagName)) {
+				e.preventDefault();
+				unifiedInput.handleKey(e.code, true, 0);
+				return;
+			}
 			if ((e.ctrlKey || e.metaKey) && e.key === " ") {
 				e.preventDefault();
 				helper.ring.close();
@@ -48664,6 +49276,9 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 				helper.ring.close();
 				cmd.focus();
 			}
+		});
+		document.addEventListener("keyup", (e) => {
+			if (Object.hasOwn(PADDLE_KEY_FALLBACKS, e.code)) unifiedInput.handleKey(e.code, false, 0);
 		});
 		cmd.oninput = () => {
 			if (!state.page) signal("listen", "Press Enter to shape your words.");
@@ -48862,6 +49477,7 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 				if (ev.type === "roles" && ev.roles) roleRegistry.sync(ev.roles);
 				if (ev.type === "proposal" || ev.type === "task" || ev.type === "biological_state" || ev.type === "override" || ev.type === "voice" || ev.type === "wind_down") engine.wake();
 				if (ev.type === "stop" || ev.type === "voice" && ev.payload?.command === "stop" || ev.type === "override" && ev.result?.override === "stop") {
+					if (ev.type === "stop") unifiedInput.setStopped(true);
 					genieRunner.reset();
 					panels.resetPrivate("stop");
 					room?.reset("stop");
@@ -48913,6 +49529,13 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 		tick();
 		setInterval(tick, 1e3);
 		setInterval(idleAct, 45e3);
+		const gamepadTimer = setInterval(() => {
+			if (document.hidden) return;
+			const gp = globalThis.navigator?.getGamepads?.()?.find?.(Boolean) ?? null;
+			if (gp) unifiedInput.pollGamepad(gp, 60);
+			else unifiedInput.tick(60);
+		}, 60);
+		window.addEventListener?.("pagehide", () => clearInterval(gamepadTimer), { once: true });
 		document.addEventListener("visibilitychange", () => {
 			if (document.hidden) {
 				clearTimeout(longPress);

@@ -276,6 +276,26 @@ def main():
             pass
 
     threading.Thread(target=today, daemon=True, name="troll-day").start()
+    if os.environ.get("HX_DISABLE_GAMEPAD") != "1" and Path("/dev/input").is_dir():
+        import kiosk_contract
+        import troll_gamepad
+
+        def _gamepad_action(ev):
+            action = ev.get("action")
+            if (action == "voice_ptt_hold" and ev.get("phase") == "down") or action == "clarify_or_readback":
+                try:
+                    Path(kiosk_contract.INTENT_FOCUS_FLAG).touch()
+                except OSError:
+                    pass
+
+        threading.Thread(
+            target=lambda: troll_gamepad.watch(
+                on_action=_gamepad_action,
+                on_stop=lambda _ev: troll_gamepad._default_stop(),
+            ),
+            daemon=True,
+            name="troll-gamepad",
+        ).start()
     # At login the door may open a moment after this starts. Without the core the room still opens and says so.
     end = time.monotonic() + 15
     while not os.access(kiosk.READY_FILE, os.R_OK) and time.monotonic() < end:

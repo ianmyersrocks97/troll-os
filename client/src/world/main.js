@@ -39,6 +39,7 @@ import {CRATES, DESK, planOf, templeCells, templeSite, wingCells} from './plans.
 import {createHeadLean, createHold, createStanceGate, createClock, createSpeed, createWrists, createCombatCamera, readBody, NO_FACE, PALM_S} from '../input/combatTracker.js'
 import {freeHands} from '../input/handGrip.js'
 import {createHandSignTracker, SIGN_CATALOG, SPELL_TO_SIGN, isLandingSign} from '../input/handSigns.js'
+import {createUnifiedController, PADDLE_KEY_FALLBACKS} from '../input/unifiedController.js'
 
 const COPY = 'hexgenie-world', BAG = BLOCKS.map((b, i) => [b, i]).filter(([b]) => b).slice(0, 10).concat([[BLOCKS[11], 11]]), touch = matchMedia('(pointer: coarse)').matches
 const local = {get() { try { return JSON.parse(localStorage.getItem(COPY)) } catch { return null } }, set(v) { try { localStorage.setItem(COPY, JSON.stringify(v)); return true } catch { return false } }}
@@ -1115,7 +1116,40 @@ async function start() {
   $('bar').append(...BAG.map(([b], i) => el('button', {type: 'button', onclick: () => choose(i), '--c': b.colour, title: b.name}, el('kbd', {}, i < 10 ? String((i + 1) % 10) : '-'), el('i'), b.name))); choose(0)
 
   const typing = e => /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)
-  let guardKey = false, tilt = 0, twist = 0
+  let guardKey = false, tilt = 0, twist = 0, gpDrivingMove = false
+  const unifiedInput = createUnifiedController({
+    context: 'everywhere',
+    onStop() {
+      act.stopAll()
+      panels?.say('Emergency STOP triggered by controller chord.', 3000)
+    },
+    onAction(ev) {
+      if (ev.action === 'undo_or_prev') act.undo()
+      else if (ev.action === 'redo_or_next') cycleLook(1)
+      else if (ev.action === 'context_actions') panels?.toggle('genie')
+      else if (ev.action === 'toggle_inspector') panels?.toggle('zones')
+      else if (ev.action === 'cancel_or_back') { panels?.open ? panels.close(true) : level === 'realm' ? realm.back() : 0 }
+      else if (ev.action === 'select_primary') { if (level === 'base' && player.on) use() }
+      else if (ev.action === 'toggle_gesture_bridge') act.camera(!cameraOn)
+      else if (ev.action === 'voice_ptt_hold' && ev.phase === 'down') panels?.say('Voice draft active (never auto-runs). Speak or type in Ask Trollie.', 2600)
+      else if (ev.action === 'clarify_or_readback') panels?.say(ev.mode === 'edit_draft' ? 'Edit draft mode ready in Ask Trollie (requires Plan Review).' : 'Readback / clarify requested in Ask Trollie.', 2400)
+      else if (ev.action === 'pan_view' && level === 'base' && player.on) {
+        player.move.x = ev.dx
+        player.move.z = -ev.dy
+        gpDrivingMove = true
+      } else if (ev.action === 'orbit_or_scroll') {
+        if (level === 'base' && player.on) player.turn(ev.dx * 4, ev.dy * 4, 0.015)
+        else if (level === 'realm') realm.orbit(-ev.dx * 0.04, ev.dy * 0.03)
+        else { tree.eye.yaw -= ev.dx * 0.04; tree.eye.pitch = Math.max(-0.25, Math.min(1.1, tree.eye.pitch + ev.dy * 0.03)) }
+      } else if (ev.action === 'zoom_in') {
+        if (level === 'tree') tree.eye.far = Math.max(3.5, tree.eye.far * (1 - 0.03 * ev.value))
+        else if (level === 'realm') realm.onWheel?.(-60 * ev.value)
+      } else if (ev.action === 'zoom_out') {
+        if (level === 'tree') tree.eye.far = Math.min(44, tree.eye.far * (1 + 0.03 * ev.value))
+        else if (level === 'realm') realm.onWheel?.(60 * ev.value)
+      }
+    },
+  })
   /** Arms raised for the guard; a hand that has something guards nothing. */
   const raised = () => hold.holds('left') || hold.holds('right') ? null : body?.hands
   /** The guard key, or both fists over the shoulders. */
@@ -1125,6 +1159,7 @@ async function start() {
     // activation keys accessible without swallowing movement, use or punch.
     if (e.target === suiteControls?.host && (suiteControls.busy || e.code==='Space' || e.code==='Enter')) return
     if (typing(e)) { if (e.key === 'Escape') e.target.blur(); return }
+    if (Object.hasOwn(PADDLE_KEY_FALLBACKS, e.code)) { e.preventDefault(); unifiedInput.handleKey(e.code, true, 0); return }
     if (e.ctrlKey || e.metaKey || e.altKey) return
     if ((e.code === 'Space' || e.code === 'Enter') && e.target.tagName === 'BUTTON') return
     const k = e.code, once = {
@@ -1177,7 +1212,7 @@ async function start() {
     if (k === 'KeyZ') tilt = -1; if (k === 'KeyX') tilt = 1
     player.keys.add(k); if (k === 'Space' || k.startsWith('Arrow')) e.preventDefault()
   })
-  addEventListener('keyup', e => { player.keys.delete(e.code); if (e.code === 'KeyF') guardKey = false; if (e.code === 'KeyE') hold.release(); if (e.code === 'KeyY') twist = 0; if (e.code === 'KeyZ' && tilt < 0 || e.code === 'KeyX' && tilt > 0) tilt = 0 })
+  addEventListener('keyup', e => { if (Object.hasOwn(PADDLE_KEY_FALLBACKS, e.code)) { unifiedInput.handleKey(e.code, false, 0); return } player.keys.delete(e.code); if (e.code === 'KeyF') guardKey = false; if (e.code === 'KeyE') hold.release(); if (e.code === 'KeyY') twist = 0; if (e.code === 'KeyZ' && tilt < 0 || e.code === 'KeyX' && tilt > 0) tilt = 0 })
   addEventListener('blur', () => { guardKey = heavy = false; thumb = {}; tilt = twist = 0; hold.release() })
   addEventListener('pointerup', e => { if (e.button === 2) heavy = false })
   canvas.addEventListener('contextmenu', e => e.preventDefault())
@@ -1265,6 +1300,16 @@ async function start() {
   let facing = 0
   function frame(dt) {
     if (!handle) return
+    unifiedInput.setContext(level === 'base' ? '3d_sandbox' : 'everywhere')
+    const gp = globalThis.navigator?.getGamepads?.()?.find?.(Boolean) ?? null
+    if (gp) {
+      const hadMove = gpDrivingMove; gpDrivingMove = false
+      unifiedInput.pollGamepad(gp, dt * 1000)
+      if (hadMove && !gpDrivingMove) { player.move.x = 0; player.move.z = 0 }
+    } else {
+      if (gpDrivingMove) { player.move.x = 0; player.move.z = 0; gpDrivingMove = false }
+      unifiedInput.tick(dt * 1000)
+    }
     if (level === 'base' && suite?.frozen) { suite.update(dt); return }
     const now = performance.now(), still = mode === 'CRITICAL' ? 'all' : mode === 'PRESSURE' ? 'far' : null, frozen = still === 'all'
     warp = Math.max(0, warp - dt * 1.7); stage.post.look.uWarp.value = warp * warp * .8; quake = Math.max(0, quake - dt * 2); stage.post.look.uFlash.value = quake * .12
@@ -1375,7 +1420,7 @@ async function start() {
     base.lamps = () => hold.lamps
   }
   await jobs.restore()
-  if (globalThis.location.hash.includes('dev')) globalThis.dev = {suite, suiteControls, gore, hold, see: (raw, t, fresh, aspect) => seeBody(readBody(raw, aspect), t, fresh), film, sky, setFlight, stage, room, jobs, tree, realm, base, player, aimBlock, foes, panels, genie, menus, act, keeper, gate, clock, head, link, handSigns, go, strike, punch: punchAction, weaveSpellSign, setBuildMode, setTheme, setLook, cycleLook, focusZone, castSpell: castCurrentSpell, teleport: teleportSpot, setSpellMode, setPrint, setBiome, cycleBiome, setTimeOfDay, syncPostAscii, addHeat: (n, r) => { const t = base.gtaMonsters.addHeat(n, r || 'dev', player.p); paintWorldBar(); return t }, spawnMonster: (k) => base.gtaMonsters.spawn(k, player.p), clearHeat: () => { base.gtaMonsters.reset(); paintWorldBar() }, feed: d => { T = last = d; tide() }, get level() { return level }, get mode() { return mode }, get tags() { return tags }, get theme() { return theme }, get worldAscii() { return worldAsciiOn }, get spellMode() { return spellMode }, get buildMode() { return buildMode }, get biomeId() { return base.biomeId }, get isNight() { return base.isNight }, get wantedStars() { return base.gtaMonsters.stars }, get wantedHeat() { return base.gtaMonsters.heat }}
+  if (globalThis.location.hash.includes('dev')) globalThis.dev = {suite, suiteControls, gore, hold, see: (raw, t, fresh, aspect) => seeBody(readBody(raw, aspect), t, fresh), film, sky, setFlight, stage, room, jobs, tree, realm, base, player, aimBlock, foes, panels, genie, menus, act, keeper, gate, clock, head, link, handSigns, unifiedInput, go, strike, punch: punchAction, weaveSpellSign, setBuildMode, setTheme, setLook, cycleLook, focusZone, castSpell: castCurrentSpell, teleport: teleportSpot, setSpellMode, setPrint, setBiome, cycleBiome, setTimeOfDay, syncPostAscii, addHeat: (n, r) => { const t = base.gtaMonsters.addHeat(n, r || 'dev', player.p); paintWorldBar(); return t }, spawnMonster: (k) => base.gtaMonsters.spawn(k, player.p), clearHeat: () => { base.gtaMonsters.reset(); paintWorldBar() }, feed: d => { T = last = d; tide() }, get level() { return level }, get mode() { return mode }, get tags() { return tags }, get theme() { return theme }, get worldAscii() { return worldAsciiOn }, get spellMode() { return spellMode }, get buildMode() { return buildMode }, get biomeId() { return base.biomeId }, get isNight() { return base.isNight }, get wantedStars() { return base.gtaMonsters.stars }, get wantedHeat() { return base.gtaMonsters.heat }}
   if (hive.isLive()) { askStages(); setInterval(askStages, 30_000) }
   const startInBox = new URLSearchParams(globalThis.location.search).get('sandbox')==='1'
   handle = 1; keeper.begin(); go(startInBox ? 'base' : 'tree'); warp = 0; tide(); stage.start()

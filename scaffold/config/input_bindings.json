@@ -1,0 +1,139 @@
+{
+  "version": 1,
+  "description": "Unified Xbox 4-paddle + hand-gesture action registry for Troll OS. Zero actions bypass Charter A9 T2 plan confirmation.",
+  "safety": {
+    "can_approve_t2": false,
+    "stop_chord_hold_ms": 1200,
+    "stop_chords": [
+      ["LB", "RB", "P4"],
+      ["P1", "P4"]
+    ],
+    "precision_scale": 0.25,
+    "deadzone": 0.14,
+    "p3_hold_ms": 450,
+    "stop_zero_model_path": true
+  },
+  "xbox_buttons": {
+    "A": { "web_index": 0, "evdev_code": 304, "evdev_name": "BTN_SOUTH" },
+    "B": { "web_index": 1, "evdev_code": 305, "evdev_name": "BTN_EAST" },
+    "X": { "web_index": 2, "evdev_code": 307, "evdev_name": "BTN_NORTH" },
+    "Y": { "web_index": 3, "evdev_code": 308, "evdev_name": "BTN_WEST" },
+    "LB": { "web_index": 4, "evdev_code": 310, "evdev_name": "BTN_TL" },
+    "RB": { "web_index": 5, "evdev_code": 311, "evdev_name": "BTN_TR" },
+    "LT": { "web_index": 6, "evdev_abs": 2, "evdev_name": "ABS_Z" },
+    "RT": { "web_index": 7, "evdev_abs": 5, "evdev_name": "ABS_RZ" },
+    "View": { "web_index": 8, "evdev_code": 314, "evdev_name": "BTN_SELECT" },
+    "Menu": { "web_index": 9, "evdev_code": 315, "evdev_name": "BTN_START" },
+    "LS": { "web_index": 10, "evdev_code": 317, "evdev_name": "BTN_THUMBL" },
+    "RS": { "web_index": 11, "evdev_code": 318, "evdev_name": "BTN_THUMBR" },
+    "DUp": { "web_index": 12, "evdev_abs": 17, "evdev_dir": -1, "evdev_name": "ABS_HAT0Y" },
+    "DDown": { "web_index": 13, "evdev_abs": 17, "evdev_dir": 1, "evdev_name": "ABS_HAT0Y" },
+    "DLeft": { "web_index": 14, "evdev_abs": 16, "evdev_dir": -1, "evdev_name": "ABS_HAT0X" },
+    "DRight": { "web_index": 15, "evdev_abs": 16, "evdev_dir": 1, "evdev_name": "ABS_HAT0X" }
+  },
+  "paddles": {
+    "P1": { "web_index": 16, "key_fallback": "F13", "evdev_code": 708, "evdev_name": "BTN_TRIGGER_HAPPY5", "evdev_alt_code": 148, "evdev_alt_name": "KEY_PROG1", "action": "voice_ptt_hold", "mode": "hold" },
+    "P2": { "web_index": 17, "key_fallback": "F14", "evdev_code": 709, "evdev_name": "BTN_TRIGGER_HAPPY6", "evdev_alt_code": 149, "evdev_alt_name": "KEY_PROG2", "action": "edit_precision_hold", "mode": "hold" },
+    "P3": { "web_index": 18, "key_fallback": "F15", "evdev_code": 710, "evdev_name": "BTN_TRIGGER_HAPPY7", "evdev_alt_code": 202, "evdev_alt_name": "KEY_PROG3", "action": "clarify_or_readback", "mode": "tap_or_hold" },
+    "P4": { "web_index": 19, "key_fallback": "F16", "evdev_code": 711, "evdev_name": "BTN_TRIGGER_HAPPY8", "evdev_alt_code": 203, "evdev_alt_name": "KEY_PROG4", "action": "toggle_gesture_bridge", "mode": "tap" }
+  },
+  "actions": {
+    "aim_pointer": { "group": "base", "can_approve_t2": false, "controller": "RightStick/D-pad aim", "gesture": "G01", "summary": "Move active pointer or target reticle." },
+    "pan_view": { "group": "base", "can_approve_t2": false, "controller": "LeftStick", "gesture": "G06", "summary": "Pan canvas, timeline, or walk view." },
+    "orbit_or_scroll": { "group": "base", "can_approve_t2": false, "controller": "RightStick", "gesture": "G05", "summary": "Orbit 3D view or scroll active list/track." },
+    "select_primary": { "group": "base", "can_approve_t2": false, "controller": "A", "gesture": "G04/G07", "summary": "Select or highlight current item (never approves T2 alone)." },
+    "cancel_or_back": { "group": "base", "can_approve_t2": false, "controller": "B", "gesture": "G02", "summary": "Cancel active drag or step back." },
+    "context_actions": { "group": "base", "can_approve_t2": false, "controller": "X/Menu", "gesture": "G08", "summary": "Open options menu for the selected item." },
+    "grab_edit": { "group": "base", "can_approve_t2": false, "controller": "LS", "gesture": "G03/G10", "summary": "Grab selected handle or object to reposition." },
+    "drag_handle": { "group": "base", "can_approve_t2": false, "controller": "LS+RightStick", "gesture": "G09", "summary": "Drag active control handle or scrub playhead." },
+    "release_edit": { "group": "base", "can_approve_t2": false, "controller": "RS", "gesture": "G11", "summary": "Release active grab or drag cleanly." },
+    "toggle_inspector": { "group": "base", "can_approve_t2": false, "controller": "Y/View", "gesture": "G12", "summary": "Toggle inspector/properties panel." },
+    "undo_or_prev": { "group": "base", "can_approve_t2": false, "controller": "LB", "gesture": null, "summary": "Undo last edit or step to previous item." },
+    "redo_or_next": { "group": "base", "can_approve_t2": false, "controller": "RB", "gesture": null, "summary": "Redo edit or step to next item." },
+    "zoom_in": { "group": "base", "can_approve_t2": false, "controller": "RT", "gesture": "G13", "summary": "Zoom view or timeline in." },
+    "zoom_out": { "group": "base", "can_approve_t2": false, "controller": "LT", "gesture": "G14", "summary": "Zoom view or timeline out." },
+    "voice_ptt_hold": { "group": "safety", "can_approve_t2": false, "controller": "P1 (hold) / F13", "gesture": null, "summary": "Push-to-talk draft input for Trollie. Blocked under STOP; never auto-runs." },
+    "edit_precision_hold": { "group": "safety", "can_approve_t2": false, "controller": "P2 (hold) / F14", "gesture": null, "summary": "Hold for 0.25x fine scaling on sticks, triggers, and gesture drags." },
+    "clarify_or_readback": { "group": "safety", "can_approve_t2": false, "controller": "P3 (tap=readback, hold=edit draft) / F15", "gesture": null, "summary": "Tap to ask Trollie to clarify/read back; hold to edit current draft." },
+    "toggle_gesture_bridge": { "group": "safety", "can_approve_t2": false, "controller": "P4 (tap) / F16", "gesture": null, "summary": "Toggle opt-in local camera hand-gesture editing." },
+    "emergency_stop": { "group": "safety", "can_approve_t2": false, "controller": "LB+RB+P4 or P1+P4 (1.2s)", "gesture": null, "summary": "Hardware-priority STOP chord. Wins over all inputs; zero model in path." }
+  },
+  "gestures": {
+    "G01": { "name": "Point", "action": "aim_pointer", "can_approve_t2": false },
+    "G02": { "name": "Open palm", "action": "cancel_or_back", "can_approve_t2": false },
+    "G03": { "name": "Fist", "action": "grab_edit", "can_approve_t2": false },
+    "G04": { "name": "Pinch", "action": "select_primary", "can_approve_t2": false },
+    "G05": { "name": "Two fingers", "action": "orbit_or_scroll", "can_approve_t2": false },
+    "G06": { "name": "Aim and move", "action": "pan_view", "can_approve_t2": false },
+    "G07": { "name": "Pinch tap", "action": "select_primary", "can_approve_t2": false },
+    "G08": { "name": "Pinch hold", "action": "context_actions", "can_approve_t2": false },
+    "G09": { "name": "Pinch drag", "action": "drag_handle", "can_approve_t2": false },
+    "G10": { "name": "Close and carry", "action": "grab_edit", "can_approve_t2": false },
+    "G11": { "name": "Open to release", "action": "release_edit", "can_approve_t2": false },
+    "G12": { "name": "Palm hold", "action": "toggle_inspector", "can_approve_t2": false },
+    "G13": { "name": "Spread pinches", "action": "zoom_in", "can_approve_t2": false },
+    "G14": { "name": "Bring pinches closer", "action": "zoom_out", "can_approve_t2": false }
+  },
+  "contexts": {
+    "everywhere": {
+      "select_primary": "activate_focused",
+      "cancel_or_back": "back_or_close",
+      "context_actions": "open_menu",
+      "toggle_inspector": "toggle_details",
+      "undo_or_prev": "undo_or_prev",
+      "redo_or_next": "redo_or_next",
+      "pan_view": "move_focus",
+      "orbit_or_scroll": "scroll_view",
+      "zoom_in": "zoom_in",
+      "zoom_out": "zoom_out"
+    },
+    "3d_sandbox": {
+      "select_primary": "interact_or_place",
+      "cancel_or_back": "clear_or_back",
+      "context_actions": "open_ring_menu",
+      "toggle_inspector": "toggle_zones",
+      "undo_or_prev": "undo",
+      "redo_or_next": "cycle_look_next",
+      "pan_view": "move_player",
+      "orbit_or_scroll": "orbit_or_look",
+      "zoom_in": "zoom_in",
+      "zoom_out": "zoom_out"
+    },
+    "document": {
+      "select_primary": "select_block",
+      "cancel_or_back": "clear_selection",
+      "context_actions": "format_menu",
+      "toggle_inspector": "toggle_outline",
+      "undo_or_prev": "undo",
+      "redo_or_next": "redo",
+      "pan_view": "scroll_page",
+      "orbit_or_scroll": "scroll_horizontal",
+      "zoom_in": "zoom_in",
+      "zoom_out": "zoom_out"
+    },
+    "video": {
+      "select_primary": "play_pause_or_select_clip",
+      "cancel_or_back": "deselect_clip",
+      "context_actions": "clip_menu",
+      "toggle_inspector": "toggle_properties",
+      "undo_or_prev": "prev_frame_or_undo",
+      "redo_or_next": "next_frame_or_redo",
+      "pan_view": "scrub_timeline",
+      "orbit_or_scroll": "scroll_tracks",
+      "zoom_in": "zoom_timeline_in",
+      "zoom_out": "zoom_timeline_out"
+    },
+    "audio": {
+      "select_primary": "toggle_region_or_play",
+      "cancel_or_back": "deselect_region",
+      "context_actions": "track_menu",
+      "toggle_inspector": "toggle_mixer",
+      "undo_or_prev": "undo_or_prev_bar",
+      "redo_or_next": "redo_or_next_bar",
+      "pan_view": "scrub_playhead",
+      "orbit_or_scroll": "adjust_level",
+      "zoom_in": "zoom_waveform_in",
+      "zoom_out": "zoom_waveform_out"
+    }
+  }
+}

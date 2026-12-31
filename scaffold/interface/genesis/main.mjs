@@ -21,6 +21,7 @@ import {createGenie} from './genie/index.mjs'
 import {askedPage} from './genie/menu.mjs'
 import {createRoleRegistry} from './role-registry.mjs'
 import {detectGpuGuardrails,bindContextRecovery,applyAgUiEvent,createInitialAgUiState,connectAgUiStream} from './powervr-agui-adapter.mjs'
+import {createUnifiedController,PADDLE_KEY_FALLBACKS} from './unified-input.mjs'
 
 const html=document.documentElement
 const reduced=matchMedia('(prefers-reduced-motion:reduce)')
@@ -48,6 +49,35 @@ const coordinator=createCoordinatorClient()
 const genieRunner=createIntentRunner(coordinator,navigate,state)
 const speech=attachSpeech(coordinator,genieRunner)
 const roleRegistry=createRoleRegistry()
+const unifiedInput=createUnifiedController({
+  context:'everywhere',
+  onStop(){
+    stopLocal()
+    if(coordinator.isLive())coordinator.voiceBargeIn(state.activeSelection).then(()=>photo.refreshLive?.()).catch(()=>coordinator.stopNow().then(()=>photo.refreshLive?.()).catch(()=>{}))
+    signal('rest','Stopped immediately.')
+  },
+  onAction(ev){
+    if(ev.action==='voice_ptt_hold'&&ev.phase==='down'){
+      helper?.ring.close()
+      cmd.focus({preventScroll:true})
+      signal('listen','Voice draft active. Nothing runs without Plan Review.')
+    }else if(ev.action==='clarify_or_readback'){
+      helper?.ring.close()
+      cmd.focus({preventScroll:true})
+      signal('explain',ev.mode==='edit_draft'?'Edit your draft in Ask Trollie. Nothing runs until you confirm.':'Readback / clarify requested in Ask Trollie.')
+    }else if(ev.action==='toggle_gesture_bridge'){
+      navigate('motionstudio')
+    }else if(ev.action==='context_actions'){
+      menu()
+    }else if(ev.action==='cancel_or_back'){
+      if(state.menu)helper?.ring.close(true);else home()
+    }else if(ev.action==='toggle_inspector'){
+      navigate('controls')
+    }else if(ev.action==='undo_or_prev'){
+      navigate('control')
+    }
+  }
+})
 // Home's long-press timer. Module level so a page change clears it (SF-G5-2).
 let longPress=0
 // interact() shadows `hold` with its long-press timer.
@@ -483,6 +513,9 @@ function interact(){
   })
   document.addEventListener('keydown',e=>{
     if(e.isComposing||e.defaultPrevented)return
+    if(Object.hasOwn(PADDLE_KEY_FALLBACKS,e.code)&&!['INPUT','SELECT','TEXTAREA'].includes(e.target.tagName)){
+      e.preventDefault();unifiedInput.handleKey(e.code,true,0);return
+    }
     if((e.ctrlKey||e.metaKey)&&e.key===' '){
       e.preventDefault()
       helper.ring.close()
@@ -497,6 +530,9 @@ function interact(){
     if(['INPUT','SELECT','TEXTAREA'].includes(e.target.tagName)||e.ctrlKey||e.metaKey||e.altKey)return
     if(e.key==='Home'&&kiosk()){e.preventDefault();home();return}
     if(e.key.length===1&&e.key!==' '){helper.ring.close();cmd.focus()}
+  })
+  document.addEventListener('keyup',e=>{
+    if(Object.hasOwn(PADDLE_KEY_FALLBACKS,e.code))unifiedInput.handleKey(e.code,false,0)
   })
   cmd.oninput=()=>{
     if(!state.page)signal('listen','Press Enter to shape your words.')
@@ -583,6 +619,7 @@ async function start(createRoom){
       // Calm mode redraws and then returns to idle stillness.
       if(ev.type==='proposal'||ev.type==='task'||ev.type==='biological_state'||ev.type==='override'||ev.type==='voice'||ev.type==='wind_down')engine.wake()
       if(ev.type==='stop'||(ev.type==='voice'&&ev.payload?.command==='stop')||(ev.type==='override'&&ev.result?.override==='stop')){
+        if(ev.type==='stop')unifiedInput.setStopped(true)
         genieRunner.reset()
         panels.resetPrivate('stop')
         room?.reset('stop')
@@ -618,6 +655,12 @@ async function start(createRoom){
   document.addEventListener('hexgenie-tier-change',refresh)
   tick();setInterval(tick,1000)
   setInterval(idleAct,45000)
+  const gamepadTimer=setInterval(()=>{
+    if(document.hidden)return
+    const gp=globalThis.navigator?.getGamepads?.()?.find?.(Boolean)??null
+    if(gp)unifiedInput.pollGamepad(gp,60);else unifiedInput.tick(60)
+  },60)
+  window.addEventListener?.('pagehide',()=>clearInterval(gamepadTimer),{once:true})
   document.addEventListener('visibilitychange',()=>{if(document.hidden){clearTimeout(longPress);longPress=0}else{tick();engine.wake()}})
   document.body.dataset.ready='true'
   if(waiting)signal('steps',waiting)
