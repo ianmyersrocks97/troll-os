@@ -79,3 +79,24 @@ Sprite atlases under `assets/sprites/*.json` follow a minimal OpenFX-compatible 
   }
 }
 ```
+
+## Style-Invariant Kinetics & 13-Pantheon `StyleVFXAdapter` Contract
+
+Every runtime ability mesh passes through a deterministic 3-layer pipeline:
+
+1. **Stage 1 — Structural Assembly (`runtime/src/abilities/StructuralProfile.js`):**
+   Generates base primitives (`sphere`, `bolt`, `beam`, `block`, `impact`), procedural flame cones, or sub-rigged manufactured hierarchies (`root_receiver`, `bone_slide`, `bone_trigger`, `bone_barrel_cluster`, `bone_barrel_tip`, `socket_eject`) and stamps the 4-channel `aStructMask` (`vec4`) vertex attribute:
+   - `R` (`silhouetteLock`, `0..1`): `1.0` locks rigid edges/barrels against shader displacement.
+   - `G` (`kineticEnergy`, `0..1`): Real-time flicker, recoil, or impact shock intensity.
+   - `B` (`seamHardness`, `0..1`): Manufactured seams/creases (clamps Clay fingerprints, tightens Knit ballistic weave, reinforces Wireframe CAD loops).
+   - `A` (`elementalPhase`, `0..1`): Normalized gradient (`vHeat` for fire: `1.0` core -> `0.0` unraveling tips).
+
+2. **Stage 2 — Semantic Kinetic Pass (`runtime/src/abilities/KineticPass.js`):**
+   Executes style-invariant motion *before* stylization: buoyant `+Y` flame advection + incommensurate multi-sine flicker $I(t) = I_{\text{base}} + A_1 \sin(\omega_1 t) + A_2 \sin(\omega_2 t + \phi)$ (`[11.0, 17.3]`), critically damped mechanical recoil curves, slide blowback, rotary barrel spin, and shell ejection.
+
+3. **Stage 3 — Style-Bounded Shading Pass (`runtime/src/abilities/StyleVFXAdapter.js`):**
+   Maps all 5 core Spell IR primitives onto the **13 canonical Pantheon / Trollie Morph cartridges** (`magnetic_ferrofluid`, `oscilloscope_mercury`, `encrypted_ascii_swarm`, `origami_folder`, `low_poly_glitch_blob`, `snapping_block_swarm`, `stepped_clay`, `chroma_key_gel`, `cursor_wireframe`, `bleeding_ink_wash`, `graphite_dust`, `living_paint_dab`, `braided_cord`) plus an explicit `felt` variant and `standard` baseline. All cartridges bind the identical shared uniforms (`uElementColor`, `uSecondaryColor`, `uIntensity`, `uLifecyclePhase`, `uSteppedTime`, `uImpactPoint`) so switching styles never recompiles spell simulation logic.
+
+### Spell IR Schema Extension (`assets/spells/schema.json`)
+
+Spells may declare optional `structural_class`, `structural_profile`, `kinetic_profile`, `style_overrides`, and `composite_parts` blocks (validated by `pipeline/validate_spells.py` under JSON Schema Draft 2020-12). Composite prompts such as *"Conjure a heavy rotary minigun that shoots blue fire"* emit a `manufactured_rigid` primary rig (`allow_style_stepped_fps: false`, `silhouette_lock: 0.95`) with an attached `elemental_fluid` flame emitter bound to `bone_barrel_tip` (`allow_style_stepped_fps: true`, `silhouette_lock: 0.10`).

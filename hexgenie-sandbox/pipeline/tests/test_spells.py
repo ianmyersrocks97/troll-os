@@ -234,3 +234,60 @@ def test_validate_spell_document_rejects_collection_with_bad_spell():
     document["spells"][0]["grammar_tokens"].append("NOT_A_TOKEN")
     errors = validate_spell_document(document, SCHEMA, source="mutated")
     assert errors
+
+
+def test_structural_and_kinetic_profile_extension_validates_and_rejects_bad_bounds():
+    carbine = _first_spell()
+    carbine["spell_id"] = "conjure_tactical_carbine"
+    carbine["structural_class"] = "manufactured_rigid"
+    carbine["structural_profile"] = {
+        "rig_template": "firearm_rotary_v1",
+        "silhouette_lock": 0.95,
+        "seam_hardness": 0.95,
+        "allow_style_stepped_fps": False,
+    }
+    carbine["kinetic_profile"] = {
+        "idle": {"type": "micro_hover_stabilized", "amplitude": 0.01},
+        "fire": {
+            "recoil_curve": "rotary_continuous",
+            "slide_blowback_dist": 0.05,
+            "muzzle_flash_primitive": "elemental_burst_short",
+            "eject_casings": True,
+            "rotary_rpm": 1800,
+            "fire_rate_hz": 12.0,
+        },
+    }
+    carbine["style_overrides"] = {
+        "stepped_clay": {"max_wobble_displacement": 0.002},
+        "braided_cord": {"stitch_gauge_multiplier": 2.5},
+    }
+    carbine["composite_parts"] = [
+        {
+            "part_id": "secondary_flame_emitter",
+            "role": "secondary_emitter",
+            "attach_socket": "bone_barrel_tip",
+            "structural_class": "elemental_fluid",
+            "structural_profile": {
+                "rig_template": "procedural_flame_cone",
+                "silhouette_lock": 0.1,
+                "seam_hardness": 0.0,
+                "allow_style_stepped_fps": True,
+            },
+            "kinetic_profile": {
+                "active": {
+                    "advection_speed": 4.2,
+                    "curl_noise_frequency": 2.6,
+                    "flicker_frequencies": [11.0, 17.3],
+                    "tip_pinch_off": True,
+                }
+            },
+            "primary_color": "#38BDF8",
+            "core_color": "#E0F2FE",
+        }
+    ]
+    assert validate_spell(carbine, SCHEMA, prefix="carbine") == []
+
+    broken = deepcopy(carbine)
+    broken["structural_profile"]["silhouette_lock"] = 1.5
+    errors = validate_spell(broken, SCHEMA, prefix="bad_lock")
+    assert any("silhouette_lock" in err for err in errors)

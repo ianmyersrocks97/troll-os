@@ -160,6 +160,91 @@ export class SpellMasteryTracker {
 }
 
 /**
+ * Maps modular Spell IR tokens onto one of the 5 core StyleVFXAdapter primitives
+ * (sphere, bolt, beam, block, impact) and derives style-invariant structural &
+ * kinetic profiles.
+ */
+export function inferSpellStructure({ elements = ['FORCE'], forms = ['BOLT'], utilities = [], tier = 1 } = {}) {
+  const primaryForm = forms[0] || 'BOLT'
+  const isProtect =
+    primaryForm === 'BLOCK' ||
+    utilities.some(u => u.startsWith('PROTECT_'))
+  const isFireLike = elements.includes('FIRE')
+  const isFluidElement = elements.some(e => e === 'FIRE' || e === 'WATER' || e === 'WIND' || e === 'LIGHTNING')
+
+  let vfxPrimitive = 'bolt'
+  if (primaryForm === 'SPHERE') vfxPrimitive = 'sphere'
+  else if (primaryForm === 'BEAM') vfxPrimitive = 'beam'
+  else if (primaryForm === 'BLOCK' || isProtect) vfxPrimitive = 'block'
+  else if (primaryForm === 'ZONE' || primaryForm === 'WAVE') vfxPrimitive = 'impact'
+  else vfxPrimitive = 'bolt'
+
+  if (isProtect || (primaryForm === 'BLOCK' && elements.includes('EARTH'))) {
+    return {
+      vfxPrimitive,
+      structuralClass: 'manufactured_rigid',
+      structuralProfile: {
+        rigTemplate: utilities.includes('PROTECT_SHIELD') ? 'manufactured_shield_v1' : 'procedural_block',
+        silhouetteLock: 0.88,
+        seamHardness: 0.9,
+        allowStyleSteppedFPS: false,
+      },
+      kineticProfile: {
+        idle: { type: 'micro_hover_stabilized', amplitude: 0.01 },
+      },
+      styleOverrides: {
+        stepped_clay: { maxWobbleDisplacement: 0.004 },
+        braided_cord: { stitchGaugeMultiplier: 2.2 },
+      },
+    }
+  }
+
+  if (isFluidElement) {
+    return {
+      vfxPrimitive,
+      structuralClass: 'elemental_fluid',
+      structuralProfile: {
+        rigTemplate: isFireLike && (vfxPrimitive === 'sphere' || vfxPrimitive === 'beam' || primaryForm === 'COAT')
+          ? 'procedural_flame_cone'
+          : `procedural_${vfxPrimitive}`,
+        silhouetteLock: isFireLike ? 0.15 : 0.22,
+        seamHardness: 0.0,
+        allowStyleSteppedFPS: true,
+      },
+      kineticProfile: {
+        active: {
+          advectionSpeed: isFireLike ? 3.8 : 2.6,
+          curlNoiseFrequency: isFireLike ? 2.4 : 1.8,
+          flickerFrequencies: [11.0, 17.3],
+          tipPinchOff: isFireLike,
+        },
+      },
+      styleOverrides: {},
+    }
+  }
+
+  return {
+    vfxPrimitive,
+    structuralClass: 'arcane_construct',
+    structuralProfile: {
+      rigTemplate: `procedural_${vfxPrimitive}`,
+      silhouetteLock: 0.65,
+      seamHardness: 0.6,
+      allowStyleSteppedFPS: tier <= 2,
+    },
+    kineticProfile: {
+      active: {
+        advectionSpeed: 1.6,
+        curlNoiseFrequency: 1.4,
+        flickerFrequencies: [9.0, 14.7],
+        tipPinchOff: false,
+      },
+    },
+    styleOverrides: {},
+  }
+}
+
+/**
  * Compiles any valid combination of modular spell tokens into a deterministic
  * CompiledSpell payload ready for the Three.js r187 runtime.
  */
@@ -233,11 +318,22 @@ export function compileSpell(tokens, rhythmBonusMultiplier = 1.0, totalCastTimeM
     .replace(/[^a-z0-9_]/g, '_')
     .slice(0, 50)
   const safeId = `${prefix}_t${tier}_${sigHash}`.slice(0, 64)
+  const inferred = inferSpellStructure({
+    elements: activeElements,
+    forms: activeForms,
+    utilities,
+    tier,
+  })
 
   return {
     spell_id: safeId,
     signature,
     grammar_tokens: [...normalized],
+    vfxPrimitive: inferred.vfxPrimitive,
+    structuralClass: inferred.structuralClass,
+    structuralProfile: inferred.structuralProfile,
+    kineticProfile: inferred.kineticProfile,
+    styleOverrides: inferred.styleOverrides,
     composition: {
       elements: activeElements,
       compound_state: compoundState,
@@ -480,6 +576,20 @@ export function compiledSpellToAbility(spell) {
   const runtimeKey = spell.signature || (Array.isArray(spell.grammar_tokens) && spell.grammar_tokens.length > 0
     ? `${spell.spell_id}:${spell.grammar_tokens.join('>')}`
     : spell.spell_id)
+  const inferred = spell.structuralProfile
+    ? {
+        vfxPrimitive: spell.vfxPrimitive || (primaryForm === 'BEAM' ? 'beam' : primaryForm === 'BLOCK' ? 'block' : primaryForm === 'SPHERE' ? 'sphere' : primaryForm === 'ZONE' || primaryForm === 'WAVE' ? 'impact' : 'bolt'),
+        structuralClass: spell.structuralClass || 'arcane_construct',
+        structuralProfile: spell.structuralProfile,
+        kineticProfile: spell.kineticProfile || {},
+        styleOverrides: spell.styleOverrides || {},
+      }
+    : inferSpellStructure({
+        elements: spell?.composition?.elements || ['FORCE'],
+        forms,
+        utilities: spell?.composition?.utilities || [],
+        tier,
+      })
 
   return {
     id: spell.spell_id,
@@ -491,6 +601,11 @@ export function compiledSpellToAbility(spell) {
     gesture: spell.signature || (spell.grammar_tokens || []).join('_'),
     cooldownMs,
     durationMs,
+    vfxPrimitive: inferred.vfxPrimitive,
+    structuralClass: inferred.structuralClass,
+    structuralProfile: inferred.structuralProfile,
+    kineticProfile: inferred.kineticProfile,
+    styleOverrides: inferred.styleOverrides,
     animation: {
       clip: animMap[assetTier],
       blendInMs: 110,

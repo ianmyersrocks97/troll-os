@@ -105,6 +105,7 @@ export class AbilityManager {
     motionController,
     spriteLayer,
     choreographyRenderer = null,
+    styleAdapter = null,
     governor,
     onHitTick = null,
     onAbilityTrigger = null,
@@ -118,6 +119,7 @@ export class AbilityManager {
     this.motionController = motionController
     this.spriteLayer = spriteLayer
     this.choreographyRenderer = choreographyRenderer
+    this.styleAdapter = styleAdapter
     this.governor = governor
     this.onHitTick = onHitTick
     this.onAbilityTrigger = onAbilityTrigger
@@ -393,6 +395,7 @@ export class AbilityManager {
       this.governor.recordFrame(dtMs)
       this.effekseerBridge?.enforceCap?.(this.governor.maxConcurrentEmitters)
     }
+    this.styleAdapter?.update(dt)
     this.motionController?.update(dt)
     this.effekseerBridge?.update(dt, camera)
     this.choreographyRenderer?.update(dt, this.governor)

@@ -52,6 +52,7 @@ UTILITY_TOKENS = frozenset(
 )
 VALID_GRAMMAR_TOKENS = ELEMENT_TOKENS | FORM_TOKENS | TIER_TOKENS | UTILITY_TOKENS
 VOXEL_ACTIONS = frozenset({"NONE", "CARVE_SPHERE", "CARVE_CYLINDER", "PLACE_BLOCK", "MELT", "FREEZE"})
+STRUCTURAL_CLASSES = frozenset({"manufactured_rigid", "elemental_fluid", "organic_elastic", "arcane_construct"})
 HEX_COLOR_RE = re.compile(r"^#[0-9A-Fa-f]{6}$")
 PARTICLE_CAP = 400
 REQUIRED_ECOSYSTEMS = (
@@ -226,6 +227,23 @@ def validate_spell(spell: Any, schema: dict[str, Any], *, prefix: str = "spell")
     action = voxel.get("action")
     if action not in VOXEL_ACTIONS:
         errors.append(f"{prefix}.voxel_op.action: invalid action {action!r}")
+    if "structural_class" in spell and spell["structural_class"] not in STRUCTURAL_CLASSES:
+        errors.append(f"{prefix}.structural_class: invalid structural_class {spell['structural_class']!r}")
+    if "structural_profile" in spell and isinstance(spell["structural_profile"], dict):
+        sp = spell["structural_profile"]
+        for bound_key in ("silhouette_lock", "seam_hardness"):
+            val = sp.get(bound_key)
+            if not isinstance(val, (int, float)) or isinstance(val, bool) or val < 0 or val > 1:
+                errors.append(f"{prefix}.structural_profile.{bound_key}: must be a number in 0..1")
+    if "composite_parts" in spell and isinstance(spell["composite_parts"], list):
+        for idx, part in enumerate(spell["composite_parts"]):
+            if not isinstance(part, dict):
+                continue
+            if part.get("structural_class") not in STRUCTURAL_CLASSES:
+                errors.append(f"{prefix}.composite_parts[{idx}].structural_class: invalid class {part.get('structural_class')!r}")
+            for color_key in ("primary_color", "core_color"):
+                if color_key in part and (not isinstance(part[color_key], str) or not HEX_COLOR_RE.match(part[color_key])):
+                    errors.append(f"{prefix}.composite_parts[{idx}].{color_key}: invalid hex color {part[color_key]!r}")
     # Deduplicate while preserving order.
     seen: set[str] = set()
     unique: list[str] = []

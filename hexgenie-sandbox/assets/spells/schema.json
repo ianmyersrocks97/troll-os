@@ -60,6 +60,25 @@
     },
     "voxel_op": {
       "$ref": "#/$defs/voxel_op"
+    },
+    "structural_class": {
+      "$ref": "#/$defs/structural_class"
+    },
+    "structural_profile": {
+      "$ref": "#/$defs/structural_profile"
+    },
+    "kinetic_profile": {
+      "$ref": "#/$defs/kinetic_profile"
+    },
+    "style_overrides": {
+      "$ref": "#/$defs/style_overrides"
+    },
+    "composite_parts": {
+      "type": "array",
+      "maxItems": 4,
+      "items": {
+        "$ref": "#/$defs/composite_part"
+      }
     }
   },
   "$defs": {
@@ -331,6 +350,129 @@
           "minLength": 1,
           "maxLength": 64
         }
+      }
+    },
+    "structural_class": {
+      "type": "string",
+      "enum": [
+        "manufactured_rigid",
+        "elemental_fluid",
+        "organic_elastic",
+        "arcane_construct"
+      ]
+    },
+    "rig_template": {
+      "type": "string",
+      "enum": [
+        "firearm_rifle_v1",
+        "firearm_rotary_v1",
+        "firearm_pistol_v1",
+        "manufactured_blade_v1",
+        "manufactured_shield_v1",
+        "procedural_flame_cone",
+        "procedural_orb",
+        "procedural_bolt",
+        "procedural_beam",
+        "procedural_block",
+        "procedural_impact"
+      ]
+    },
+    "structural_profile": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["rig_template", "silhouette_lock", "seam_hardness", "allow_style_stepped_fps"],
+      "properties": {
+        "rig_template": {
+          "$ref": "#/$defs/rig_template"
+        },
+        "silhouette_lock": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "seam_hardness": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "allow_style_stepped_fps": {
+          "type": "boolean"
+        }
+      }
+    },
+    "kinetic_profile": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "idle": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": { "type": "string", "minLength": 1, "maxLength": 64 },
+            "amplitude": { "type": "number", "minimum": 0, "maximum": 1 }
+          }
+        },
+        "fire": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "recoil_curve": {
+              "type": "string",
+              "enum": ["snappy_damped_spring", "heavy_hydraulic", "rotary_continuous"]
+            },
+            "slide_blowback_dist": { "type": "number", "minimum": 0, "maximum": 0.5 },
+            "muzzle_flash_primitive": { "type": "string", "minLength": 1, "maxLength": 64 },
+            "eject_casings": { "type": "boolean" },
+            "rotary_rpm": { "type": "number", "minimum": 0, "maximum": 6000 },
+            "fire_rate_hz": { "type": "number", "minimum": 0.5, "maximum": 30 }
+          }
+        },
+        "active": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "advection_speed": { "type": "number", "minimum": 0, "maximum": 20 },
+            "curl_noise_frequency": { "type": "number", "minimum": 0, "maximum": 16 },
+            "flicker_frequencies": {
+              "type": "array",
+              "minItems": 2,
+              "maxItems": 4,
+              "items": { "type": "number", "exclusiveMinimum": 0, "maximum": 60 }
+            },
+            "tip_pinch_off": { "type": "boolean" }
+          }
+        }
+      }
+    },
+    "style_override_entry": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "max_wobble_displacement": { "type": "number", "minimum": 0, "maximum": 0.5 },
+        "stitch_gauge_multiplier": { "type": "number", "minimum": 0.25, "maximum": 8 },
+        "deformation_budget": { "type": "number", "minimum": 0, "maximum": 1 },
+        "stepped_fps": { "type": "integer", "minimum": 6, "maximum": 60 }
+      }
+    },
+    "style_overrides": {
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "#/$defs/style_override_entry"
+      }
+    },
+    "composite_part": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["part_id", "role", "attach_socket", "structural_class", "structural_profile"],
+      "properties": {
+        "part_id": { "type": "string", "pattern": "^[a-z0-9_]{2,64}$" },
+        "role": { "type": "string", "enum": ["primary_object", "secondary_emitter", "auxiliary_shield"] },
+        "attach_socket": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "structural_class": { "$ref": "#/$defs/structural_class" },
+        "structural_profile": { "$ref": "#/$defs/structural_profile" },
+        "kinetic_profile": { "$ref": "#/$defs/kinetic_profile" },
+        "primary_color": { "$ref": "#/$defs/hex_color" },
+        "core_color": { "$ref": "#/$defs/hex_color" }
       }
     }
   }
