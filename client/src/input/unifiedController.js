@@ -196,6 +196,7 @@ export function createUnifiedController({
   let stopped = false
   let grabbing = false
   let lastGpId = null
+  let lastGpIndex = null
   const gpState = makeChannel()
   const keyState = makeChannel()
   const keyPaddles = new Set()
@@ -246,6 +247,36 @@ export function createUnifiedController({
     }
   }
 
+  function clearKeyboard() {
+    const hadVoice = keyState.voiceHeld
+    const hadPrec = keyState.precisionHeld
+    keyPaddles.clear()
+    keyState.prev.clear()
+    keyState.validDown.clear()
+    keyState.chordUsed.clear()
+    keyState.precisionHeld = false
+    keyState.voiceHeld = false
+    keyState.stopHoldElapsed = 0
+    keyState.stopFired = false
+    keyState.p3Down = false
+    keyState.p3Elapsed = 0
+    keyState.p3HoldFired = false
+    if (hadVoice && !stopped) {
+      emit('voice_ptt_hold', 'keyboard_paddle', {phase: 'up', cancelled: true})
+    }
+    if (hadPrec && !gpState.precisionHeld && !stopped) {
+      emit('edit_precision_hold', 'keyboard_paddle', {phase: 'up', scale: 1})
+    }
+  }
+
+  function disconnectGamepad(index = null) {
+    if (index == null || lastGpIndex === index || (lastGpId !== null && String(lastGpId).startsWith(`${index}:`))) {
+      resetGamepadState('gamepad')
+      lastGpId = null
+      lastGpIndex = null
+    }
+  }
+
   function stepChannel(ch, curr, dtMs, source) {
     const p1 = curr.has('P1')
     const p2 = curr.has('P2')
@@ -260,7 +291,7 @@ export function createUnifiedController({
       for (const name of CHORD_BUTTONS) {
         if (curr.has(name)) {
           ch.chordUsed.add(name)
-          ch.validDown.add(name)
+          if (!stopped) ch.validDown.add(name)
         }
       }
       if (ch.voiceHeld) {
@@ -276,6 +307,10 @@ export function createUnifiedController({
         stopped = true
         gpState.voiceHeld = false
         keyState.voiceHeld = false
+        gpState.validDown.clear()
+        keyState.validDown.clear()
+        gpState.p3Down = false; gpState.p3Elapsed = 0; gpState.p3HoldFired = false
+        keyState.p3Down = false; keyState.p3Elapsed = 0; keyState.p3HoldFired = false
         grabbing = false
         const reason = (lb && rb && p4) ? 'LB+RB+P4' : 'P1+P4'
         const evt = {
@@ -300,7 +335,7 @@ export function createUnifiedController({
     const prevPrecAll = precisionHeld()
     if (p2 !== ch.precisionHeld) {
       ch.precisionHeld = p2
-      if (p2) ch.validDown.add('P2')
+      if (p2 && !stopped) ch.validDown.add('P2')
       else ch.validDown.delete('P2')
       const nextPrecAll = precisionHeld()
       if (nextPrecAll !== prevPrecAll) {
@@ -311,7 +346,7 @@ export function createUnifiedController({
     const wasP1 = ch.prev.has('P1')
     if (p1 !== wasP1) {
       if (p1) {
-        ch.validDown.add('P1')
+        if (!stopped) ch.validDown.add('P1')
         if (!stopped && !ch.chordUsed.has('P1')) {
           ch.voiceHeld = true
           emit('voice_ptt_hold', source, {phase: 'down'})
@@ -328,10 +363,12 @@ export function createUnifiedController({
 
     const wasP3 = ch.prev.has('P3')
     if (p3 && !wasP3) {
-      ch.validDown.add('P3')
-      ch.p3Down = true
-      ch.p3Elapsed = 0
-      ch.p3HoldFired = false
+      if (!stopped) {
+        ch.validDown.add('P3')
+        ch.p3Down = true
+        ch.p3Elapsed = 0
+        ch.p3HoldFired = false
+      }
     } else if (p3 && ch.p3Down) {
       ch.p3Elapsed += Math.max(0, dtMs)
       if (ch.p3Elapsed >= p3Ms && !ch.p3HoldFired) {
@@ -351,7 +388,7 @@ export function createUnifiedController({
     // P4 emits on tap release ONLY after an observed down transition not used in a STOP chord.
     const wasP4 = ch.prev.has('P4')
     if (p4 && !wasP4) {
-      ch.validDown.add('P4')
+      if (!stopped) ch.validDown.add('P4')
     } else if (!p4 && wasP4) {
       const hadDown = ch.validDown.delete('P4')
       const usedInChord = ch.chordUsed.delete('P4')
@@ -380,6 +417,7 @@ export function createUnifiedController({
     if (!gp || gpId !== lastGpId) {
       if (lastGpId !== null) resetGamepadState('gamepad')
       lastGpId = gpId
+      lastGpIndex = gp ? (gp.index ?? 0) : null
       if (!gp) return
     }
 
@@ -489,6 +527,8 @@ export function createUnifiedController({
       if (stopped) {
         gpState.voiceHeld = false
         keyState.voiceHeld = false
+        gpState.validDown.clear()
+        keyState.validDown.clear()
         gpState.p3Down = false; gpState.p3Elapsed = 0; gpState.p3HoldFired = false
         keyState.p3Down = false; keyState.p3Elapsed = 0; keyState.p3HoldFired = false
         grabbing = false
@@ -499,6 +539,8 @@ export function createUnifiedController({
     isVoiceHeld: voiceHeld,
     isStopped: () => stopped,
     pollGamepad,
+    disconnectGamepad,
+    clearKeyboard,
     handleKey,
     tick,
     ingestGesture,

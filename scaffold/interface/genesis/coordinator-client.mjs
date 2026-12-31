@@ -185,14 +185,14 @@ export function createCoordinatorClient({doc = globalThis.document, loc = global
     // COMP-09 / COMP-10 Intent Bar, Resource Profiles, App Bridge, Model Packs & BYOK dry preview
     circles: () => req('/api/circles'),
     circleAction: body => req('/api/circles', {method:'POST',body}),
-    composeIntent: async (text, files=[], current=()=>true, settings) => {
+    composeIntent: async (text, files=[], current=()=>true, settings, clarificationContext=null) => {
       const inputs=await selectedInputs(files,current,Boolean(settings))
       if(!current())throw Error('Request changed. Try again.')
       return req('/api/comp/intent/compose',{method:'POST',body:{
-        text,data_class:'P0',...(inputs.length?{input_files:inputs}:{}),...(settings?{arguments:settings}:{})
+        text,data_class:'P0',...(inputs.length?{input_files:inputs}:{}),...(settings?{arguments:settings}:{}),...(clarificationContext?{clarification_context:clarificationContext}:{})
       }})
     },
-    planIntent: (text, dataClass = 'P0', parent) => req('/api/comp/intent/plan', {method: 'POST', body: {text, data_class: dataClass, ...(parent?{parent_task_id:parent}:{})}}),
+    planIntent: (text, dataClass = 'P0', parent, clarificationContext = null) => req('/api/comp/intent/plan', {method: 'POST', body: {text, data_class: dataClass, ...(parent?{parent_task_id:parent}:{}), ...(clarificationContext?{clarification_context:clarificationContext}:{})}}),
     async planRecipe(recipe, options={}, current=()=>true) {
       const {circle_use_id,input_files,parent_task_id}=options
     if(parent_task_id&&(circle_use_id||recipe?.action==='circle_slot'))throw Error('Reopen this tool in Circles.')

@@ -309,6 +309,146 @@ class TrollGamepadTests(unittest.TestCase):
         )
         self.assertFalse(keys.tick(42.0))
 
+        # H1 (R3): EVIOCSCLOCKID failure (realtime epoch timestamps vs monotonic now) still triggers live STOP.
+        keys.forget("gp_rt")
+        keys.set_clock_monotonic("gp_rt", False)
+        epoch = 1_800_000_000
+        self.assertFalse(
+            keys.feed("gp_rt", ev(sk.EV_KEY, 708, 1, epoch, 0) + ev(sk.EV_KEY, 711, 1, epoch, 0), now=100.0)
+        )
+        rem = keys.next_deadline(100.0)
+        self.assertIsNotNone(rem)
+        self.assertLessEqual(rem, 1.25)
+        self.assertFalse(keys.tick(101.19))
+        self.assertTrue(keys.tick(101.20))
+        # Preserve monotonic_clock=False across SYN_DROPPED so realtime holds still fire live STOP.
+        self.assertFalse(keys.feed("gp_rt", ev(0, 3, 0) + ev(0, 0, 0), now=102.0))
+        self.assertIs(keys.monotonic_clock.get("gp_rt"), False)
+        self.assertFalse(
+            keys.feed("gp_rt", ev(sk.EV_KEY, 708, 1, epoch + 10, 0) + ev(sk.EV_KEY, 711, 1, epoch + 10, 0), now=110.0)
+        )
+        self.assertTrue(keys.tick(111.20))
+
+    def test_r3_clock_fallback_deferred_taps_monitor_and_safe_clarification(self):
+        # H1 (R3): GamepadBridge normalizes realtime epoch timestamps when EVIOCSCLOCKID fails.
+        stops = []
+        bridge = tg.GamepadBridge(on_stop=lambda e: (stops.append(e) or True), stop_hold_s=1.2)
+        bridge.set_clock_monotonic("gp_rt", False)
+        epoch = 1_800_000_000
+        bridge.feed(
+            ev(tg.EV_KEY, 0x2C4, 1, epoch, 0) + ev(tg.EV_KEY, 0x2C7, 1, epoch, 0) + syn(epoch, 0),
+            now=100.0,
+            device_id="gp_rt",
+        )
+        rem = bridge.next_deadline(100.0)
+        self.assertIsNotNone(rem)
+        self.assertLessEqual(rem, 1.25)
+        bridge.tick(101.19)
+        self.assertEqual(stops, [])
+        bridge.tick(101.20)
+        self.assertEqual(len(stops), 1)
+
+        # R3 New: deferred taps never survive STOP (pressed during STOP or pressed before STOP).
+        events = []
+        b2 = tg.GamepadBridge(on_action=events.append)
+        b2.set_stopped(True)
+        b2.feed(ev(tg.EV_KEY, 0x2C7, 1) + SYN, now=1.0)
+        b2.set_stopped(False)
+        b2.feed(ev(tg.EV_KEY, 0x2C7, 0) + SYN, now=1.1)
+        self.assertEqual([e for e in events if e["action"] == "toggle_gesture_bridge"], [])
+        # Pre-STOP press cleared by STOP must also not fire after clear.
+        b2.feed(ev(tg.EV_KEY, 0x2C7, 1) + SYN, now=2.0)
+        b2.set_stopped(True)
+        b2.set_stopped(False)
+        b2.feed(ev(tg.EV_KEY, 0x2C7, 0) + SYN, now=2.1)
+        self.assertEqual([e for e in events if e["action"] == "toggle_gesture_bridge"], [])
+        # Fresh press+release after STOP clears works normally.
+        b2.feed(ev(tg.EV_KEY, 0x2C7, 1) + SYN, now=3.0)
+        b2.feed(ev(tg.EV_KEY, 0x2C7, 0) + SYN, now=3.1)
+        self.assertEqual([e["action"] for e in events], ["toggle_gesture_bridge"])
+
+        # M7 (R3): StopStateMonitor returns cached state immediately and never claims verified on hung disk.
+        def _slow_lexists(path):
+            if str(path).startswith("/run/"):
+                return False
+            time.sleep(0.35)
+            return False
+
+        with mock.patch.object(kiosk_contract.os.path, "lexists", _slow_lexists):
+            mon = kiosk_contract.StopStateMonitor(hardware="/nonexistent/STOP", verify_wait=0.04, disk_wait=0.08, interval=0.1)
+            mon.start()
+            try:
+                time.sleep(0.15)
+                t0 = time.monotonic()
+                stopped = mon.is_stopped()
+                verified = mon.is_verified()
+                elapsed = time.monotonic() - t0
+                self.assertLess(elapsed, 0.05)
+                self.assertTrue(stopped)
+                self.assertFalse(verified)
+            finally:
+                mon.stop()
+
+        # L1 (R3): _safe_clarification validates optional question, missing_fields, and bool flags.
+        import kiosk_intent
+        base_cand = {"index": 1, "id": "studio:music", "label": "Compose music", "category": "audio",
+                     "summary": "Loop", "canonical_prompt": "Create a dreamy instrumental loop at 88 BPM for 12 seconds"}
+        base_clar = {"draft_id": "a" * 24, "round": 1, "candidates": [base_cand]}
+        self.assertIsNotNone(
+            kiosk_intent._safe_clarification({
+                **base_clar,
+                "question": "Which option?",
+                "missing_fields": ["choice"],
+                "can_answer_by_voice": True,
+                "destructive_warning": False,
+            })
+        )
+        self.assertIsNone(kiosk_intent._safe_clarification({**base_clar, "question": "q" * 361}))
+        self.assertIsNone(kiosk_intent._safe_clarification({**base_clar, "missing_fields": ["ok"] * 9}))
+        self.assertIsNone(kiosk_intent._safe_clarification({**base_clar, "missing_fields": ["x" * 41]}))
+        self.assertIsNone(kiosk_intent._safe_clarification({**base_clar, "can_answer_by_voice": "yes"}))
+        self.assertIsNone(kiosk_intent._safe_clarification({**base_clar, "destructive_warning": 1}))
+
+        # Clarification UI (R3): clearing entry text keeps _clarification until explicit _clear_clarification.
+        import kiosk_intent_ui
+
+        class _FakeWidget:
+            def __init__(self, text=""):
+                self._text = text
+                self.shown = False
+            def get_text(self): return self._text
+            def set_text(self, v): self._text = v
+            def show(self): self.shown = True
+            def hide(self): self.shown = False
+            def grab_focus(self): pass
+
+        class _FakeIntent:
+            def dismiss_review(self): pass
+            class shortcuts:
+                @staticmethod
+                def discard_pending(): pass
+
+        dlg = object.__new__(kiosk_intent_ui.IntentDialog)
+        dlg._review = None
+        dlg._clarification = base_clar
+        dlg._clarification_message = "1. Compose music"
+        dlg._intent = _FakeIntent()
+        dlg._cancel_clarification = _FakeWidget()
+        dlg.entry = _FakeWidget("")
+        dlg._shown = []
+        dlg._show = dlg._shown.append
+        dlg._controls = lambda: None
+        dlg._can_guide = False
+        dlg._selection = None
+        dlg._version = None
+        dlg._edited()
+        self.assertEqual(dlg._clarification, base_clar)
+        self.assertTrue(dlg._cancel_clarification.shown)
+        self.assertEqual(dlg._shown[-1], "1. Compose music")
+        dlg._clear_clarification()
+        self.assertIsNone(dlg._clarification)
+        self.assertFalse(dlg._cancel_clarification.shown)
+
 
 if __name__ == "__main__":
     unittest.main()

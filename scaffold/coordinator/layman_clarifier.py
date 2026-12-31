@@ -54,8 +54,13 @@ _NEGATION_RE = re.compile(
     r"\b(?:no|not|nor|none|never|nothing|nobody|neither|"
     r"don['’]?t|doesn['’]?t|didn['’]?t|won['’]?t|wouldn['’]?t|can['’]?t|cannot|"
     r"couldn['’]?t|shouldn['’]?t|isn['’]?t|aren['’]?t|wasn['’]?t|weren['’]?t|ain['’]?t|"
+    r"haven['’]?t|hasn['’]?t|hadn['’]?t|mustn['’]?t|needn['’]?t|mightn['’]?t|"
     r"do not|did not|does not|would not|will not|should not|could not|"
+    r"have not|has not|had not|must not|need not|"
     r"except|without|besides|exclude|excluding|reject|rejecting|skip|wrong|"
+    r"avoid|avoiding|avoided|omit|omitting|ignore|ignoring|pass on|"
+    r"stay away|keep away|steer clear|leave out|leaving out|rule out|ruling out|"
+    r"hold off|not yet|undecided|anything else|something else|not sure|"
     r"other than|instead of|rather than|rather not|anything but|everything but)\b",
     re.I,
 )

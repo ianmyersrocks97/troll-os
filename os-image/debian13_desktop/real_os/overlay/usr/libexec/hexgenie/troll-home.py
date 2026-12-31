@@ -295,28 +295,16 @@ def main():
                 except OSError:
                     pass
 
-        def _gamepad_stop_ack(_ev):
-            # Only the confined troll-stop-keys service can assert privileged STOP.
-            # Never confuse a fail-closed disk timeout with a verified STOP mark, and
-            # never stall the evdev poll loop waiting for disk checks.
-            if kiosk_contract.stop_verified(wait=0.05):
-                return True
-
-            def _watch_ack():
-                deadline = time.monotonic() + 0.6
-                while time.monotonic() < deadline:
-                    if kiosk_contract.stop_verified(wait=0.05):
-                        return
-                    time.sleep(0.05)
-
-            threading.Thread(target=_watch_ack, daemon=True, name="troll-gamepad-stop-ack").start()
-            return False
+        # Only the confined troll-stop-keys service can assert privileged STOP.
+        # One background monitor probes disk marks so the evdev poll loop never blocks
+        # and fail-closed timeouts never report as verified STOP acknowledgements.
+        stop_monitor = kiosk_contract.StopStateMonitor().start()
 
         threading.Thread(
             target=lambda: troll_gamepad.watch(
                 on_action=_gamepad_action,
-                on_stop=_gamepad_stop_ack,
-                is_stopped=kiosk_contract.stop_marked,
+                on_stop=lambda _ev: stop_monitor.is_verified(),
+                is_stopped=stop_monitor.is_stopped,
             ),
             daemon=True,
             name="troll-gamepad",

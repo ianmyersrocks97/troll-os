@@ -49,9 +49,17 @@ const coordinator=createCoordinatorClient()
 const genieRunner=createIntentRunner(coordinator,navigate,state)
 const speech=attachSpeech(coordinator,genieRunner)
 const roleRegistry=createRoleRegistry()
+let stopEventEpoch=0,snapshotSeq=0
+const extractStopLatched=snap=>{
+  if(!snap||typeof snap!=='object')return null
+  if(typeof snap.control_state?.stop_latched==='boolean')return snap.control_state.stop_latched
+  if(typeof snap.stop_latched==='boolean')return snap.stop_latched
+  return null
+}
 const unifiedInput=createUnifiedController({
   context:'everywhere',
   onStop(){
+    applyStopState(true)
     stopLocal()
     if(coordinator.isLive())coordinator.voiceBargeIn(state.activeSelection).then(()=>photo.refreshLive?.()).catch(()=>coordinator.stopNow().then(()=>photo.refreshLive?.()).catch(()=>{}))
     signal('rest','Stopped immediately.')
@@ -193,7 +201,21 @@ function mockPlay(id){
 }
 // SF-4: stopping a recording ends its session; the bus does not stay asleep.
 // Stop playback and pending local reads before a network round trip or SSE event.
+function applyStopState(latched,req=null){
+  if(typeof latched!=='boolean')return false
+  if(req!==null){
+    const evOk=(typeof req==='number'?req:req.ev)===stopEventEpoch
+    const seqOk=typeof req==='number'||req.seq==null||req.seq===snapshotSeq
+    if(!evOk||!seqOk)return false
+    if(typeof req==='number')stopEventEpoch++
+  }else{
+    stopEventEpoch++
+  }
+  unifiedInput.setStopped(latched)
+  return true
+}
 function stopLocal(){
+  applyStopState(true)
   panels?.resetPrivate('stop')
   speech.cancel()
   genieRunner.reset()
@@ -514,7 +536,7 @@ function interact(){
   document.addEventListener('keydown',e=>{
     if(e.isComposing||e.defaultPrevented)return
     if(Object.hasOwn(PADDLE_KEY_FALLBACKS,e.code)){
-      e.preventDefault();unifiedInput.handleKey(e.code,true,0);return
+      e.preventDefault();if(!e.repeat)unifiedInput.handleKey(e.code,true,0);return
     }
     if((e.ctrlKey||e.metaKey)&&e.key===' '){
       e.preventDefault()
@@ -534,6 +556,8 @@ function interact(){
   document.addEventListener('keyup',e=>{
     if(Object.hasOwn(PADDLE_KEY_FALLBACKS,e.code))unifiedInput.handleKey(e.code,false,0)
   })
+  window.addEventListener?.('blur',()=>unifiedInput.clearKeyboard())
+  window.addEventListener?.('gamepaddisconnected',e=>unifiedInput.disconnectGamepad(e.gamepad?.index))
   cmd.oninput=()=>{
     if(!state.page)signal('listen','Press Enter to shape your words.')
   }
@@ -562,7 +586,7 @@ async function start(createRoom){
   refresh()
   engine=await createEngine(document.querySelector('canvas'),()=>state,text=>signal('rest',text),
     {clock:/^\d{1,9}$/.test(clockParam||'')?+clockParam:null,hold:hold.hooks})
-  panels=places({genieRunner,speech,stopLocal,onStopState:s=>unifiedInput.setStopped(s),runRecipe:genieRunner.runRecipe,runIntent:genieRunner.runIntent,state,refresh,navigate,signal,home,engine,bus,library,saveShapes,recordings,mockPlay,mockStop,hold,photo,heart,coordinator,roleRegistry})
+  panels=places({genieRunner,speech,stopLocal,onStopState:applyStopState,getStopEpoch:()=>stopEventEpoch,runRecipe:genieRunner.runRecipe,runIntent:genieRunner.runIntent,state,refresh,navigate,signal,home,engine,bus,library,saveShapes,recordings,mockPlay,mockStop,hold,photo,heart,coordinator,roleRegistry})
   hold.bind({engine,state,refresh,navigate,signal,heart})
   photo.bind({engine,state,refresh,navigate,signal,hold,coordinator})
   if(createRoom){
@@ -585,16 +609,15 @@ async function start(createRoom){
   })
   const waiting=await photo.open()
   let aguiState=createInitialAgUiState()
-  const syncStopSnapshot=snap=>{
-    if(!snap||typeof snap!=='object')return
-    const latched=Object.hasOwn(snap.control_state||{},'stop_latched')?snap.control_state.stop_latched:snap.stop_latched
-    if(typeof latched==='boolean')unifiedInput.setStopped(latched)
+  const syncStopSnapshot=(snap,req=null)=>{
+    applyStopState(extractStopLatched(snap),req)
   }
   if(coordinator.isLive()&&!coordinator.isKiosk()){
+    const req={seq:++snapshotSeq,ev:stopEventEpoch}
     try{
       const snap=await coordinator.snapshot()
       if(snap?.roles)roleRegistry.sync(snap.roles)
-      syncStopSnapshot(snap)
+      syncStopSnapshot(snap,req)
     }catch{}
   }
   const cancelInstall=coordinator.whenReady(()=>{
@@ -613,9 +636,10 @@ async function start(createRoom){
     const closeSse=coordinator.connectEvents(ev=>{
       if(!ev||typeof ev!=='object')return
       if(ev.type==='ready'){
+        const req={seq:++snapshotSeq,ev:stopEventEpoch}
         coordinator.snapshot().then(snap=>{
           if(snap?.roles)roleRegistry.sync(snap.roles)
-          syncStopSnapshot(snap)
+          syncStopSnapshot(snap,req)
         }).catch(()=>{})
       }
       if(ev.type==='snapshot'){
@@ -632,13 +656,13 @@ async function start(createRoom){
       // Calm mode redraws and then returns to idle stillness.
       if(ev.type==='proposal'||ev.type==='task'||ev.type==='biological_state'||ev.type==='override'||ev.type==='voice'||ev.type==='wind_down')engine.wake()
       if(ev.type==='stop'||(ev.type==='voice'&&ev.payload?.command==='stop')||(ev.type==='override'&&ev.result?.override==='stop')){
-        unifiedInput.setStopped(true)
+        applyStopState(true)
         genieRunner.reset()
         panels.resetPrivate('stop')
         room?.reset('stop')
       }
       if(ev.type==='override'&&ev.kind==='clear_stop'){
-        unifiedInput.setStopped(Boolean(ev.control_state?.stop_latched))
+        applyStopState(extractStopLatched(ev))
       }
       if(ev.type==='stop'||ev.type==='sensor_kill'||ev.type==='voice'&&(ev.payload?.mic_enabled===false||ev.payload?.command==='stop'))speech.cancel()
       if(ev.type==='voice')panels.voicePanel?.handleVoiceEvent?.(ev)
@@ -673,13 +697,14 @@ async function start(createRoom){
   setInterval(idleAct,45000)
   let lastGamepadAt=performance.now()
   const gamepadTimer=setInterval(()=>{
-    if(document.hidden){lastGamepadAt=performance.now();return}
+    if(document.hidden){lastGamepadAt=performance.now();unifiedInput.clearKeyboard();unifiedInput.pollGamepad(null,0);return}
     const now=performance.now(),dtMs=Math.min(250,Math.max(0,now-lastGamepadAt));lastGamepadAt=now
     const gp=globalThis.navigator?.getGamepads?.()?.find?.(Boolean)??null
     unifiedInput.pollGamepad(gp,dtMs)
+    unifiedInput.tick(dtMs)
   },60)
   window.addEventListener?.('pagehide',()=>clearInterval(gamepadTimer),{once:true})
-  document.addEventListener('visibilitychange',()=>{if(document.hidden){clearTimeout(longPress);longPress=0}else{tick();engine.wake()}})
+  document.addEventListener('visibilitychange',()=>{if(document.hidden){clearTimeout(longPress);longPress=0;unifiedInput.clearKeyboard();unifiedInput.pollGamepad(null,0)}else{tick();engine.wake()}})
   document.body.dataset.ready='true'
   if(waiting)signal('steps',waiting)
   if(room&&location.hash!=='#desk')navigate('room',false)

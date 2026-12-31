@@ -21,7 +21,7 @@ const examples=[
 export function createIntentRunner(coordinator,navigate,state={}){
   const box=el('section',{id:'genieResult',hidden:true,'aria-label':'Trollie request','aria-live':'polite'})
   $('prompt').before(box)
-  let epoch=0,timer=null,parent=null,previewURL=null
+  let epoch=0,timer=null,parent=null,previewURL=null,pendingClarification=null
   const kiosk=()=>coordinator.baseUrl==='kiosk://native'
   const clearPreview=()=>{
     for(const media of box.querySelectorAll('audio,video')){
@@ -33,7 +33,7 @@ export function createIntentRunner(coordinator,navigate,state={}){
     previewURL=null
   }
   function close(){
-    epoch++;clearTimeout(timer);clearPreview()
+    epoch++;clearTimeout(timer);clearPreview();pendingClarification=null
     box.replaceChildren();box.hidden=true
   }
   let opening=null
@@ -47,7 +47,7 @@ export function createIntentRunner(coordinator,navigate,state={}){
     close();parent=null;openingInput(null);inputs.clear();delete state.circleDraft
   }
   coordinator.onProfileChange(reset)
-  $('command').addEventListener('input',()=>{if(!box.hidden&&!parent)close()})
+  $('command').addEventListener('input',()=>{if(!box.hidden&&!parent&&!pendingClarification)close()})
   window.addEventListener('pagehide',reset)
   function show(...children){
     clearPreview()
@@ -255,6 +255,25 @@ export function createIntentRunner(coordinator,navigate,state={}){
       if(token!==epoch)return
       if(proposal?.status!=='planned'||!proposal.t2_proposal?.id){
         const text=proposal?.result?.reply||proposal?.result?.text||proposal?.why_line||'I need more detail to choose a local tool.'
+        if(proposal?.status==='needs_input'&&proposal.clarification){
+          const clar=proposal.clarification
+          const cands=Array.isArray(clar.candidates)?clar.candidates:[]
+          pendingClarification={
+            draft_id:clar.draft_id,
+            round:clar.round,
+            candidates:cands.map(c=>({
+              index:c.index,id:c.id,label:c.label,category:c.category,
+              summary:c.summary,canonical_prompt:c.canonical_prompt,
+            })),
+          }
+          const choices=row(...cands.map(c=>button(`${c.index}. ${c.label}`,e=>{
+            if(!e.isTrusted||token!==epoch)return
+            $('command').value=String(c.index)
+            runIntent(String(c.index))
+          })),button('Start over',reset))
+          show(p(String(text)),choices)
+          return
+        }
         show(p(String(text)),row(button('See examples',()=>{close();navigate('create')}),dismiss()))
         return
       }
@@ -283,10 +302,12 @@ export function createIntentRunner(coordinator,navigate,state={}){
     }
     if(!coordinator.isLive())return
     const from=parent
+    const clar=pendingClarification
     parent=null
+    pendingClarification=null
     const files=inputs.take()
-    if(files.length)return plan(current=>coordinator.composeIntent(text,files,current),null,files)
-    return plan(()=>coordinator.planIntent(text,dataClass,from))
+    if(files.length)return plan(current=>coordinator.composeIntent(text,files,current,undefined,clar),null,files)
+    return plan(()=>coordinator.planIntent(text,dataClass,from,clar))
   }
   function runRecipe(recipe,onDone,options={}){
     if(kiosk()){show(p('Open Trollie with Super + Space to review a local request.'),dismiss());return}

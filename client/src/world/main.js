@@ -1160,7 +1160,7 @@ async function start() {
     // Closing Effects returns keyboard focus to its launcher. Keep its
     // activation keys accessible without swallowing movement, use or punch.
     if (e.target === suiteControls?.host && (suiteControls.busy || e.code==='Space' || e.code==='Enter')) return
-    if (Object.hasOwn(PADDLE_KEY_FALLBACKS, e.code)) { e.preventDefault(); unifiedInput.handleKey(e.code, true, 0); return }
+    if (Object.hasOwn(PADDLE_KEY_FALLBACKS, e.code)) { e.preventDefault(); if (!e.repeat) unifiedInput.handleKey(e.code, true, 0); return }
     if (typing(e)) { if (e.key === 'Escape') e.target.blur(); return }
     if (e.ctrlKey || e.metaKey || e.altKey) return
     if ((e.code === 'Space' || e.code === 'Enter') && e.target.tagName === 'BUTTON') return
@@ -1215,7 +1215,8 @@ async function start() {
     player.keys.add(k); if (k === 'Space' || k.startsWith('Arrow')) e.preventDefault()
   })
   addEventListener('keyup', e => { if (Object.hasOwn(PADDLE_KEY_FALLBACKS, e.code)) { unifiedInput.handleKey(e.code, false, 0); return } player.keys.delete(e.code); if (e.code === 'KeyF') guardKey = false; if (e.code === 'KeyE') hold.release(); if (e.code === 'KeyY') twist = 0; if (e.code === 'KeyZ' && tilt < 0 || e.code === 'KeyX' && tilt > 0) tilt = 0 })
-  addEventListener('blur', () => { guardKey = heavy = false; thumb = {}; tilt = twist = 0; hold.release() })
+  addEventListener('blur', () => { guardKey = heavy = false; thumb = {}; tilt = twist = 0; hold.release(); unifiedInput.clearKeyboard() })
+  addEventListener('gamepaddisconnected', e => unifiedInput.disconnectGamepad(e.gamepad?.index))
   addEventListener('pointerup', e => { if (e.button === 2) heavy = false })
   canvas.addEventListener('contextmenu', e => e.preventDefault())
   let drag = null, grip = null
@@ -1289,7 +1290,7 @@ async function start() {
   // Clicked with the mouse, a button must not keep the space bar. With the keyboard it stays where it is.
   addEventListener('click', e => { if (e.detail) e.target.closest?.('#bar button, #genie')?.blur() })
   const stopCamera = () => { if (suiteCamera || cam.on || cam.pending) act.camera(false) }
-  document.addEventListener('visibilitychange', () => { if (document.hidden) stopCamera() })
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { stopCamera(); unifiedInput.clearKeyboard(); unifiedInput.pollGamepad(null, 0) } })
   addEventListener('pagehide', e => {
     stopCamera()
     gore?.stop()
@@ -1299,19 +1300,21 @@ async function start() {
   })
 
   // ---------------------------------------------------------------- one picture
-  let facing = 0
+  let facing = 0, lastInputAt = performance.now()
   function frame(dt) {
     if (!handle) return
     unifiedInput.setContext(level === 'base' ? '3d_sandbox' : 'everywhere')
+    const nowInput = performance.now(), inputDtMs = Math.min(250, Math.max(0, nowInput - lastInputAt)); lastInputAt = nowInput
     const gp = globalThis.navigator?.getGamepads?.()?.find?.(Boolean) ?? null
     if (gp) {
       const hadMove = gpDrivingMove; gpDrivingMove = false
-      unifiedInput.pollGamepad(gp, dt * 1000)
+      unifiedInput.pollGamepad(gp, inputDtMs)
       if (hadMove && !gpDrivingMove) { player.move.x = 0; player.move.z = 0 }
     } else {
       if (gpDrivingMove) { player.move.x = 0; player.move.z = 0; gpDrivingMove = false }
-      unifiedInput.pollGamepad(null, dt * 1000)
+      unifiedInput.pollGamepad(null, inputDtMs)
     }
+    unifiedInput.tick(inputDtMs)
     if (level === 'base' && suite?.frozen) { suite.update(dt); return }
     const now = performance.now(), still = mode === 'CRITICAL' ? 'all' : mode === 'PRESSURE' ? 'far' : null, frozen = still === 'all'
     warp = Math.max(0, warp - dt * 1.7); stage.post.look.uWarp.value = warp * warp * .8; quake = Math.max(0, quake - dt * 2); stage.post.look.uFlash.value = quake * .12

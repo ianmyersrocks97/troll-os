@@ -402,11 +402,15 @@ export function places(api){
     const clearStopBtn=button('Clear stop',async()=>{
       api.hold?.rest?.('clear')
       if(!live)return say('Clear stop requires the loopback Coordinator.')
+      const reqEpoch=api.getStopEpoch?.()??null
       try{
-        await coord.clearStop()
-        api.onStopState?.(false)
+        const res=await coord.clearStop()
+        const latched=typeof res?.control_state?.stop_latched==='boolean'
+          ?res.control_state.stop_latched
+          :(typeof res?.stop_latched==='boolean'?res.stop_latched:null)
+        const applied=latched!==null?api.onStopState?.(latched,reqEpoch):false
         refreshControls()
-        say('Stop latch cleared; local writes resumed.')
+        say(applied&&latched===false?'Stop latch cleared; local writes resumed.':'Stop state refreshed.')
       }catch(e){say(e.message)}
     });clearStopBtn.id='hgClearStop'
     const whyBtn=button('Why?',loadWhy);whyBtn.id='harmoniaWhy'

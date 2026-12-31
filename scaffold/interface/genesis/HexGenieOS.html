@@ -27793,11 +27793,13 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 			const clearStopBtn = button("Clear stop", async () => {
 				api.hold?.rest?.("clear");
 				if (!live) return say("Clear stop requires the loopback Coordinator.");
+				const reqEpoch = api.getStopEpoch?.() ?? null;
 				try {
-					await coord.clearStop();
-					api.onStopState?.(false);
+					const res = await coord.clearStop();
+					const latched = typeof res?.control_state?.stop_latched === "boolean" ? res.control_state.stop_latched : typeof res?.stop_latched === "boolean" ? res.stop_latched : null;
+					const applied = latched !== null ? api.onStopState?.(latched, reqEpoch) : false;
 					refreshControls();
-					say("Stop latch cleared; local writes resumed.");
+					say(applied && latched === false ? "Stop latch cleared; local writes resumed." : "Stop state refreshed.");
 				} catch (e) {
 					say(e.message);
 				}
@@ -28869,7 +28871,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 			"aria-live": "polite"
 		});
 		$("prompt").before(box);
-		let epoch = 0, timer = null, parent = null, previewURL = null;
+		let epoch = 0, timer = null, parent = null, previewURL = null, pendingClarification = null;
 		const kiosk = () => coordinator.baseUrl === "kiosk://native";
 		const clearPreview = () => {
 			for (const media of box.querySelectorAll("audio,video")) {
@@ -28884,6 +28886,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 			epoch++;
 			clearTimeout(timer);
 			clearPreview();
+			pendingClarification = null;
 			box.replaceChildren();
 			box.hidden = true;
 		}
@@ -28907,7 +28910,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		}
 		coordinator.onProfileChange(reset);
 		$("command").addEventListener("input", () => {
-			if (!box.hidden && !parent) close();
+			if (!box.hidden && !parent && !pendingClarification) close();
 		});
 		window.addEventListener("pagehide", reset);
 		function show(...children) {
@@ -29152,6 +29155,29 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 				if (token !== epoch) return;
 				if (proposal?.status !== "planned" || !proposal.t2_proposal?.id) {
 					const text = proposal?.result?.reply || proposal?.result?.text || proposal?.why_line || "I need more detail to choose a local tool.";
+					if (proposal?.status === "needs_input" && proposal.clarification) {
+						const clar = proposal.clarification;
+						const cands = Array.isArray(clar.candidates) ? clar.candidates : [];
+						pendingClarification = {
+							draft_id: clar.draft_id,
+							round: clar.round,
+							candidates: cands.map((c) => ({
+								index: c.index,
+								id: c.id,
+								label: c.label,
+								category: c.category,
+								summary: c.summary,
+								canonical_prompt: c.canonical_prompt
+							}))
+						};
+						const choices = row(...cands.map((c) => button(`${c.index}. ${c.label}`, (e) => {
+							if (!e.isTrusted || token !== epoch) return;
+							$("command").value = String(c.index);
+							runIntent(String(c.index));
+						})), button("Start over", reset));
+						show(p(String(text)), choices);
+						return;
+					}
 					show(p(String(text)), row(button("See examples", () => {
 						close();
 						navigate("create");
@@ -29184,10 +29210,12 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 			}
 			if (!coordinator.isLive()) return;
 			const from = parent;
+			const clar = pendingClarification;
 			parent = null;
+			pendingClarification = null;
 			const files = inputs.take();
-			if (files.length) return plan((current) => coordinator.composeIntent(text, files, current), null, files);
-			return plan(() => coordinator.planIntent(text, dataClass, from));
+			if (files.length) return plan((current) => coordinator.composeIntent(text, files, current, void 0, clar), null, files);
+			return plan(() => coordinator.planIntent(text, dataClass, from, clar));
 		}
 		function runRecipe(recipe, onDone, options = {}) {
 			if (kiosk()) {
@@ -44504,7 +44532,7 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 				method: "POST",
 				body
 			}),
-			composeIntent: async (text, files = [], current = () => true, settings) => {
+			composeIntent: async (text, files = [], current = () => true, settings, clarificationContext = null) => {
 				const inputs = await selectedInputs(files, current, Boolean(settings));
 				if (!current()) throw Error("Request changed. Try again.");
 				return req("/api/comp/intent/compose", {
@@ -44513,16 +44541,18 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 						text,
 						data_class: "P0",
 						...inputs.length ? { input_files: inputs } : {},
-						...settings ? { arguments: settings } : {}
+						...settings ? { arguments: settings } : {},
+						...clarificationContext ? { clarification_context: clarificationContext } : {}
 					}
 				});
 			},
-			planIntent: (text, dataClass = "P0", parent) => req("/api/comp/intent/plan", {
+			planIntent: (text, dataClass = "P0", parent, clarificationContext = null) => req("/api/comp/intent/plan", {
 				method: "POST",
 				body: {
 					text,
 					data_class: dataClass,
-					...parent ? { parent_task_id: parent } : {}
+					...parent ? { parent_task_id: parent } : {},
+					...clarificationContext ? { clarification_context: clarificationContext } : {}
 				}
 			}),
 			async planRecipe(recipe, options = {}, current = () => true) {
@@ -48311,6 +48341,7 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 		let stopped = false;
 		let grabbing = false;
 		let lastGpId = null;
+		let lastGpIndex = null;
 		const gpState = makeChannel();
 		const keyState = makeChannel();
 		const keyPaddles = /* @__PURE__ */ new Set();
@@ -48358,6 +48389,36 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 				scale: 1
 			});
 		}
+		function clearKeyboard() {
+			const hadVoice = keyState.voiceHeld;
+			const hadPrec = keyState.precisionHeld;
+			keyPaddles.clear();
+			keyState.prev.clear();
+			keyState.validDown.clear();
+			keyState.chordUsed.clear();
+			keyState.precisionHeld = false;
+			keyState.voiceHeld = false;
+			keyState.stopHoldElapsed = 0;
+			keyState.stopFired = false;
+			keyState.p3Down = false;
+			keyState.p3Elapsed = 0;
+			keyState.p3HoldFired = false;
+			if (hadVoice && !stopped) emit("voice_ptt_hold", "keyboard_paddle", {
+				phase: "up",
+				cancelled: true
+			});
+			if (hadPrec && !gpState.precisionHeld && !stopped) emit("edit_precision_hold", "keyboard_paddle", {
+				phase: "up",
+				scale: 1
+			});
+		}
+		function disconnectGamepad(index = null) {
+			if (index == null || lastGpIndex === index || lastGpId !== null && String(lastGpId).startsWith(`${index}:`)) {
+				resetGamepadState("gamepad");
+				lastGpId = null;
+				lastGpIndex = null;
+			}
+		}
 		function stepChannel(ch, curr, dtMs, source) {
 			const p1 = curr.has("P1");
 			const p2 = curr.has("P2");
@@ -48368,7 +48429,7 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 			if (lb && rb && p4 || p1 && p4) {
 				for (const name of CHORD_BUTTONS) if (curr.has(name)) {
 					ch.chordUsed.add(name);
-					ch.validDown.add(name);
+					if (!stopped) ch.validDown.add(name);
 				}
 				if (ch.voiceHeld) {
 					ch.voiceHeld = false;
@@ -48386,6 +48447,14 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 					stopped = true;
 					gpState.voiceHeld = false;
 					keyState.voiceHeld = false;
+					gpState.validDown.clear();
+					keyState.validDown.clear();
+					gpState.p3Down = false;
+					gpState.p3Elapsed = 0;
+					gpState.p3HoldFired = false;
+					keyState.p3Down = false;
+					keyState.p3Elapsed = 0;
+					keyState.p3HoldFired = false;
 					grabbing = false;
 					const evt = {
 						action: "emergency_stop",
@@ -48407,7 +48476,7 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 			const prevPrecAll = precisionHeld();
 			if (p2 !== ch.precisionHeld) {
 				ch.precisionHeld = p2;
-				if (p2) ch.validDown.add("P2");
+				if (p2 && !stopped) ch.validDown.add("P2");
 				else ch.validDown.delete("P2");
 				const nextPrecAll = precisionHeld();
 				if (nextPrecAll !== prevPrecAll) emit("edit_precision_hold", source, {
@@ -48417,7 +48486,7 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 			}
 			if (p1 !== ch.prev.has("P1")) {
 				if (p1) {
-					ch.validDown.add("P1");
+					if (!stopped) ch.validDown.add("P1");
 					if (!stopped && !ch.chordUsed.has("P1")) {
 						ch.voiceHeld = true;
 						emit("voice_ptt_hold", source, { phase: "down" });
@@ -48433,10 +48502,12 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 			}
 			const wasP3 = ch.prev.has("P3");
 			if (p3 && !wasP3) {
-				ch.validDown.add("P3");
-				ch.p3Down = true;
-				ch.p3Elapsed = 0;
-				ch.p3HoldFired = false;
+				if (!stopped) {
+					ch.validDown.add("P3");
+					ch.p3Down = true;
+					ch.p3Elapsed = 0;
+					ch.p3HoldFired = false;
+				}
 			} else if (p3 && ch.p3Down) {
 				ch.p3Elapsed += Math.max(0, dtMs);
 				if (ch.p3Elapsed >= p3Ms && !ch.p3HoldFired) {
@@ -48456,8 +48527,9 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 				ch.p3HoldFired = false;
 			}
 			const wasP4 = ch.prev.has("P4");
-			if (p4 && !wasP4) ch.validDown.add("P4");
-			else if (!p4 && wasP4) {
+			if (p4 && !wasP4) {
+				if (!stopped) ch.validDown.add("P4");
+			} else if (!p4 && wasP4) {
 				const hadDown = ch.validDown.delete("P4");
 				const usedInChord = ch.chordUsed.delete("P4");
 				if (hadDown && !usedInChord) emit("toggle_gesture_bridge", source, { phase: "tap" });
@@ -48477,6 +48549,7 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 			if (!gp || gpId !== lastGpId) {
 				if (lastGpId !== null) resetGamepadState("gamepad");
 				lastGpId = gpId;
+				lastGpIndex = gp ? gp.index ?? 0 : null;
 				if (!gp) return;
 			}
 			const curr = snapshotGamepadButtons(gp);
@@ -48595,6 +48668,8 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 				if (stopped) {
 					gpState.voiceHeld = false;
 					keyState.voiceHeld = false;
+					gpState.validDown.clear();
+					keyState.validDown.clear();
 					gpState.p3Down = false;
 					gpState.p3Elapsed = 0;
 					gpState.p3HoldFired = false;
@@ -48609,6 +48684,8 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 			isVoiceHeld: voiceHeld,
 			isStopped: () => stopped,
 			pollGamepad,
+			disconnectGamepad,
+			clearKeyboard,
 			handleKey,
 			tick,
 			ingestGesture,
@@ -48672,9 +48749,18 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 	var genieRunner = createIntentRunner(coordinator, navigate, state);
 	var speech = attachSpeech(coordinator, genieRunner);
 	var roleRegistry = createRoleRegistry();
+	var stopEventEpoch = 0;
+	var snapshotSeq = 0;
+	var extractStopLatched = (snap) => {
+		if (!snap || typeof snap !== "object") return null;
+		if (typeof snap.control_state?.stop_latched === "boolean") return snap.control_state.stop_latched;
+		if (typeof snap.stop_latched === "boolean") return snap.stop_latched;
+		return null;
+	};
 	var unifiedInput = createUnifiedController({
 		context: "everywhere",
 		onStop() {
+			applyStopState(true);
 			stopLocal();
 			if (coordinator.isLive()) coordinator.voiceBargeIn(state.activeSelection).then(() => photo.refreshLive?.()).catch(() => coordinator.stopNow().then(() => photo.refreshLive?.()).catch(() => {}));
 			signal("rest", "Stopped immediately.");
@@ -48875,7 +48961,19 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 			$("notice").textContent = "Mock recording finished · " + results.length + " events, " + refused.length + " refused" + (refused.length ? " (" + [...new Set(refused.map((r) => r.reason))].join(" ") + ")" : "") + ".";
 		});
 	}
+	function applyStopState(latched, req = null) {
+		if (typeof latched !== "boolean") return false;
+		if (req !== null) {
+			const evOk = (typeof req === "number" ? req : req.ev) === stopEventEpoch;
+			const seqOk = typeof req === "number" || req.seq == null || req.seq === snapshotSeq;
+			if (!evOk || !seqOk) return false;
+			if (typeof req === "number") stopEventEpoch++;
+		} else stopEventEpoch++;
+		unifiedInput.setStopped(latched);
+		return true;
+	}
 	function stopLocal() {
+		applyStopState(true);
 		panels?.resetPrivate("stop");
 		speech.cancel();
 		genieRunner.reset();
@@ -49341,7 +49439,7 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 			if (e.isComposing || e.defaultPrevented) return;
 			if (Object.hasOwn(PADDLE_KEY_FALLBACKS, e.code)) {
 				e.preventDefault();
-				unifiedInput.handleKey(e.code, true, 0);
+				if (!e.repeat) unifiedInput.handleKey(e.code, true, 0);
 				return;
 			}
 			if ((e.ctrlKey || e.metaKey) && e.key === " ") {
@@ -49375,6 +49473,8 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 		document.addEventListener("keyup", (e) => {
 			if (Object.hasOwn(PADDLE_KEY_FALLBACKS, e.code)) unifiedInput.handleKey(e.code, false, 0);
 		});
+		window.addEventListener?.("blur", () => unifiedInput.clearKeyboard());
+		window.addEventListener?.("gamepaddisconnected", (e) => unifiedInput.disconnectGamepad(e.gamepad?.index));
 		cmd.oninput = () => {
 			if (!state.page) signal("listen", "Press Enter to shape your words.");
 		};
@@ -49470,7 +49570,8 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 			genieRunner,
 			speech,
 			stopLocal,
-			onStopState: (s) => unifiedInput.setStopped(s),
+			onStopState: applyStopState,
+			getStopEpoch: () => stopEventEpoch,
 			runRecipe: genieRunner.runRecipe,
 			runIntent: genieRunner.runIntent,
 			state,
@@ -49543,16 +49644,20 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 		});
 		const waiting = await photo.open();
 		let aguiState = createInitialAgUiState();
-		const syncStopSnapshot = (snap) => {
-			if (!snap || typeof snap !== "object") return;
-			const latched = Object.hasOwn(snap.control_state || {}, "stop_latched") ? snap.control_state.stop_latched : snap.stop_latched;
-			if (typeof latched === "boolean") unifiedInput.setStopped(latched);
+		const syncStopSnapshot = (snap, req = null) => {
+			applyStopState(extractStopLatched(snap), req);
 		};
-		if (coordinator.isLive() && !coordinator.isKiosk()) try {
-			const snap = await coordinator.snapshot();
-			if (snap?.roles) roleRegistry.sync(snap.roles);
-			syncStopSnapshot(snap);
-		} catch {}
+		if (coordinator.isLive() && !coordinator.isKiosk()) {
+			const req = {
+				seq: ++snapshotSeq,
+				ev: stopEventEpoch
+			};
+			try {
+				const snap = await coordinator.snapshot();
+				if (snap?.roles) roleRegistry.sync(snap.roles);
+				syncStopSnapshot(snap, req);
+			} catch {}
+		}
 		const cancelInstall = coordinator.whenReady(() => {
 			let aguiStream;
 			function connectAgUi() {
@@ -49568,10 +49673,16 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 			connectAgUi();
 			const closeSse = coordinator.connectEvents((ev) => {
 				if (!ev || typeof ev !== "object") return;
-				if (ev.type === "ready") coordinator.snapshot().then((snap) => {
-					if (snap?.roles) roleRegistry.sync(snap.roles);
-					syncStopSnapshot(snap);
-				}).catch(() => {});
+				if (ev.type === "ready") {
+					const req = {
+						seq: ++snapshotSeq,
+						ev: stopEventEpoch
+					};
+					coordinator.snapshot().then((snap) => {
+						if (snap?.roles) roleRegistry.sync(snap.roles);
+						syncStopSnapshot(snap, req);
+					}).catch(() => {});
+				}
 				if (ev.type === "snapshot") {
 					if (coordinator.isKiosk()) connectAgUi();
 					if (ev.snapshot?.roles) roleRegistry.sync(ev.snapshot.roles);
@@ -49584,12 +49695,12 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 				if (ev.type === "roles" && ev.roles) roleRegistry.sync(ev.roles);
 				if (ev.type === "proposal" || ev.type === "task" || ev.type === "biological_state" || ev.type === "override" || ev.type === "voice" || ev.type === "wind_down") engine.wake();
 				if (ev.type === "stop" || ev.type === "voice" && ev.payload?.command === "stop" || ev.type === "override" && ev.result?.override === "stop") {
-					unifiedInput.setStopped(true);
+					applyStopState(true);
 					genieRunner.reset();
 					panels.resetPrivate("stop");
 					room?.reset("stop");
 				}
-				if (ev.type === "override" && ev.kind === "clear_stop") unifiedInput.setStopped(Boolean(ev.control_state?.stop_latched));
+				if (ev.type === "override" && ev.kind === "clear_stop") applyStopState(extractStopLatched(ev));
 				if (ev.type === "stop" || ev.type === "sensor_kill" || ev.type === "voice" && (ev.payload?.mic_enabled === false || ev.payload?.command === "stop")) speech.cancel();
 				if (ev.type === "voice") panels.voicePanel?.handleVoiceEvent?.(ev);
 				if (ev.type === "task") {
@@ -49641,18 +49752,23 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 		const gamepadTimer = setInterval(() => {
 			if (document.hidden) {
 				lastGamepadAt = performance.now();
+				unifiedInput.clearKeyboard();
+				unifiedInput.pollGamepad(null, 0);
 				return;
 			}
 			const now = performance.now(), dtMs = Math.min(250, Math.max(0, now - lastGamepadAt));
 			lastGamepadAt = now;
 			const gp = globalThis.navigator?.getGamepads?.()?.find?.(Boolean) ?? null;
 			unifiedInput.pollGamepad(gp, dtMs);
+			unifiedInput.tick(dtMs);
 		}, 60);
 		window.addEventListener?.("pagehide", () => clearInterval(gamepadTimer), { once: true });
 		document.addEventListener("visibilitychange", () => {
 			if (document.hidden) {
 				clearTimeout(longPress);
 				longPress = 0;
+				unifiedInput.clearKeyboard();
+				unifiedInput.pollGamepad(null, 0);
 			} else {
 				tick();
 				engine.wake();

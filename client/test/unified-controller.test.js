@@ -200,5 +200,71 @@ for (const [label, mod] of [['client', clientBus], ['room', roomBus]]) {
     assert.equal(ctl.isPrecisionHeld(), true)
     ctl.handleKey('F14', false, 0)
     assert.equal(ctl.isPrecisionHeld(), false)
+
+    // M3 (R3): same-model controller replacement in same slot after gamepaddisconnected emits no undo.
+    events.length = 0
+    ctl.pollGamepad({...makeGamepad([4]), index: 0, id: 'Xbox-Same'}, 16)
+    ctl.disconnectGamepad(0)
+    ctl.pollGamepad({...makeGamepad([]), index: 0, id: 'Xbox-Same'}, 16)
+    assert.equal(events.filter(e => e.action === 'undo_or_prev').length, 0)
+
+    // R3 New: keyboard emergency STOP advances via tick() and clearKeyboard() cancels PTT with zero taps.
+    events.length = 0
+    ctl.handleKey('F13', true, 0)
+    assert.equal(ctl.isVoiceHeld(), true)
+    ctl.clearKeyboard()
+    assert.equal(ctl.isVoiceHeld(), false)
+    assert.ok(events.some(e => e.action === 'voice_ptt_hold' && e.phase === 'up' && e.cancelled === true))
+    assert.equal(events.filter(e => e.action === 'toggle_gesture_bridge').length, 0)
+    ctl.handleKey('F15', true, 0)
+    ctl.tick(500)
+    assert.ok(events.some(e => e.action === 'clarify_or_readback' && e.mode === 'edit_draft'))
+    ctl.handleKey('F15', false, 0)
+    ctl.handleKey('F13', true, 0)
+    ctl.handleKey('F16', true, 0)
+    ctl.tick(1250)
+    assert.equal(stops.length, 3)
+    assert.equal(stops[2].chord, 'P1+P4')
+    assert.equal(ctl.isStopped(), true)
+
+    // R3 New: deferred taps pressed while STOP is latched or before STOP never fire after clear.
+    ctl.clearKeyboard()
+    events.length = 0
+    ctl.pollGamepad({...makeGamepad([19]), index: 0, id: 'Xbox-Same'}, 16)
+    ctl.setStopped(false)
+    ctl.pollGamepad({...makeGamepad([]), index: 0, id: 'Xbox-Same'}, 16)
+    assert.equal(events.filter(e => e.action === 'toggle_gesture_bridge').length, 0)
+
+    events.length = 0
+    ctl.pollGamepad({...makeGamepad([19]), index: 0, id: 'Xbox-Same'}, 16)
+    ctl.setStopped(true)
+    ctl.setStopped(false)
+    ctl.pollGamepad({...makeGamepad([]), index: 0, id: 'Xbox-Same'}, 16)
+    assert.equal(events.filter(e => e.action === 'toggle_gesture_bridge').length, 0)
   })
 }
+
+test('H2/R3: client jobs.js, genesis main.mjs/places.mjs/intent-runner.mjs keep stopEpoch and clarification wiring', () => {
+  const jobsSrc = readFileSync(resolve(import.meta.dirname, '../src/world/jobs.js'), 'utf8')
+  const worldMainSrc = readFileSync(resolve(import.meta.dirname, '../src/world/main.js'), 'utf8')
+  const genesisMainSrc = readFileSync(resolve(import.meta.dirname, '../../scaffold/interface/genesis/main.mjs'), 'utf8')
+  const placesSrc = readFileSync(resolve(import.meta.dirname, '../../scaffold/interface/genesis/places.mjs'), 'utf8')
+  const runnerSrc = readFileSync(resolve(import.meta.dirname, '../../scaffold/interface/genesis/intent-runner.mjs'), 'utf8')
+  const coordSrc = readFileSync(resolve(import.meta.dirname, '../../scaffold/interface/genesis/coordinator-client.mjs'), 'utf8')
+
+  assert.match(jobsSrc, /const req = \{seq: \+\+snapshotSeq, ev: stopEventEpoch\}/)
+  assert.match(jobsSrc, /applyStop\(extractStopLatched\(e\)\)/)
+  assert.match(worldMainSrc, /unifiedInput\.tick\(inputDtMs\)/)
+  assert.match(worldMainSrc, /gamepaddisconnected/)
+  assert.match(worldMainSrc, /unifiedInput\.clearKeyboard\(\)/)
+  assert.match(genesisMainSrc, /unifiedInput\.tick\(dtMs\)/)
+  assert.match(genesisMainSrc, /gamepaddisconnected/)
+  assert.match(genesisMainSrc, /const req=\{seq:\+\+snapshotSeq,ev:stopEventEpoch\}/)
+  assert.match(genesisMainSrc, /syncStopSnapshot\(snap,req\)/)
+  assert.match(genesisMainSrc, /applyStopState\(extractStopLatched\(snap\),req\)/)
+  assert.match(placesSrc, /const reqEpoch=api\.getStopEpoch\?\.\(\)\?\?null/)
+  assert.match(placesSrc, /api\.onStopState\?\.\(latched,reqEpoch\)/)
+  assert.match(runnerSrc, /pendingClarification=/)
+  assert.match(runnerSrc, /!pendingClarification\)close\(\)/)
+  assert.match(coordSrc, /clarification_context:clarificationContext/)
+})

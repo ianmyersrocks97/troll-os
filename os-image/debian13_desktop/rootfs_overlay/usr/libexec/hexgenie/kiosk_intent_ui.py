@@ -45,6 +45,7 @@ class IntentDialog:
         self._checking = False
         self._review = None
         self._clarification = None
+        self._clarification_message = None
         self._poll_job = False
         self.task_id = self.task_state = None
         self._ready = False
@@ -81,6 +82,7 @@ class IntentDialog:
         panel = Gtk.ScrolledWindow()
         panel.add(self.readback)
         self._alternative = Gtk.Button(label="Use guided alternative", no_show_all=True)
+        self._cancel_clarification = Gtk.Button(label="Start over", no_show_all=True)
         self._show("Checking the active profile…")
         actions = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
         self._plan = Gtk.Button(label="Review plan", sensitive=False)
@@ -115,6 +117,7 @@ class IntentDialog:
         box.pack_start(shortcuts, False, False, 0)
         box.pack_start(panel, True, True, 0)
         box.pack_start(self._alternative, False, False, 0)
+        box.pack_start(self._cancel_clarification, False, False, 0)
         box.pack_start(actions, False, False, 0)
 
         def activate(button, event):
@@ -196,6 +199,7 @@ class IntentDialog:
         bind(self._forget, self._forget_shortcuts)
         bind(self._read, self._read_aloud)
         bind(self._alternative, self._use_alternative)
+        bind(self._cancel_clarification, self._clear_clarification)
 
         for button in (self._plan, self._confirm, self._speak, self._guided, self._teach, self._recall):
             # GTK may finish keyboard activation on a timer with no event. Consume the real key press here.
@@ -215,6 +219,7 @@ class IntentDialog:
             self._selection = None
             self._version = None
             self._clarification = None
+            self._clarification_message = None
             self._intent.close()
             on_close(self._reset_document)
 
@@ -266,9 +271,20 @@ class IntentDialog:
         self._alternative.hide()
         self.readback.get_buffer().set_text(message)
 
+    def _clear_clarification(self, _modality=None):
+        self._clarification = None
+        self._clarification_message = None
+        self._cancel_clarification.hide()
+        self.entry.set_text("")
+        self._edited()
+        self.entry.grab_focus()
+
     def _use_alternative(self, _modality):
         if (self._suggested and not self._stopped and not self._review
                 and self._selection is None and self._version is None and not self._poll_job):
+            self._clarification = None
+            self._clarification_message = None
+            self._cancel_clarification.hide()
             self.entry.set_text(self._suggested)
             self._show("Check the guided wording before choosing Review plan.")
             self.entry.grab_focus()
@@ -283,6 +299,9 @@ class IntentDialog:
         text = self.entry.get_text()
         self._intent.shortcuts.discard_pending()
         self._review = None
+        self._clarification = None
+        self._clarification_message = None
+        self._cancel_clarification.hide()
         self._show("Preparing a local narration job. Approve to save a WAV, then play it from Results.")
         self._work(lambda: self._intent.read_aloud(text), self._result)
 
@@ -291,6 +310,8 @@ class IntentDialog:
             return
         self._review = None
         self._clarification = None
+        self._clarification_message = None
+        self._cancel_clarification.hide()
         self._selection = None
         self._clear_version()
         self._attach.set_label("Add files")
@@ -308,6 +329,8 @@ class IntentDialog:
         self._intent.shortcuts.discard_pending()
         self._review = None
         self._clarification = None
+        self._clarification_message = None
+        self._cancel_clarification.hide()
         self._intent.dismiss_review()
         clear = picking and (self._selection is not None or self._version is not None)
         self._selection = None
@@ -324,6 +347,9 @@ class IntentDialog:
         self._work(panel.load, panel.display)
 
     def _attach_files(self, selection):
+        self._clarification = None
+        self._clarification_message = None
+        self._cancel_clarification.hide()
         self._selection = selection
         if selection.project:
             self._attach.set_label("Clear folder")
@@ -335,6 +361,9 @@ class IntentDialog:
         self._edited()
 
     def _start_version(self, version):
+        self._clarification = None
+        self._clarification_message = None
+        self._cancel_clarification.hide()
         self._selection = None
         self._version = version
         self._attach.set_label("Start fresh")
@@ -386,6 +415,7 @@ class IntentDialog:
         if self._record_button is not None and self._ready:
             self._record_button.set_sensitive(not self._recording.is_set())
         self.entry.set_sensitive(ready and not self._stopped)
+        self._cancel_clarification.set_sensitive(ready and not self._stopped and self._clarification is not None)
         self._plan.set_sensitive(ready and self._recovery is None and self._review is None
                                  and (self._stopped or bool(self.entry.get_text().strip())))
         self._confirm.set_sensitive(ready and self._review is not None)
@@ -400,11 +430,14 @@ class IntentDialog:
 
     def _edited(self, *_):
         self._review = None
-        if not self.entry.get_text().strip():
-            self._clarification = None
         self._intent.dismiss_review()
         self._intent.shortcuts.discard_pending()
         self.task_id = self.task_state = None
+        if self._clarification is not None and self._clarification_message:
+            self._show(self._clarification_message)
+            self._cancel_clarification.show()
+            self._controls()
+            return
         message = "Review the steps here before approving. Super+Escape stops work."
         if self._can_guide and not self.entry.get_text().strip() and not self._selection and not self._version:
             message += ("\nFor a calculation, rose, music or tool example, try Guided first. "
@@ -457,16 +490,27 @@ class IntentDialog:
         if result.desktop_picker_query is not None and not self._stopped:
             self._review = None
             self._clarification = None
+            self._clarification_message = None
+            self._cancel_clarification.hide()
             self._poll_job = False
             self._show(result.message)
             self._controls()
             if self._open_apps_picker(result.desktop_picker_query, getattr(self, "_last_plan_modality", "pointer")):
                 return
         self._review = result.review
-        self._clarification = result.clarification if result.review is None else None
+        if result.review is None and result.clarification is not None:
+            self._clarification = result.clarification
+            self._clarification_message = result.message
+        else:
+            self._clarification = None
+            self._clarification_message = None
         self.task_id, self.task_state = result.task_id, result.state
         self._poll_job = result.pending_id is not None
         self._show(result.message + ("\nChoose Results to preview or save this file." if result.state == "done" else ""))
+        if self._clarification is not None:
+            self._cancel_clarification.show()
+        else:
+            self._cancel_clarification.hide()
         self._controls()
         if self._stopped:
             self._close.grab_focus()
@@ -479,6 +523,7 @@ class IntentDialog:
             return False
         if self._intent.hardware_stop_pending():
             self._clarification = None
+            self._clarification_message = None
             self._reset_document = True
             self.dialog.destroy()
             return False
@@ -553,6 +598,8 @@ class IntentDialog:
                 self._intent.shortcuts.clear()
                 self._review = None
                 self._clarification = None
+                self._clarification_message = None
+                self._cancel_clarification.hide()
                 self._selection = None
                 self._clear_version()
                 self._leave_library()

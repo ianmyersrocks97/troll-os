@@ -154,6 +154,30 @@ def _safe_clarification(raw) -> dict | None:
     rnd = raw.get("round", 1)
     if type(rnd) is not int or not 1 <= rnd <= 5:
         return None
+    if "question" in raw:
+        q = raw["question"]
+        if not isinstance(q, str) or len(q) > 360:
+            return None
+        try:
+            if not draft(q).strip():
+                return None
+        except IntentError:
+            return None
+    if "missing_fields" in raw:
+        mf = raw["missing_fields"]
+        if not isinstance(mf, list) or len(mf) > 8:
+            return None
+        for item in mf:
+            if not isinstance(item, str) or len(item) > 40:
+                return None
+            try:
+                if not draft(item).strip():
+                    return None
+            except IntentError:
+                return None
+    for flag in ("can_answer_by_voice", "destructive_warning"):
+        if flag in raw and type(raw[flag]) is not bool:
+            return None
     return {"draft_id": draft_id, "round": rnd, "candidates": cleaned}
 
 

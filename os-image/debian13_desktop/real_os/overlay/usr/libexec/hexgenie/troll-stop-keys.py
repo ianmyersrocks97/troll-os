@@ -30,6 +30,7 @@ ALL_WANTED = (*WANTED, *GAMEPAD_STOP)
 GP_NAMES = {BTN_TL: "LB", BTN_TR: "RB", 708: "P1", 148: "P1", 711: "P4", 203: "P4"}
 GAMEPAD_HOLD_S = 1.2
 _US = 1_000_000
+_EPOCH_US = 1_000_000_000 * _US
 CLOCK_MONOTONIC = 1
 EVIOCSCLOCKID = 0x400445A0               # _IOW('E', 0xA0, int)
 EVENT = struct.Struct("llHHi")           # struct input_event on 64-bit
@@ -51,8 +52,9 @@ def only_our_keys(fd):
         fcntl.ioctl(fd, EVIOCSMASK, struct.pack("IIQ", kind, size, codes.buffer_info()[0]))
     try:
         fcntl.ioctl(fd, EVIOCSCLOCKID, struct.pack("i", CLOCK_MONOTONIC))
+        return True
     except OSError:
-        pass                             # older/virtual nodes may not accept clock selection
+        return False                     # older/virtual nodes may not accept clock selection
 
 
 def has_our_keys(fd):
@@ -91,19 +93,46 @@ class Keys:
         self.gp_dropping = set()
         self.kb_dropping = set()
         self.last_us = {}
+        self.monotonic_clock = {}
+        self.clock_offset_us = {}
+
+    def set_clock_monotonic(self, who, ok):
+        self.monotonic_clock[who] = bool(ok)
+        self.clock_offset_us.pop(who, None)
+
+    def _normalize_batch_us(self, who, events, fallback_us):
+        raw_ts = [sec * _US + usec for sec, usec, _k, _c, _v in events if sec or usec]
+        is_mono = self.monotonic_clock.get(who, True)
+        needs_norm = bool(raw_ts) and ((not is_mono) or (max(raw_ts) >= _EPOCH_US and fallback_us < _EPOCH_US))
+        if needs_norm:
+            max_raw = max(raw_ts)
+            off = self.clock_offset_us.get(who)
+            if off is None or max_raw + off > fallback_us + 250_000 or max_raw + off < fallback_us - 60 * _US:
+                off = fallback_us - max_raw
+                self.clock_offset_us[who] = off
+            return [(sec * _US + usec + off) if (sec or usec) else fallback_us for sec, usec, _k, _c, _v in events]
+        return [(sec * _US + usec) if (sec or usec) else fallback_us for sec, usec, _k, _c, _v in events]
+
+    def _tick_us(self, now_us):
+        pressed = False
+        for who, since in list(self.gp_since.items()):
+            if who not in self.gp_fired and (now_us - since) >= self.hold_us:
+                self.gp_fired.add(who)
+                pressed = True
+        return pressed
 
     def feed(self, who, raw, now=None):
         fallback_us = time.monotonic_ns() // 1000 if now is None else int(round(now * _US))
+        events = [EVENT.unpack_from(raw, at) for at in range(0, len(raw) - EVENT.size + 1, EVENT.size)]
+        ev_times = self._normalize_batch_us(who, events, fallback_us)
         pressed = False
-        for at in range(0, len(raw) - EVENT.size + 1, EVENT.size):
-            sec, usec, kind, code, value = EVENT.unpack_from(raw, at)
-            ev_us = _to_us(sec, usec, fallback_us)
+        for (_sec, _usec, kind, code, value), ev_us in zip(events, ev_times):
             prev_us = self.last_us.get(who)
             if prev_us is not None and ev_us < prev_us:
                 ev_us = prev_us
             self.last_us[who] = ev_us
             if kind == 0 and code == 3:      # SYN_DROPPED: some events were lost, so forget what was held
-                self.forget(who)
+                self._clear_state(who)
                 self.gp_dropping.add(who)
                 self.kb_dropping.add(who)
                 continue
@@ -142,18 +171,13 @@ class Keys:
                 (self.held.add if value else self.held.discard)((who, code))
             elif value == 1 and code == ESC and self.held:
                 pressed = True
-        if self.tick(fallback_us / _US if now is not None else None):
+        if self._tick_us(fallback_us):
             pressed = True
         return pressed
 
     def tick(self, now=None):
         now_us = time.monotonic_ns() // 1000 if now is None else int(round(now * _US))
-        pressed = False
-        for who, since in list(self.gp_since.items()):
-            if who not in self.gp_fired and (now_us - since) >= self.hold_us:
-                self.gp_fired.add(who)
-                pressed = True
-        return pressed
+        return self._tick_us(now_us)
 
     def next_deadline(self, now=None):
         now_us = time.monotonic_ns() // 1000 if now is None else int(round(now * _US))
@@ -161,7 +185,7 @@ class Keys:
                      for who, since in self.gp_since.items() if who not in self.gp_fired]
         return min(remaining) if remaining else None
 
-    def forget(self, who):
+    def _clear_state(self, who):
         self.held = {h for h in self.held if h[0] != who}
         self.gp_held.pop(who, None)
         self.gp_since.pop(who, None)
@@ -169,6 +193,11 @@ class Keys:
         self.gp_dropping.discard(who)
         self.kb_dropping.discard(who)
         self.last_us.pop(who, None)
+        self.clock_offset_us.pop(who, None)
+
+    def forget(self, who):
+        self._clear_state(who)
+        self.monotonic_clock.pop(who, None)
 
 
 def press(path=SOCK, tries=20, mark=MARK):
@@ -225,12 +254,13 @@ def watch(folder=Path("/dev/input"), prepare=(has_our_keys, only_our_keys), said
                 try:
                     if not prepare[0](fd):
                         raise LookupError
-                    prepare[1](fd)
+                    mono_ok = prepare[1](fd)
                 except (OSError, LookupError) as exc:
                     if isinstance(exc, OSError):
                         print(name, "does not accept the key filter, so it is not read", flush=True)
                     os.close(fd); no[name] = nid
                     continue
+                keys.set_clock_monotonic(name, mono_ok is not False)
                 open_[fd] = name
                 poll.register(fd, select.POLLIN)
         rem = keys.next_deadline()

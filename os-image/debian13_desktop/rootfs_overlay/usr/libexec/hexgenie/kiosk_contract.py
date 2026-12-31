@@ -118,6 +118,108 @@ def stop_verified(hardware=HARDWARE_STOP, wait=0.2):
     return _there_verified(disk, wait=wait)
 
 
+class StopStateMonitor:
+    """Single background disk-STOP monitor so poll loops never block on slow disks.
+
+    RAM STOP marks are checked directly; disk marks are probed only on the single
+    daemon thread and cached separately for fail-closed (is_stopped) and verified
+    acknowledgement (is_verified) callers.
+    """
+
+    def __init__(self, hardware=HARDWARE_STOP, *, verify_wait=0.2, disk_wait=2.0, interval=0.5):
+        self._disk = (hardware, *MORE_STOP_MARKS[:2])
+        self._memory = MORE_STOP_MARKS[2:]
+        self._verify_wait = max(0.01, float(verify_wait))
+        self._disk_wait = max(self._verify_wait, float(disk_wait))
+        self._interval = max(0.05, float(interval))
+        self._lock = threading.Lock()
+        self._wake = threading.Event()
+        self._stop = threading.Event()
+        self._thread = None
+        self._probe_thread = None
+        self._probe_result = []
+        self._disk_fail_closed = False
+        self._disk_verified = False
+
+    def _memory_marked(self):
+        return any(os.path.lexists(p) for p in self._memory)
+
+    def _set_disk_state(self, *, fail_closed, verified):
+        with self._lock:
+            self._disk_fail_closed = bool(fail_closed)
+            self._disk_verified = bool(verified)
+
+    def _probe_once(self):
+        if self._probe_thread is None or not self._probe_thread.is_alive():
+            result = []
+            self._probe_result = result
+            paths = self._disk
+
+            def _run():
+                try:
+                    result.append(any(os.path.lexists(p) for p in paths))
+                except OSError:
+                    result.append(None)
+
+            self._probe_thread = threading.Thread(target=_run, daemon=True, name="troll-stop-disk-probe")
+            self._probe_thread.start()
+
+        self._probe_thread.join(self._verify_wait)
+        if not self._probe_thread.is_alive():
+            val = self._probe_result[0] if self._probe_result else None
+            if val is None:
+                self._set_disk_state(fail_closed=True, verified=False)
+            else:
+                self._set_disk_state(fail_closed=bool(val), verified=bool(val))
+            return
+
+        # Slow disk past verify_wait: never claim verified ack while probe is hung.
+        with self._lock:
+            self._disk_verified = False
+        remaining = max(0.0, self._disk_wait - self._verify_wait)
+        if remaining:
+            self._probe_thread.join(remaining)
+        if self._probe_thread.is_alive():
+            self._set_disk_state(fail_closed=True, verified=False)
+        else:
+            val = self._probe_result[0] if self._probe_result else None
+            if val is None:
+                self._set_disk_state(fail_closed=True, verified=False)
+            else:
+                self._set_disk_state(fail_closed=bool(val), verified=bool(val))
+
+    def _loop(self):
+        while not self._stop.is_set():
+            self._probe_once()
+            self._wake.wait(self._interval)
+            self._wake.clear()
+
+    def start(self):
+        with self._lock:
+            if self._thread is None or not self._thread.is_alive():
+                self._stop.clear()
+                self._thread = threading.Thread(target=self._loop, daemon=True, name="troll-stop-monitor")
+                self._thread.start()
+        return self
+
+    def stop(self):
+        self._stop.set()
+        self._wake.set()
+
+    def is_stopped(self):
+        if self._memory_marked():
+            return True
+        with self._lock:
+            return self._disk_fail_closed
+
+    def is_verified(self):
+        if self._memory_marked():
+            return True
+        self._wake.set()
+        with self._lock:
+            return self._disk_verified
+
+
 SWAY_SOCK_ENV = "SWAYSOCK"
 RELOAD_FLAG = "/run/hexgenie/kiosk-reload"
 INTENT_FOCUS_FLAG = "/run/hexgenie/kiosk-focus-intent"

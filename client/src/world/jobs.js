@@ -137,12 +137,28 @@ export async function createJobs({store, workerSource, onEvent, onLive, onStopSt
       link(true)
     } catch { if (seq === latest) { clearPrivate(); link(false) } }
   }
-  const syncStop = snap => {
-    if (!snap || typeof snap !== 'object') return
-    const latched = Object.hasOwn(snap.control_state || {}, 'stop_latched') ? snap.control_state.stop_latched : snap.stop_latched
-    if (typeof latched === 'boolean') onStopState?.(latched)
+  let stopEventEpoch = 0, snapshotSeq = 0
+  const extractStopLatched = snap => {
+    if (!snap || typeof snap !== 'object') return null
+    if (typeof snap.control_state?.stop_latched === 'boolean') return snap.control_state.stop_latched
+    if (typeof snap.stop_latched === 'boolean') return snap.stop_latched
+    return null
   }
-  const fetchStop = () => client.snapshot?.().then(syncStop).catch(() => {})
+  const applyStop = (latched, req = null) => {
+    if (typeof latched !== 'boolean') return false
+    if (req !== null) {
+      if (req.ev !== stopEventEpoch || (req.seq != null && req.seq !== snapshotSeq)) return false
+    } else {
+      stopEventEpoch++
+    }
+    onStopState?.(latched)
+    return true
+  }
+  const syncStop = (snap, req = null) => applyStop(extractStopLatched(snap), req)
+  const fetchStop = () => {
+    const req = {seq: ++snapshotSeq, ev: stopEventEpoch}
+    return client.snapshot?.().then(s => syncStop(s, req)).catch(() => {})
+  }
   let close = () => {}, retryHive = 0
   if (client.isLive()) {
     list(); fetchStop(); retryHive = setInterval(() => { if (!live) list() }, 5000)
@@ -156,10 +172,10 @@ export async function createJobs({store, workerSource, onEvent, onLive, onStopSt
       if (e?.type === 'ready') fetchStop()
       if (e?.type === 'task' && e.task && !privateTask(e.task)) hear(e.task)
       if (e?.type === 'stop' || (e?.type === 'voice' && e.payload?.command === 'stop') || (e?.type === 'override' && e.result?.override === 'stop')) {
-        onStopState?.(true)
+        applyStop(true)
         if (e?.type === 'stop') api.stopAll()
       }
-      if (e?.type === 'override' && e.kind === 'clear_stop') onStopState?.(Boolean(e.control_state?.stop_latched))
+      if (e?.type === 'override' && e.kind === 'clear_stop') applyStop(extractStopLatched(e))
     }, {reconnectMs: 3000, onError: () => link(false)})
   }
   const mustHive = j => { if (!client.isLive()) throw Error('HIVE is not connected'); return j.hiveId }
@@ -196,7 +212,7 @@ export async function createJobs({store, workerSource, onEvent, onLive, onStopSt
       tell(j, 'again'); bind(j)
     },
     forget(j) { if (isOpen(j)) return; j.told = true; j.let = j.source === 'hive'; j.state = 'cancelled'; keep(); trim() },
-    stopAll: () => queue.stopAll(), async stopHive() { if (client.isLive()) await client.stopNow() },
+    stopAll: () => { stopEventEpoch++; return queue.stopAll() }, async stopHive() { if (client.isLive()) await client.stopNow() },
     async restore() { for (const o of await store.get('queue', 'orders').catch(() => null) ?? []) { try { checkOrder(o.order); if (catalogItem(o.extra?.item ?? 'chair')) order({...o, item: o.extra.item}) } catch { /* an old order of another shape */ } } },
     /** Tests only: the workshop fails as if the disk or the worker had. */
     fail(j, reason) { queue.markFailed(j.forgeId, reason) },
