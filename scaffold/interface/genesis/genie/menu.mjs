@@ -74,6 +74,7 @@ export function createMenu({from, title, own, openPage, stop, genie, live, kiosk
       {id: 'fav-pick', label: 'Pick a favourite', hint: genie.favourite ? 'Now: ' + genie.favourite.label : 'Then hold me to open it', stay: true, run: () => genie.pickFavourite()},
       {id: 'fav-open', label: 'Open favourite', hint: genie.favourite?.label, off: genie.favourite ? undefined : 'Pick one first.', run: () => genie.openFavourite()},
       ...chats.map(([id, label, hint]) => ({id: 'talk-' + id, label, hint, on: genie.chat === id, stay: true, run: () => genie.setChat(id)})),
+      {id: 'morph-cursor', label: genie.cursorEnabled !== false ? 'Morph Cursor: On' : 'Morph Cursor: Off', hint: 'Style-paired animated cursor', on: genie.cursorEnabled !== false, stay: true, run: () => genie.setCursorEnabled?.(genie.cursorEnabled === false)},
       {id: 'unpark', label: 'Usual spot', hint: 'Drag me to any edge. This puts me back', run: () => genie.park(null)},
     ]},
     {id: 'stop', label: 'Stop', hint: 'Everything that is running', quip: 'The big red one. Careful. Or not. It is your button.', danger: true, run: stop},
