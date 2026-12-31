@@ -141,7 +141,11 @@ def with_apps(base, sock):
             self._apps_find.connect("activate", lambda *_: self._open_first())
             self._apps_list.connect("row-activated", lambda _, row: self._open_app(row.app))
             back = Gtk.Button(label="_Back", use_underline=True)
-            back.connect("clicked", lambda *_: self._stack.set_visible_child_name("ask"))
+            def _back_to_ask(*_):
+                self._stack.set_visible_child_name("ask")
+                self._controls()
+                self.entry.grab_focus()
+            back.connect("clicked", _back_to_ask)
             scroll = Gtk.ScrolledWindow()
             scroll.add(self._apps_list)
             page = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
@@ -293,13 +297,20 @@ def main():
 
         def _gamepad_stop_ack(_ev):
             # Only the confined troll-stop-keys service can assert privileged STOP.
-            # Never fake acknowledgement if STOP is not visibly marked.
-            deadline = time.monotonic() + 0.6
-            while time.monotonic() < deadline:
-                if kiosk_contract.stop_marked():
-                    return True
-                time.sleep(0.05)
-            return bool(kiosk_contract.stop_marked())
+            # Never confuse a fail-closed disk timeout with a verified STOP mark, and
+            # never stall the evdev poll loop waiting for disk checks.
+            if kiosk_contract.stop_verified(wait=0.05):
+                return True
+
+            def _watch_ack():
+                deadline = time.monotonic() + 0.6
+                while time.monotonic() < deadline:
+                    if kiosk_contract.stop_verified(wait=0.05):
+                        return
+                    time.sleep(0.05)
+
+            threading.Thread(target=_watch_ack, daemon=True, name="troll-gamepad-stop-ack").start()
+            return False
 
         threading.Thread(
             target=lambda: troll_gamepad.watch(

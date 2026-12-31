@@ -108,34 +108,52 @@ class Outcome:
 
 
 def _safe_clarification(raw) -> dict | None:
-    """Keep only bounded plain-text clarification data from the Coordinator."""
+    """Strictly validate bounded plain-text clarification data; never coerce or truncate malformed input."""
     if not isinstance(raw, dict):
+        return None
+    if not set(raw).issubset({"draft_id", "round", "candidates", "question", "missing_fields", "can_answer_by_voice", "destructive_warning"}):
         return None
     draft_id = raw.get("draft_id")
     cands = raw.get("candidates")
     if (not isinstance(draft_id, str) or not re.fullmatch(r"[a-f0-9]{16,32}", draft_id)
             or not isinstance(cands, list) or not 1 <= len(cands) <= 6):
         return None
+    allowed_cand = {"index", "id", "label", "category", "summary", "canonical_prompt"}
     cleaned = []
     for idx, entry in enumerate(cands, start=1):
-        if not isinstance(entry, dict) or entry.get("index") != idx:
+        if not isinstance(entry, dict) or not set(entry).issubset(allowed_cand):
+            return None
+        entry_idx = entry.get("index")
+        if type(entry_idx) is not int or entry_idx != idx:
+            return None
+        raw_id = entry.get("id")
+        raw_label = entry.get("label")
+        raw_cat = entry.get("category", "general")
+        raw_summary = entry.get("summary", "")
+        raw_canon = entry.get("canonical_prompt")
+        if (not isinstance(raw_id, str) or not isinstance(raw_label, str)
+                or not isinstance(raw_cat, str) or not isinstance(raw_summary, str)
+                or not isinstance(raw_canon, str)):
+            return None
+        if (len(raw_id) > 64 or len(raw_label) > 120 or len(raw_cat) > 40
+                or len(raw_summary) > 240 or len(raw_canon) > 512):
             return None
         try:
-            cid = draft(entry.get("id", "")).strip()
-            label = draft(entry.get("label", "")).strip()
-            cat = draft(entry.get("category", "general")).strip()
-            summary = draft(entry.get("summary", "")).strip()
-            canon = draft(entry.get("canonical_prompt", "")).strip()
+            cid = draft(raw_id).strip()
+            label = draft(raw_label).strip()
+            cat = draft(raw_cat).strip()
+            summary = draft(raw_summary).strip()
+            canon = draft(raw_canon).strip()
         except IntentError:
             return None
-        if not cid or not label or not canon or len(canon) > 512:
+        if not cid or not label or not canon or not cat:
             return None
-        cleaned.append({"index": idx, "id": cid[:64], "label": label[:120],
-                        "category": (cat or "general")[:40], "summary": summary[:240],
+        cleaned.append({"index": idx, "id": cid, "label": label,
+                        "category": cat, "summary": summary,
                         "canonical_prompt": canon})
     rnd = raw.get("round", 1)
     if type(rnd) is not int or not 1 <= rnd <= 5:
-        rnd = 1
+        return None
     return {"draft_id": draft_id, "round": rnd, "candidates": cleaned}
 
 

@@ -308,8 +308,8 @@ def build_router(ctx: dict[str, Any]) -> APIRouter:
         if not isinstance(text, str) or "\x00" in text or ("text" in body) == ("recipe" in body):
             raise HTTPException(400, "Provide one text request or one saved tool.")
         clar_binding = (clar_secret, pid, gen)
-        clar_ctx = body.get("clarification_context")
-        if clar_ctx is not None:
+        if "clarification_context" in body:
+            clar_ctx = body["clarification_context"]
             from .layman_clarifier import evaluate_layman_request, sanitize_clarification_context
             try:
                 clar_ctx = sanitize_clarification_context(clar_ctx, binding=clar_binding)
@@ -498,7 +498,7 @@ def build_router(ctx: dict[str, Any]) -> APIRouter:
             raise HTTPException(400, "Invalid data class.")
         command = (
             match_closed_grammar(body["text"])
-            if ctx.get("tuner") and body.get("clarification_context") is None and isinstance(body.get("text"), str)
+            if ctx.get("tuner") and "clarification_context" not in body and isinstance(body.get("text"), str)
             else None
         )
         if command and (said := ctx["tuner"].command(command.command)):

@@ -585,10 +585,16 @@ async function start(createRoom){
   })
   const waiting=await photo.open()
   let aguiState=createInitialAgUiState()
+  const syncStopSnapshot=snap=>{
+    if(!snap||typeof snap!=='object')return
+    const latched=Object.hasOwn(snap.control_state||{},'stop_latched')?snap.control_state.stop_latched:snap.stop_latched
+    if(typeof latched==='boolean')unifiedInput.setStopped(latched)
+  }
   if(coordinator.isLive()&&!coordinator.isKiosk()){
     try{
       const snap=await coordinator.snapshot()
       if(snap?.roles)roleRegistry.sync(snap.roles)
+      syncStopSnapshot(snap)
     }catch{}
   }
   const cancelInstall=coordinator.whenReady(()=>{
@@ -606,9 +612,16 @@ async function start(createRoom){
     connectAgUi()
     const closeSse=coordinator.connectEvents(ev=>{
       if(!ev||typeof ev!=='object')return
-      if(ev.type==='snapshot'&&coordinator.isKiosk()){
-        connectAgUi()
+      if(ev.type==='ready'){
+        coordinator.snapshot().then(snap=>{
+          if(snap?.roles)roleRegistry.sync(snap.roles)
+          syncStopSnapshot(snap)
+        }).catch(()=>{})
+      }
+      if(ev.type==='snapshot'){
+        if(coordinator.isKiosk())connectAgUi()
         if(ev.snapshot?.roles)roleRegistry.sync(ev.snapshot.roles)
+        syncStopSnapshot(ev.snapshot)
       }
       if(ev.type==='intent_tasks_changed'){
         photo.refreshLive?.()
@@ -624,8 +637,8 @@ async function start(createRoom){
         panels.resetPrivate('stop')
         room?.reset('stop')
       }
-      if(ev.type==='override'&&ev.kind==='clear_stop'&&ev.control_state?.stopped!==true){
-        unifiedInput.setStopped(false)
+      if(ev.type==='override'&&ev.kind==='clear_stop'){
+        unifiedInput.setStopped(Boolean(ev.control_state?.stop_latched))
       }
       if(ev.type==='stop'||ev.type==='sensor_kill'||ev.type==='voice'&&(ev.payload?.mic_enabled===false||ev.payload?.command==='stop'))speech.cancel()
       if(ev.type==='voice')panels.voicePanel?.handleVoiceEvent?.(ev)

@@ -602,3 +602,23 @@ def test_real_coordinator_bridge_route_unpacks_ticket_and_profile_properly(tmp_p
             body = resp.json()
             assert body["ok"] is True
             assert body["failures_collected"] == 1
+
+
+def test_improvement_bridge_mirror_lock_is_bounded():
+    import time as _time
+
+    assert improvement_bridge._MIRROR_LOCK.acquire(blocking=False)
+    try:
+        t0 = _time.monotonic()
+        with pytest.raises(TimeoutError, match="mirror_lock_timeout"):
+            with improvement_bridge._bounded_mirror_lock(timeout_s=0.15):
+                pass
+        assert (_time.monotonic() - t0) < 2.0
+
+        t1 = _time.monotonic()
+        with pytest.raises(InterruptedError, match="guard_revoked"):
+            with improvement_bridge._bounded_mirror_lock(timeout_s=5.0, guard=lambda: False):
+                pass
+        assert (_time.monotonic() - t1) < 1.0
+    finally:
+        improvement_bridge._MIRROR_LOCK.release()

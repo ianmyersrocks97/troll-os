@@ -6,14 +6,18 @@ import importlib.util
 import os
 import sys
 import tempfile
+import time
 import unittest
 from pathlib import Path
 from unittest import mock
 
 HERE = Path(__file__).resolve().parent / "overlay" / "usr" / "libexec" / "hexgenie"
-if str(HERE) not in sys.path:
-    sys.path.insert(0, str(HERE))
+KIOSK = Path(__file__).resolve().parents[1] / "rootfs_overlay" / "usr" / "libexec" / "hexgenie"
+for p in (HERE, KIOSK):
+    if str(p) not in sys.path:
+        sys.path.insert(0, str(p))
 
+import kiosk_contract
 import troll_gamepad as tg
 
 
@@ -24,11 +28,15 @@ def _load_stop_keys():
     return mod
 
 
-def ev(kind: int, code: int, value: int) -> bytes:
-    return tg.EVENT.pack(0, 0, kind, code, value)
+def ev(kind: int, code: int, value: int, sec: int = 0, usec: int = 0) -> bytes:
+    return tg.EVENT.pack(sec, usec, kind, code, value)
 
 
-SYN = ev(tg.EV_SYN, tg.SYN_REPORT, 0)
+def syn(sec: int = 0, usec: int = 0) -> bytes:
+    return ev(tg.EV_SYN, tg.SYN_REPORT, 0, sec, usec)
+
+
+SYN = syn()
 
 
 class TrollGamepadTests(unittest.TestCase):
@@ -65,7 +73,7 @@ class TrollGamepadTests(unittest.TestCase):
         bridge.feed(ev(tg.EV_KEY, 202, 0) + SYN, now=4.6)
         self.assertEqual([e["mode"] for e in events if e["action"] == "clarify_or_readback"], ["edit_draft"])
 
-        # P4 emits on tap release only when unused in a chord.
+        # P4 emits on tap release only after valid down and unused in a chord.
         events.clear()
         bridge.feed(ev(tg.EV_KEY, 0x2C7, 1) + SYN, now=5.0)
         self.assertEqual(events, [])
@@ -73,22 +81,53 @@ class TrollGamepadTests(unittest.TestCase):
         self.assertEqual(events[0]["action"], "toggle_gesture_bridge")
         self.assertTrue(all(e["can_approve_t2"] is False for e in events))
 
+    def test_h1_batched_timestamps_and_exact_boundary_hold(self):
+        stops = []
+        bridge = tg.GamepadBridge(on_stop=lambda e: (stops.append(e) or True), stop_hold_s=1.2)
+
+        # Batched 2.0s hold + release arriving in ONE read using kernel tv_sec/tv_usec.
+        batch = (
+            ev(tg.EV_KEY, 0x2C4, 1, 100, 0)
+            + ev(tg.EV_KEY, 0x2C7, 1, 100, 0)
+            + syn(100, 0)
+            + ev(tg.EV_KEY, 0x2C7, 0, 102, 0)
+            + ev(tg.EV_KEY, 0x2C4, 0, 102, 0)
+            + syn(102, 0)
+        )
+        bridge.feed(batch, now=102.0)
+        self.assertEqual(len(stops), 1)
+        self.assertEqual(stops[0]["chord"], "P1+P4")
+
+        # Exact 10.0 -> 11.2 float boundary triggers STOP cleanly via integer microseconds.
+        stops.clear()
+        bridge2 = tg.GamepadBridge(on_stop=lambda e: (stops.append(e) or True), stop_hold_s=1.2)
+        bridge2.feed(ev(tg.EV_KEY, 0x2C4, 1) + ev(tg.EV_KEY, 0x2C7, 1) + SYN, now=10.0)
+        bridge2.feed(ev(tg.EV_KEY, 0x2C7, 0) + SYN, now=11.2)
+        self.assertEqual(len(stops), 1)
+
+    def test_m1_split_frame_buffers_until_syn_report(self):
+        events = []
+        bridge = tg.GamepadBridge(on_action=events.append)
+        # First read ends after P1 without SYN_REPORT -> must NOT dispatch PTT yet.
+        bridge.feed(ev(tg.EV_KEY, 0x2C4, 1), now=1.0)
+        self.assertEqual(events, [])
+        # Second read supplies P4 + SYN_REPORT -> chord suppresses PTT completely.
+        bridge.feed(ev(tg.EV_KEY, 0x2C7, 1) + SYN, now=1.01)
+        self.assertEqual([e for e in events if e["action"] == "voice_ptt_hold"], [])
+
     def test_single_packet_staggered_chord_and_release_before_tick(self):
         stops = []
         events = []
         bridge = tg.GamepadBridge(on_action=events.append, on_stop=lambda e: (stops.append(e) or True), stop_hold_s=1.2)
 
-        # Single packet P1+P4 never emits voice_ptt_hold.
         bridge.feed(ev(tg.EV_KEY, 0x2C4, 1) + ev(tg.EV_KEY, 0x2C7, 1) + SYN, now=1.0)
         self.assertEqual([e for e in events if e["action"] == "voice_ptt_hold"], [])
-        # Release at 1.21s BEFORE any tick() still triggers STOP.
         bridge.feed(ev(tg.EV_KEY, 0x2C7, 0) + ev(tg.EV_KEY, 0x2C4, 0) + SYN, now=2.21)
         self.assertEqual(len(stops), 1)
         self.assertEqual(stops[0]["chord"], "P1+P4")
         self.assertTrue(stops[0]["acknowledged"])
         self.assertTrue(bridge.stopped)
 
-        # Clear STOP and verify staggered LB->RB->P4 suppresses undo/redo/toggle_gesture_bridge.
         bridge.set_stopped(False)
         events.clear()
         bridge.feed(ev(tg.EV_KEY, tg.BTN_TL, 1) + SYN, now=5.0)
@@ -100,7 +139,6 @@ class TrollGamepadTests(unittest.TestCase):
             [],
         )
 
-        # P1 held then P4 added cancels voice PTT immediately.
         events.clear()
         bridge.feed(ev(tg.EV_KEY, 0x2C4, 1) + SYN, now=6.0)
         self.assertTrue(bridge.voice_held)
@@ -113,7 +151,7 @@ class TrollGamepadTests(unittest.TestCase):
         events = []
         bridge = tg.GamepadBridge(
             on_action=events.append,
-            on_stop=lambda _ev: False,  # refused acknowledgement
+            on_stop=lambda _ev: False,
             is_stopped=lambda: auth["stopped"],
             stop_hold_s=1.2,
         )
@@ -123,7 +161,6 @@ class TrollGamepadTests(unittest.TestCase):
         self.assertEqual(events[-1]["action"], "emergency_stop_unacknowledged")
         self.assertFalse(events[-1]["acknowledged"])
 
-        # External STOP latches; external clear resets.
         auth["stopped"] = True
         bridge.tick(3.0)
         self.assertTrue(bridge.stopped)
@@ -136,22 +173,25 @@ class TrollGamepadTests(unittest.TestCase):
         bridge.tick(3.3)
         self.assertFalse(bridge.stopped)
 
-    def test_syn_dropped_and_multi_device_isolation(self):
+    def test_m2_syn_dropped_and_multi_device_isolation(self):
         stops = []
         events = []
         bridge = tg.GamepadBridge(on_action=events.append, on_stop=lambda e: (stops.append(e) or True), stop_hold_s=1.2)
 
-        # Device 1 holds P1; Device 2 holds P4 -> must NOT form a cross-device STOP chord.
         bridge.feed(ev(tg.EV_KEY, 0x2C4, 1) + SYN, now=1.0, device_id="event1")
         bridge.feed(ev(tg.EV_KEY, 0x2C7, 1) + SYN, now=1.0, device_id="event2")
         bridge.tick(3.0)
         self.assertEqual(stops, [])
 
-        # SYN_DROPPED discards subsequent events until SYN_REPORT.
+        # SYN_DROPPED followed by stray LB/RB/P4 releases after SYN_REPORT must emit ZERO tap actions.
         events.clear()
         out = bridge.feed(
             ev(tg.EV_SYN, tg.SYN_DROPPED, 0)
             + ev(tg.EV_KEY, tg.BTN_SOUTH, 1)
+            + SYN
+            + ev(tg.EV_KEY, tg.BTN_TL, 0)
+            + ev(tg.EV_KEY, tg.BTN_TR, 0)
+            + ev(tg.EV_KEY, 0x2C7, 0)
             + SYN
             + ev(tg.EV_KEY, tg.BTN_EAST, 1)
             + SYN,
@@ -161,9 +201,20 @@ class TrollGamepadTests(unittest.TestCase):
         actions = [e["action"] for e in out]
         self.assertEqual(actions[0], "syn_dropped_reset")
         self.assertNotIn("select_primary", actions)
+        self.assertNotIn("undo_or_prev", actions)
+        self.assertNotIn("redo_or_next", actions)
+        self.assertNotIn("toggle_gesture_bridge", actions)
         self.assertIn("cancel_or_back", actions)
 
-    def test_deadzone_mask_refusal_and_watch_dormant(self):
+    def test_m7_stop_verified_returns_false_on_timeout(self):
+        def _slow_lexists(_path):
+            time.sleep(0.5)
+            return False
+
+        with mock.patch.object(kiosk_contract.os.path, "lexists", _slow_lexists):
+            self.assertFalse(kiosk_contract.stop_verified(hardware="/nonexistent/STOP", wait=0.05))
+
+    def test_deadzone_mask_refusal_and_m8_inode_reprobe(self):
         events = []
         bridge = tg.GamepadBridge(on_action=events.append, deadzone=0.14)
         bridge.feed(ev(tg.EV_ABS, tg.ABS_X, 1000) + SYN, now=1.0)
@@ -171,7 +222,6 @@ class TrollGamepadTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             rc = tg.watch(Path(tmp), max_polls=1)
         self.assertEqual(rc, 0)
-        # Mask refusal path must close fd cleanly without registering it.
         if hasattr(os, "mkfifo") and hasattr(tg.select, "poll"):
             closed = []
             with tempfile.TemporaryDirectory() as tmp:
@@ -192,7 +242,20 @@ class TrollGamepadTests(unittest.TestCase):
                     )
                 self.assertTrue(closed)
 
-    def test_troll_stop_keys_gamepad_chord_and_release_before_tick(self):
+            # M8: _node_id changes when an eventN path is replaced by a different inode.
+            with tempfile.TemporaryDirectory() as tmp:
+                node = Path(tmp) / "event9"
+                node.write_bytes(b"a")
+                id1 = tg._node_id(node)
+                replacement = Path(tmp) / "event9.new"
+                replacement.write_bytes(b"b")
+                os.replace(replacement, node)
+                id2 = tg._node_id(node)
+                self.assertIsNotNone(id1)
+                self.assertIsNotNone(id2)
+                self.assertNotEqual(id1, id2)
+
+    def test_troll_stop_keys_gamepad_chord_timestamps_and_drop_recovery(self):
         if os.name == "nt":
             self.skipTest("troll-stop-keys.py requires Linux fcntl")
         sk = _load_stop_keys()
@@ -202,17 +265,38 @@ class TrollGamepadTests(unittest.TestCase):
         self.assertTrue(set(sk.PAD_P1).issubset(sk.ALL_WANTED))
         self.assertTrue(set(sk.PAD_P4).issubset(sk.ALL_WANTED))
 
-        # Cross-device isolation on troll-stop-keys.py.
+        # Cross-device isolation.
         self.assertFalse(keys.feed("ev1", ev(sk.EV_KEY, 708, 1), now=1.0))
         self.assertFalse(keys.feed("ev2", ev(sk.EV_KEY, 711, 1), now=1.0))
         self.assertFalse(keys.tick(3.0))
 
-        # Same-device 1.21s release before tick still triggers STOP.
+        # H1: batched 2.0s hold + release in one read with tv_sec/tv_usec fires STOP.
         keys.forget("ev1")
         keys.forget("ev2")
+        batch = (
+            ev(sk.EV_KEY, 708, 1, 200, 0)
+            + ev(sk.EV_KEY, 711, 1, 200, 0)
+            + ev(sk.EV_KEY, 711, 0, 202, 0)
+        )
+        self.assertTrue(keys.feed("gp0", batch, now=202.0))
+
+        # H1: exact 10.0 -> 11.2 float boundary fires STOP.
+        keys.forget("gp0")
         self.assertFalse(keys.feed("gp0", ev(sk.EV_KEY, 708, 1) + ev(sk.EV_KEY, 711, 1), now=10.0))
         self.assertIsNotNone(keys.next_deadline(10.5))
-        self.assertTrue(keys.feed("gp0", ev(sk.EV_KEY, 711, 0), now=11.21))
+        self.assertTrue(keys.feed("gp0", ev(sk.EV_KEY, 711, 0), now=11.2))
+
+        # M2: SYN_DROPPED discards META pressed during dropped interval so later Escape alone does NOT fire STOP,
+        # while dedicated STOP key still fires immediately even inside drop recovery.
+        keys.forget("kb0")
+        self.assertFalse(
+            keys.feed(
+                "kb0",
+                ev(0, 3, 0) + ev(sk.EV_KEY, 125, 1) + ev(0, 0, 0) + ev(sk.EV_KEY, 1, 1),
+                now=30.0,
+            )
+        )
+        self.assertTrue(keys.feed("kb0", ev(0, 3, 0) + ev(sk.EV_KEY, 128, 1), now=31.0))
 
         # SYN_DROPPED ignores gamepad events until SYN_REPORT.
         keys.forget("gp0")
@@ -220,10 +304,10 @@ class TrollGamepadTests(unittest.TestCase):
             keys.feed(
                 "gp0",
                 ev(0, 3, 0) + ev(sk.EV_KEY, 708, 1) + ev(sk.EV_KEY, 711, 1) + ev(0, 0, 0),
-                now=20.0,
+                now=40.0,
             )
         )
-        self.assertFalse(keys.tick(22.0))
+        self.assertFalse(keys.tick(42.0))
 
 
 if __name__ == "__main__":

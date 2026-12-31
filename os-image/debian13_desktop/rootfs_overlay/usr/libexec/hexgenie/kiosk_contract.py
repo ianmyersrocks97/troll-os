@@ -96,9 +96,26 @@ STOP_WORDS = "STOP is on. The AI restarts after STOP and stays stopped. This can
 
 
 def stop_marked(hardware=HARDWARE_STOP):
-    """The marks in memory first, because the drive may be dead."""
+    """The marks in memory first, because the drive may be dead. Fail-closed: timeout counts as STOP."""
     disk, memory = (hardware, *MORE_STOP_MARKS[:2]), MORE_STOP_MARKS[2:]
     return any(os.path.lexists(p) for p in memory) or there(disk)
+
+
+def _there_verified(paths, wait=0.2):
+    """True only when a marker was actually observed before wait expires; timeout returns False."""
+    said = []
+    t = threading.Thread(target=lambda: said.append(any(os.path.lexists(p) for p in paths)), daemon=True)
+    t.start()
+    t.join(wait)
+    return bool(said[0]) if said else False
+
+
+def stop_verified(hardware=HARDWARE_STOP, wait=0.2):
+    """Verified STOP acknowledgement: returns True ONLY when a STOP marker is visibly present."""
+    disk, memory = (hardware, *MORE_STOP_MARKS[:2]), MORE_STOP_MARKS[2:]
+    if any(os.path.lexists(p) for p in memory):
+        return True
+    return _there_verified(disk, wait=wait)
 
 
 SWAY_SOCK_ENV = "SWAYSOCK"

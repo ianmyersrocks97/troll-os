@@ -182,5 +182,23 @@ for (const [label, mod] of [['client', clientBus], ['room', roomBus]]) {
     ctl.tick(1500)
     assert.equal(stops.length, 2)
     assert.equal(ctl.isStopped(), false)
+
+    // M3: controller replacement resets hold elapsed (700ms on pad A + 510ms on pad B must NOT fire STOP).
+    const padA = {...makeGamepad([4, 5, 19]), index: 0, id: 'Xbox-A'}
+    const padB = {...makeGamepad([4, 5, 19]), index: 1, id: 'Xbox-B'}
+    ctl.pollGamepad(padA, 700)
+    ctl.pollGamepad(padB, 510)
+    assert.equal(stops.length, 2)
+    assert.equal(ctl.isStopped(), false)
+
+    // M3: disconnecting a controller holding P4 while keyboard F14 is held must NOT emit toggle_gesture_bridge.
+    events.length = 0
+    ctl.pollGamepad({...makeGamepad([19]), index: 0, id: 'Xbox-A'}, 16)
+    ctl.handleKey('F14', true, 0)
+    ctl.pollGamepad(null, 16)
+    assert.equal(events.filter(e => e.action === 'toggle_gesture_bridge').length, 0)
+    assert.equal(ctl.isPrecisionHeld(), true)
+    ctl.handleKey('F14', false, 0)
+    assert.equal(ctl.isPrecisionHeld(), false)
   })
 }

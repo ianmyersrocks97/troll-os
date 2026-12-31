@@ -34,7 +34,7 @@ export function checkOrder(o) {
   return {cmd, detail: 'draft', ...a}
 }
 
-export async function createJobs({store, workerSource, onEvent, onLive, mayStart = () => {}}) {
+export async function createJobs({store, workerSource, onEvent, onLive, onStopState = null, mayStart = () => {}}) {
   const jobs = [], byForge = new Map(), url = URL.createObjectURL(new Blob([workerSource], {type: 'text/javascript'})), client = createCoordinatorClient(), seen = new Map()
   let worker = null, speed = await store.get('speed', 'here').catch(() => null), task = null, live = false, count = 0, saved = ''
   const log = (job, text) => { job.lines.push(`${new Date().toISOString().slice(11, 23)}  ${text}`); if (job.lines.length > EVENTS) job.lines.shift() }
@@ -137,17 +137,30 @@ export async function createJobs({store, workerSource, onEvent, onLive, mayStart
       link(true)
     } catch { if (seq === latest) { clearPrivate(); link(false) } }
   }
+  const syncStop = snap => {
+    if (!snap || typeof snap !== 'object') return
+    const latched = Object.hasOwn(snap.control_state || {}, 'stop_latched') ? snap.control_state.stop_latched : snap.stop_latched
+    if (typeof latched === 'boolean') onStopState?.(latched)
+  }
+  const fetchStop = () => client.snapshot?.().then(syncStop).catch(() => {})
   let close = () => {}, retryHive = 0
   if (client.isLive()) {
-    list(); retryHive = setInterval(() => { if (!live) list() }, 5000)
+    list(); fetchStop(); retryHive = setInterval(() => { if (!live) list() }, 5000)
     close = client.connectEvents(e => {
       if (e?.type === 'profile_changed') {
         epoch++; clearPrivate(); api.stream.length = 0; onLive(live)
       }
       api.stream.push(JSON.stringify(e).slice(0, 600)); if (api.stream.length > EVENTS) api.stream.shift()
+      if (e?.type === 'snapshot') syncStop(e.snapshot)
       if (['ready', 'intent_tasks_changed', 'profile_changed', 'stop'].includes(e?.type)) list()
+      if (e?.type === 'ready') fetchStop()
       if (e?.type === 'task' && e.task && !privateTask(e.task)) hear(e.task)
-      if (e?.type === 'stop') api.stopAll() }, {reconnectMs: 3000, onError: () => link(false)})
+      if (e?.type === 'stop' || (e?.type === 'voice' && e.payload?.command === 'stop') || (e?.type === 'override' && e.result?.override === 'stop')) {
+        onStopState?.(true)
+        if (e?.type === 'stop') api.stopAll()
+      }
+      if (e?.type === 'override' && e.kind === 'clear_stop') onStopState?.(Boolean(e.control_state?.stop_latched))
+    }, {reconnectMs: 3000, onError: () => link(false)})
   }
   const mustHive = j => { if (!client.isLive()) throw Error('HIVE is not connected'); return j.hiveId }
   const api = {

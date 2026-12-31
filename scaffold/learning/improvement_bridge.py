@@ -21,6 +21,7 @@ automatic mutation path:
 from __future__ import annotations
 
 import contextlib
+import errno
 import json
 import os
 import re
@@ -87,37 +88,69 @@ def _has_reparse_or_link(path: Path) -> bool:
 
 
 @contextlib.contextmanager
-def _cross_process_lock(directory: Path):
-    """Cross-process file lock serializing concurrent writers to the Obsidian staging directory."""
+def _cross_process_lock(directory: Path, *, timeout_s: float = 5.0, guard: Callable[[], bool] | None = None):
+    """Bounded, interruptible cross-process file lock for Obsidian staging writes."""
     lock_path = directory / ".trollos-mirror.lock"
     if _has_reparse_or_link(lock_path):
         raise PermissionError("Refusing symlink/reparse-point mirror lock file")
     fd = os.open(str(lock_path), os.O_CREAT | os.O_RDWR, 0o600)
+    locked = False
+    deadline = time.monotonic() + max(0.05, float(timeout_s))
     try:
-        if os.name == "nt":
-            import msvcrt
+        while True:
+            if guard is not None and not guard():
+                raise InterruptedError("guard_revoked_waiting_for_mirror_lock")
+            try:
+                if os.name == "nt":
+                    import msvcrt
 
-            os.lseek(fd, 0, os.SEEK_SET)
-            msvcrt.locking(fd, msvcrt.LK_LOCK, 1)
-        else:
-            import fcntl
+                    os.lseek(fd, 0, os.SEEK_SET)
+                    msvcrt.locking(fd, msvcrt.LK_NBLCK, 1)
+                else:
+                    import fcntl
 
-            fcntl.flock(fd, fcntl.LOCK_EX)
+                    fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                locked = True
+                break
+            except (BlockingIOError, OSError) as exc:
+                retry_errnos = (errno.EAGAIN, errno.EACCES, getattr(errno, "EWOULDBLOCK", errno.EAGAIN), 33, 36)
+                if not isinstance(exc, BlockingIOError) and exc.errno not in retry_errnos:
+                    raise
+                if time.monotonic() >= deadline:
+                    raise TimeoutError("mirror_lock_timeout") from None
+                time.sleep(0.05)
         yield
     finally:
-        try:
-            if os.name == "nt":
-                import msvcrt
+        if locked:
+            try:
+                if os.name == "nt":
+                    import msvcrt
 
-                os.lseek(fd, 0, os.SEEK_SET)
-                msvcrt.locking(fd, msvcrt.LK_UNLCK, 1)
-            else:
-                import fcntl
+                    os.lseek(fd, 0, os.SEEK_SET)
+                    msvcrt.locking(fd, msvcrt.LK_UNLCK, 1)
+                else:
+                    import fcntl
 
-                fcntl.flock(fd, fcntl.LOCK_UN)
-        except OSError:
-            pass
+                    fcntl.flock(fd, fcntl.LOCK_UN)
+            except OSError:
+                pass
         os.close(fd)
+
+
+@contextlib.contextmanager
+def _bounded_mirror_lock(*, timeout_s: float = 5.0, guard: Callable[[], bool] | None = None):
+    deadline = time.monotonic() + max(0.05, float(timeout_s))
+    while True:
+        if guard is not None and not guard():
+            raise InterruptedError("guard_revoked_waiting_for_mirror_lock")
+        if _MIRROR_LOCK.acquire(timeout=0.05):
+            break
+        if time.monotonic() >= deadline:
+            raise TimeoutError("mirror_lock_timeout")
+    try:
+        yield
+    finally:
+        _MIRROR_LOCK.release()
 
 
 def _validate_numeric_loopback(base: str, default_port: int) -> str:
@@ -356,14 +389,14 @@ def mirror_briefing_to_obsidian(
         ])
     content = "\n".join(lines)
 
-    with _MIRROR_LOCK:
+    with _bounded_mirror_lock(timeout_s=5.0, guard=guard):
         if guard is not None and not guard():
             raise InterruptedError("guard_revoked_before_publish")
         dest.mkdir(parents=True, exist_ok=True)
         if _has_reparse_or_link(dest):
             raise PermissionError("Obsidian staging directory became a symlink/reparse point")
         dir_stat_before = os.stat(dest)
-        with _cross_process_lock(dest):
+        with _cross_process_lock(dest, timeout_s=5.0, guard=guard):
             briefing_path = dest / "TrollOS_Self_Learning_Briefing.md"
             if _has_reparse_or_link(briefing_path):
                 raise PermissionError("Refusing symlink/reparse-point briefing file")
@@ -536,6 +569,8 @@ def run_cohesive_cycle(
             )
         except InterruptedError:
             return {"ok": False, "aborted": True, "reason": "guard_revoked_during_publish"}
+        except TimeoutError:
+            return {"ok": False, "aborted": True, "reason": "mirror_lock_timeout"}
 
     # Final terminal guard check applies to EVERY path (even when no Obsidian destination is configured).
     if waiting() or (guard is not None and not guard()):

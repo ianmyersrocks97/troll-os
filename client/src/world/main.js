@@ -74,7 +74,7 @@ async function start() {
     }})
 
   // ---------------------------------------------------------------- jobs
-  const jobs = await createJobs({store, workerSource: forgeWorkerSource, onLive: () => panels?.fresh(), onEvent: heard, mayStart: j => barred(j.order, j.extra.wing, j)})
+  const jobs = await createJobs({store, workerSource: forgeWorkerSource, onLive: () => panels?.fresh(), onEvent: heard, onStopState: s => unifiedInput?.setStopped?.(s), mayStart: j => barred(j.order, j.extra.wing, j)})
   const built = () => new Set(room.lists.trophies.map(t => /^wing-(\d)$/.exec(t.id)).filter(Boolean).map(m => +m[1])), taken = () => new Set([...built(), ...jobs.list.filter(j => j.extra.wing !== undefined && (isOpen(j) || j.state === 'failed')).map(j => j.extra.wing)])
   const made = new Set(), lookOf = t => [t.item, t.seed, t.detail].join('/')
   const cellsOf = j => j.cells ??= j.order?.cmd === 'order.temple' ? templeCells(j.god) : j.extra.wing !== undefined ? wingCells(j.extra.wing) : []

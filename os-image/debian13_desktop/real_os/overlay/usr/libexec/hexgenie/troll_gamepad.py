@@ -9,11 +9,13 @@ Safety invariants:
 - No gamepad/paddle action can approve a T2 plan (can_approve_t2 is always False).
 - Privileged STOP belongs strictly to troll-stop-keys.service (User=trollkeys). This
   unprivileged bridge never fakes STOP acknowledgement; on_stop must return True.
-- LB+RB+P4 or P1+P4 held for 1.2s cancels active voice PTT immediately, suppresses
-  tap actions (LB/RB/P4 emit on release only when unused in a chord), and checks
-  elapsed hold time before applying a release event.
-- Per-device state isolates multiple controllers. SYN_DROPPED resets that device and
-  discards events until SYN_REPORT.
+- Uses integer microsecond event timestamps (CLOCK_MONOTONIC via EVIOCSCLOCKID best-effort)
+  and evaluates elapsed STOP hold time before each release/transition.
+- Incomplete frames stay buffered per device until SYN_REPORT so split reads between P1
+  and P4 never briefly activate voice PTT.
+- Deferred taps (LB/RB/P4) require an observed valid down transition and non-chord use.
+- Per-device state isolates multiple controllers; rejected names cache (dev, ino, rdev)
+  so reused eventN names are reprobed immediately.
 """
 from __future__ import annotations
 
@@ -36,6 +38,9 @@ EV_SYN, EV_KEY, EV_ABS = 0, 1, 3
 SYN_REPORT, SYN_DROPPED = 0, 3
 EVIOCGBIT_KEY = 0x80604521      # _IOR('E', 0x20 + EV_KEY, char[96])
 EVIOCSMASK = 0x40104593         # _IOW('E', 0x93, struct input_mask)
+EVIOCSCLOCKID = 0x400445A0      # _IOW('E', 0xA0, int)
+CLOCK_MONOTONIC = 1
+_US = 1_000_000
 
 # Standard Linux input-event-codes.h codes for Xbox controllers + 4 extra back paddles.
 BTN_SOUTH = 0x130               # A (304)
@@ -107,6 +112,20 @@ def _bits(numbers, size: int) -> bytearray:
     return row
 
 
+def _node_id(path: Path) -> tuple[int, int, int] | None:
+    try:
+        st = os.stat(path)
+        return (st.st_dev, st.st_ino, st.st_rdev)
+    except OSError:
+        return None
+
+
+def _to_us(sec: int, usec: int, fallback_us: int) -> int:
+    if sec or usec:
+        return sec * _US + usec
+    return fallback_us
+
+
 def is_gamepad_fd(fd: int) -> bool:
     """Return True only when the evdev node advertises standard gamepad BTN_SOUTH."""
     if fcntl is None:
@@ -129,6 +148,10 @@ def apply_gamepad_mask(fd: int) -> None:
     ):
         codes = array.array("B", _bits(numbers, size))
         fcntl.ioctl(fd, EVIOCSMASK, struct.pack("IIQ", kind, size, codes.buffer_info()[0]))
+    try:
+        fcntl.ioctl(fd, EVIOCSCLOCKID, struct.pack("i", CLOCK_MONOTONIC))
+    except OSError:
+        pass  # Best-effort monotonic clock selection; EVIOCSMASK above stays strict.
 
 
 def _chord_reason(held: set[str]) -> str | None:
@@ -142,6 +165,7 @@ def _chord_reason(held: set[str]) -> str | None:
 @dataclass
 class _DeviceState:
     held: set[str] = field(default_factory=set)
+    valid_down: set[str] = field(default_factory=set)
     axes: dict[int, float] = field(
         default_factory=lambda: {ABS_X: 0.0, ABS_Y: 0.0, ABS_RX: 0.0, ABS_RY: 0.0, ABS_Z: 0.0, ABS_RZ: 0.0}
     )
@@ -149,25 +173,29 @@ class _DeviceState:
     voice_held: bool = False
     grabbing: bool = False
     dropping: bool = False
-    stop_since: float | None = None
+    stop_since_us: int | None = None
     stop_fired: bool = False
-    p3_since: float | None = None
+    p3_since_us: int | None = None
     p3_hold_fired: bool = False
     chord_used: set[str] = field(default_factory=set)
+    pending_frame: list[tuple[int, int, int, int]] = field(default_factory=list)
+    last_us: int | None = None
 
     def reset(self, *, dropping: bool = False) -> None:
         self.held.clear()
+        self.valid_down.clear()
         for k in self.axes:
             self.axes[k] = 0.0
         self.precision_held = False
         self.voice_held = False
         self.grabbing = False
         self.dropping = dropping
-        self.stop_since = None
+        self.stop_since_us = None
         self.stop_fired = False
-        self.p3_since = None
+        self.p3_since_us = None
         self.p3_hold_fired = False
         self.chord_used.clear()
+        self.pending_frame.clear()
 
 
 class GamepadBridge:
@@ -193,7 +221,9 @@ class GamepadBridge:
         self.deadzone = max(0.0, min(0.45, float(deadzone)))
         self.precision_scale = max(0.05, min(1.0, float(precision_scale)))
         self.stop_hold_s = max(0.2, float(stop_hold_s))
+        self.stop_hold_us = int(round(self.stop_hold_s * _US))
         self.p3_hold_s = max(0.15, float(p3_hold_s))
+        self.p3_hold_us = int(round(self.p3_hold_s * _US))
         self.context = context
         self.stick_max = max(1.0, float(stick_max))
         self.trigger_max = max(1.0, float(trigger_max))
@@ -207,7 +237,6 @@ class GamepadBridge:
             dev = self._devices[device_id] = _DeviceState()
         return dev
 
-    # Convenience views over the default device for unit tests / callers.
     @property
     def held(self) -> set[str]:
         return self._dev("default").held
@@ -275,17 +304,17 @@ class GamepadBridge:
         if self.stopped:
             for dev in self._devices.values():
                 dev.voice_held = False
-                dev.p3_since = None
+                dev.p3_since_us = None
                 dev.p3_hold_fired = False
                 dev.grabbing = False
         return self.stopped
 
-    def _request_stop(self, device_id: str, dev: _DeviceState, reason: str, ts: float) -> dict:
+    def _request_stop(self, device_id: str, dev: _DeviceState, reason: str) -> dict:
         dev.stop_fired = True
         if dev.voice_held:
             dev.voice_held = False
             self._emit("voice_ptt_hold", device_id, dev, phase="up", cancelled=True)
-        dev.p3_since = None
+        dev.p3_since_us = None
         dev.p3_hold_fired = False
         dev.grabbing = False
         evt = {
@@ -315,21 +344,22 @@ class GamepadBridge:
         return evt
 
     def tick(self, now: float) -> list[dict]:
-        """Advance hold timers and sync authoritative STOP state across all devices."""
+        """Advance hold timers using integer microseconds and sync authoritative STOP state."""
         self._sync_stop()
+        now_us = int(round(now * _US))
         emitted: list[dict] = []
         for device_id, dev in list(self._devices.items()):
             reason = _chord_reason(dev.held)
             if reason is not None:
-                if dev.stop_since is None:
-                    dev.stop_since = now
-                elif not dev.stop_fired and (now - dev.stop_since) >= self.stop_hold_s:
-                    emitted.append(self._request_stop(device_id, dev, reason, now))
+                if dev.stop_since_us is None:
+                    dev.stop_since_us = now_us
+                elif not dev.stop_fired and (now_us - dev.stop_since_us) >= self.stop_hold_us:
+                    emitted.append(self._request_stop(device_id, dev, reason))
                 continue
-            dev.stop_since = None
+            dev.stop_since_us = None
             dev.stop_fired = False
-            if dev.p3_since is not None and not dev.p3_hold_fired and not self.stopped:
-                if (now - dev.p3_since) >= self.p3_hold_s:
+            if dev.p3_since_us is not None and not dev.p3_hold_fired and not self.stopped:
+                if (now_us - dev.p3_since_us) >= self.p3_hold_us:
                     dev.p3_hold_fired = True
                     ev = self._emit("clarify_or_readback", device_id, dev, phase="hold", mode="edit_draft")
                     if ev:
@@ -338,27 +368,38 @@ class GamepadBridge:
 
     def next_deadline(self, now: float) -> float | None:
         """Seconds until the next un-fired STOP chord or P3 hold timer expires."""
-        deadlines: list[float] = []
+        now_us = int(round(now * _US))
+        deadlines: list[int] = []
         for dev in self._devices.values():
-            if dev.stop_since is not None and not dev.stop_fired:
-                deadlines.append(max(0.0, (dev.stop_since + self.stop_hold_s) - now))
-            elif dev.p3_since is not None and not dev.p3_hold_fired and not self.stopped:
-                deadlines.append(max(0.0, (dev.p3_since + self.p3_hold_s) - now))
-        return min(deadlines) if deadlines else None
+            if dev.stop_since_us is not None and not dev.stop_fired:
+                deadlines.append(max(0, (dev.stop_since_us + self.stop_hold_us) - now_us))
+            elif dev.p3_since_us is not None and not dev.p3_hold_fired and not self.stopped:
+                deadlines.append(max(0, (dev.p3_since_us + self.p3_hold_us) - now_us))
+        return min(deadlines) / _US if deadlines else None
 
-    def _process_frame(self, device_id: str, dev: _DeviceState, frame: list[tuple[int, int, int]], ts: float) -> list[dict]:
+    def _process_frame(
+        self,
+        device_id: str,
+        dev: _DeviceState,
+        frame: list[tuple[int, int, int, int]],
+        frame_us: int,
+    ) -> list[dict]:
         out: list[dict] = []
-        key_events = [(code, value) for kind, code, value in frame if kind == EV_KEY and code in KEY_TO_BUTTON and value != 2]
-        abs_events = [(code, value) for kind, code, value in frame if kind == EV_ABS]
+        key_events = [
+            (code, value)
+            for _us, kind, code, value in frame
+            if kind == EV_KEY and code in KEY_TO_BUTTON and value != 2
+        ]
+        abs_events = [(code, value) for _us, kind, code, value in frame if kind == EV_ABS]
 
         # 1. Check elapsed STOP hold BEFORE applying releases in this frame.
         prev_reason = _chord_reason(dev.held)
         releasing_chord = any(value == 0 and KEY_TO_BUTTON[code] in CHORD_BUTTONS for code, value in key_events)
-        if prev_reason is not None and releasing_chord and dev.stop_since is not None and not dev.stop_fired:
-            if (ts - dev.stop_since) >= self.stop_hold_s:
-                out.append(self._request_stop(device_id, dev, prev_reason, ts))
+        if prev_reason is not None and releasing_chord and dev.stop_since_us is not None and not dev.stop_fired:
+            if (frame_us - dev.stop_since_us) >= self.stop_hold_us:
+                out.append(self._request_stop(device_id, dev, prev_reason))
 
-        # 2. Apply all key state transitions for the frame together so P1+P4 in one packet never starts PTT.
+        # 2. Apply all key state transitions for the SYN_REPORT frame together so P1+P4 never starts PTT.
         transitions: list[tuple[str, bool]] = []
         for code, value in key_events:
             name = KEY_TO_BUTTON[code]
@@ -377,24 +418,32 @@ class GamepadBridge:
                 ev = self._emit("voice_ptt_hold", device_id, dev, phase="up", cancelled=True)
                 if ev:
                     out.append(ev)
-            dev.p3_since = None
+            dev.p3_since_us = None
             dev.p3_hold_fired = False
             for name, pressed in transitions:
                 if name == "P2":
                     dev.precision_held = pressed
-            if dev.stop_since is None:
-                dev.stop_since = ts
-            elif not dev.stop_fired and (ts - dev.stop_since) >= self.stop_hold_s:
-                out.append(self._request_stop(device_id, dev, curr_reason, ts))
+                if pressed:
+                    dev.valid_down.add(name)
+                else:
+                    dev.valid_down.discard(name)
+            if dev.stop_since_us is None:
+                dev.stop_since_us = frame_us
+            elif not dev.stop_fired and (frame_us - dev.stop_since_us) >= self.stop_hold_us:
+                out.append(self._request_stop(device_id, dev, curr_reason))
             return out
 
-        dev.stop_since = None
+        dev.stop_since_us = None
         dev.stop_fired = False
 
-        # 3. Emit safe key actions (LB/RB/P4 defer to tap release when not used in a STOP chord).
+        # 3. Emit safe key actions (LB/RB/P4 emit on release ONLY after observed valid down and no chord use).
         for name, pressed in transitions:
             if name == "P2":
                 dev.precision_held = pressed
+                if pressed:
+                    dev.valid_down.add(name)
+                else:
+                    dev.valid_down.discard(name)
                 ev = self._emit(
                     "edit_precision_hold",
                     device_id,
@@ -406,6 +455,7 @@ class GamepadBridge:
                     out.append(ev)
             elif name == "P1":
                 if pressed:
+                    dev.valid_down.add("P1")
                     if name in dev.chord_used:
                         continue
                     if not self.stopped:
@@ -414,6 +464,7 @@ class GamepadBridge:
                         if ev:
                             out.append(ev)
                 else:
+                    dev.valid_down.discard("P1")
                     dev.chord_used.discard("P1")
                     if dev.voice_held:
                         dev.voice_held = False
@@ -422,21 +473,27 @@ class GamepadBridge:
                             out.append(ev)
             elif name == "P3":
                 if pressed:
-                    dev.p3_since = ts
+                    dev.valid_down.add("P3")
+                    dev.p3_since_us = frame_us
                     dev.p3_hold_fired = False
                 else:
-                    if dev.p3_since is not None and not dev.p3_hold_fired:
+                    had_down = "P3" in dev.valid_down
+                    dev.valid_down.discard("P3")
+                    if had_down and dev.p3_since_us is not None and not dev.p3_hold_fired:
                         ev = self._emit("clarify_or_readback", device_id, dev, phase="tap", mode="readback")
                         if ev:
                             out.append(ev)
-                    dev.p3_since = None
+                    dev.p3_since_us = None
                     dev.p3_hold_fired = False
             elif name in DEFERRED_TAP_BUTTONS:
                 if pressed:
+                    dev.valid_down.add(name)
                     continue
+                had_down = name in dev.valid_down
+                dev.valid_down.discard(name)
                 used_in_chord = name in dev.chord_used
                 dev.chord_used.discard(name)
-                if used_in_chord:
+                if not had_down or used_in_chord:
                     continue
                 if name == "P4":
                     ev = self._emit("toggle_gesture_bridge", device_id, dev, phase="tap")
@@ -512,16 +569,18 @@ class GamepadBridge:
         return out
 
     def feed(self, raw: bytes, now: float | None = None, *, device_id: str = "default") -> list[dict]:
-        """Decode raw struct input_event bytes for one device and emit unified action events."""
+        """Decode raw struct input_event bytes; hold incomplete frames per device until SYN_REPORT."""
         self._sync_stop()
-        ts = time.monotonic() if now is None else now
+        fallback_us = time.monotonic_ns() // 1000 if now is None else int(round(now * _US))
         dev = self._dev(device_id)
         out: list[dict] = []
-        frame: list[tuple[int, int, int]] = []
         for at in range(0, len(raw) - EVENT.size + 1, EVENT.size):
-            _, _, kind, code, value = EVENT.unpack_from(raw, at)
+            sec, usec, kind, code, value = EVENT.unpack_from(raw, at)
+            ev_us = _to_us(sec, usec, fallback_us)
+            if dev.last_us is not None and ev_us < dev.last_us:
+                ev_us = dev.last_us
+            dev.last_us = ev_us
             if kind == EV_SYN and code == SYN_DROPPED:
-                frame.clear()
                 dev.reset(dropping=True)
                 out.append({
                     "action": "syn_dropped_reset",
@@ -535,17 +594,17 @@ class GamepadBridge:
             if kind == EV_SYN and code == SYN_REPORT:
                 if dev.dropping:
                     dev.dropping = False
+                    dev.pending_frame.clear()
                     continue
-                if frame:
-                    out.extend(self._process_frame(device_id, dev, frame, ts))
-                    frame.clear()
+                if dev.pending_frame:
+                    frame = dev.pending_frame
+                    dev.pending_frame = []
+                    out.extend(self._process_frame(device_id, dev, frame, ev_us))
                 continue
             if dev.dropping:
                 continue
-            frame.append((kind, code, value))
-        if frame and not dev.dropping:
-            out.extend(self._process_frame(device_id, dev, frame, ts))
-        out.extend(self.tick(ts))
+            dev.pending_frame.append((ev_us, kind, code, value))
+        out.extend(self.tick(fallback_us / _US if now is not None else time.monotonic()))
         return out
 
 
@@ -569,7 +628,7 @@ def watch(
         is_stopped=is_stopped,
     )
     open_fds: dict[int, str] = {}
-    ignored: set[str] = set()
+    ignored: dict[str, tuple[int, int, int]] = {}
     poller = select.poll()
     due = 0.0
     polls = 0
@@ -582,13 +641,18 @@ def watch(
             if now >= due:
                 due = now + LOOK_EVERY
                 present = {p.name for p in folder.glob("event*")} if folder.is_dir() else set()
-                ignored &= present
-                for name in present - set(open_fds.values()) - ignored:
+                for name in list(ignored):
+                    if name not in present or _node_id(folder / name) != ignored[name]:
+                        ignored.pop(name, None)
+                for name in present - set(open_fds.values()) - set(ignored):
+                    nid = _node_id(folder / name)
+                    if nid is None:
+                        continue
                     try:
                         fd = os.open(folder / name, os.O_RDONLY | os.O_NONBLOCK | os.O_CLOEXEC)
                     except OSError as exc:
                         if exc.errno not in (errno.EACCES, errno.ENOENT, errno.ENODEV, errno.ENXIO):
-                            ignored.add(name)
+                            ignored[name] = nid
                         continue
                     try:
                         if not probe(fd):
@@ -596,7 +660,7 @@ def watch(
                         apply_mask(fd)
                     except (OSError, LookupError):
                         os.close(fd)
-                        ignored.add(name)
+                        ignored[name] = nid
                         continue
                     open_fds[fd] = name
                     poller.register(fd, select.POLLIN)

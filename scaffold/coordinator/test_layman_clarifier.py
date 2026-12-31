@@ -266,3 +266,31 @@ def test_codex_round1_security_and_clarifier_regressions(client):
     assert r_pick.status_code == 200
     assert r_pick.json()["desktop_picker_query"] == "Settings"
     assert r_pick.json()["clarification"] is None
+
+    # M4: contractions and exclusion phrases never select the rejected option.
+    for neg_reply in (
+        "I didn't mean the controller",
+        "I wouldn't pick the controller",
+        "Anything other than the controller",
+    ):
+        r_m4 = client.post("/api/comp/intent/plan", headers=USER, json={"text": neg_reply, "clarification_context": c_ctx})
+        assert r_m4.status_code == 200, (neg_reply, r_m4.text)
+        assert r_m4.json()["status"] == "needs_input"
+        assert r_m4.json().get("desktop_picker_query") is None, neg_reply
+
+    # M5: explicit JSON null clarification_context rejects with 400 and never executes self-tuning commands.
+    r_null = client.post("/api/comp/intent/plan", headers=USER, json={"text": "pause self tuning", "clarification_context": None})
+    assert r_null.status_code == 400, r_null.text
+    st2 = client.get("/api/self-tune/status", headers=USER)
+    assert st2.status_code == 200 and st2.json()["paused"] is False
+
+    # L1: native _safe_clarification strictly rejects invalid round, bool index, and oversized id instead of coercing.
+    sys.path.insert(0, str(KIOSK_DIR))
+    import kiosk_intent
+
+    base_cand = {"index": 1, "id": "studio:music", "label": "Compose music", "category": "audio",
+                 "summary": "Loop", "canonical_prompt": "Create a dreamy instrumental loop at 88 BPM for 12 seconds"}
+    base_clar = {"draft_id": "a" * 24, "round": 1, "candidates": [base_cand]}
+    assert kiosk_intent._safe_clarification({**base_clar, "round": 99}) is None
+    assert kiosk_intent._safe_clarification({**base_clar, "candidates": [{**base_cand, "index": True}]}) is None
+    assert kiosk_intent._safe_clarification({**base_clar, "candidates": [{**base_cand, "id": "x" * 65}]}) is None

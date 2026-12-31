@@ -455,7 +455,11 @@ class IntentDialog:
         if result.task_id is not None:
             self._clear_version()
         if result.desktop_picker_query is not None and not self._stopped:
+            self._review = None
             self._clarification = None
+            self._poll_job = False
+            self._show(result.message)
+            self._controls()
             if self._open_apps_picker(result.desktop_picker_query, getattr(self, "_last_plan_modality", "pointer")):
                 return
         self._review = result.review

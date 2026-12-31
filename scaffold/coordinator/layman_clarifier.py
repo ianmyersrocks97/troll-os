@@ -51,7 +51,12 @@ _ABORT_LEAD = re.compile(
     re.I,
 )
 _NEGATION_RE = re.compile(
-    r"\b(?:no|not|never|don['’]?t|do not|except|without|neither|none of|anything but|rather not|skip|wrong)\b",
+    r"\b(?:no|not|nor|none|never|nothing|nobody|neither|"
+    r"don['’]?t|doesn['’]?t|didn['’]?t|won['’]?t|wouldn['’]?t|can['’]?t|cannot|"
+    r"couldn['’]?t|shouldn['’]?t|isn['’]?t|aren['’]?t|wasn['’]?t|weren['’]?t|ain['’]?t|"
+    r"do not|did not|does not|would not|will not|should not|could not|"
+    r"except|without|besides|exclude|excluding|reject|rejecting|skip|wrong|"
+    r"other than|instead of|rather than|rather not|anything but|everything but)\b",
     re.I,
 )
 
