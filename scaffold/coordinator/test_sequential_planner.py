@@ -109,3 +109,88 @@ def test_sequential_plan_and_execution_with_previous_output_and_stop(tmp_path: P
     out_stop.mkdir()
     with pytest.raises(InterruptedError):
         sp.run_sequential(recipe["params"], out_stop, stop=stop_after_first)
+
+
+def test_r14_m3_prose_then_preserved_and_unresolved_clause_refused():
+    # Narrative "Then" inside the brief note must stay intact instead of truncating the note.
+    prompt = "Prepare a brief: First we met Bob. Then we agreed on pricing of 40 dollars. Then create a PDF called Summary"
+    plan = sp.plan_sequential(prompt, {}, router=None)
+    assert plan is not None
+    steps = plan["params"]["steps"]
+    assert len(steps) == 2
+    assert "agreed on pricing of 40 dollars" in steps[0]["recipe"]["params"]["text"]
+    assert steps[1]["recipe"]["action"] == "pdf"
+
+    # Unresolvable middle clause must fail closed (return None), never silently drop step 2.
+    assert sp.plan_sequential("What is 2+2, then water my plants, then create a PDF called Calc", {}, router=None) is None
+
+
+def test_r14_m4_non_text_chain_and_missing_prev_text_refused(tmp_path: Path):
+    with pytest.raises(ActionError, match="non-text output"):
+        sp.plan_sequential("Draw a red 2D rose then create a PDF of it", {}, router=None)
+
+    from scaffold.coordinator.operation_intent import resolve_request
+
+    rose = resolve_request("Draw a red 2D rose", {})
+    assert rose is not None
+    params = {
+        "steps": [
+            {"desk": "illustration", "recipe": rose, "uses_previous_output": False, "gpu_heavy": False},
+            {"desk": "pdf", "recipe": {"version": 1, "action": "pdf", "params": {"title": "Out", "text": sp._PENDING_PREV_SENTINEL}}, "uses_previous_output": True, "gpu_heavy": False},
+        ],
+        "planner_model": "deterministic",
+        "model_calls": 0,
+        "gpu_heavy_count": 0,
+    }
+    with pytest.raises(ActionError, match="produced no text"):
+        sp.run_sequential(params, tmp_path / "m4", stop=lambda: False)
+
+
+def test_r14_m5_creator_gpu_does_not_evict_swap_when_unrestorable():
+    from scaffold.gateway import creator_gpu, vram_swap
+
+    events: list[dict] = []
+    unreg = local_llm_fallback.register_gpu_lease_hook(events.append)
+    unload_calls = []
+    try:
+        with mock.patch.object(creator_gpu.media_lane, "_engine", return_value=(None, True)), \
+             mock.patch.object(creator_gpu.vram, "tenant_lock", return_value=mock.MagicMock(__enter__=lambda s: None, __exit__=lambda *a: False)), \
+             mock.patch.object(creator_gpu.vram, "_check_lanes"), \
+             mock.patch.object(creator_gpu.vram, "_check_priority"), \
+             mock.patch.object(creator_gpu.vram, "sample_vram_mib", return_value={"total_mib": 16384, "free_mib": 2048}), \
+             mock.patch.object(creator_gpu.big_model, "available_commit", return_value=64 << 30), \
+             mock.patch.object(creator_gpu, "inventory", return_value=[{"id": "unknown-model"}]), \
+             mock.patch.object(creator_gpu.vram, "restorable", return_value=False), \
+             mock.patch.object(vram_swap, "unload_llama_swap", side_effect=lambda: unload_calls.append(1)):
+            with pytest.raises(creator_gpu.Blocked):
+                with creator_gpu.lease("sdxl-base-1.0", stop=lambda: False):
+                    pass
+    finally:
+        unreg()
+    assert unload_calls == []
+    assert events == []
+    assert local_llm_fallback.is_gpu_lease_active() is False
+
+
+def test_r14_l6_nested_gpu_lease_ref_counting():
+    events: list[dict] = []
+    unreg = local_llm_fallback.register_gpu_lease_hook(events.append)
+    try:
+        assert local_llm_fallback.is_gpu_lease_active() is False
+        local_llm_fallback.notify_gpu_lease("requested", engine="sequential_plan", need_mib=10240)
+        assert local_llm_fallback.is_gpu_lease_active() is True
+        local_llm_fallback.notify_gpu_lease("requested", engine="sdxl-base-1.0", need_mib=11648)
+        assert local_llm_fallback.is_gpu_lease_active() is True
+        local_llm_fallback.notify_gpu_lease("released", engine="sdxl-base-1.0", need_mib=0)
+        assert local_llm_fallback.is_gpu_lease_active() is True
+        local_llm_fallback.notify_gpu_lease("released", engine="sequential_plan", need_mib=0)
+        assert local_llm_fallback.is_gpu_lease_active() is False
+        assert [e["phase"] for e in events] == ["requested", "released"]
+    finally:
+        unreg()
+
+
+def test_r14_l2_word_document_resolves_to_docx():
+    plan = sp.plan_sequential("Summarize this note: Hello team. Then make a word document called Memo", {}, router=None)
+    assert plan is not None
+    assert plan["params"]["steps"][1]["recipe"]["action"] == "docx"

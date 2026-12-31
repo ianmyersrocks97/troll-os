@@ -56,6 +56,32 @@ _COMPOUND_CUE = re.compile(
     re.I | re.S,
 )
 
+_PENDING_PREV_SENTINEL = "__TROLLIE_PENDING_PREVIOUS_OUTPUT__"
+
+_TEXT_CONSUMING_ACTIONS = frozenset({"pdf", "docx", "summarize_note", "prepare_brief"})
+_NON_TEXT_ACTIONS = frozenset({"illustration", "rose", "sculta", "film", "music", "game", "pdf", "docx"})
+_NON_TEXT_ENGINES = frozenset({
+    "sdxl-base-1.0", "juggernaut-xl", "ltx-2.5-22b-dev-int8",
+    "ace-step-1.5-turbo", "triposr", "voicebox-kokoro-82m",
+})
+
+_EXPLICIT_NON_F18_HEAD_RE = re.compile(
+    r"^(?:please\s+)?(?:summari[sz]e|compare|prepare\s+(?:a\s+)?brief|"
+    r"(?:create|make|export|save|generate|build)\s+(?:a\s+|an\s+|the\s+)?(?:pdf|docx|word\s+doc(?:ument)?)|"
+    r"draw|sketch|paint|compose|render|calculate|what\s+is|use\s+)\b",
+    re.I,
+)
+
+_PAYLOAD_CHAIN_RE = re.compile(
+    r"(?:\s*;\s*|\s*(?:(?<=[.!?])\s+|\s+)(?:and\s+then|then|next,?|followed\s+by|afterwards?|finally,?)\s+)"
+    r"(?=(?:reconcil\w*|check\s+(?:my|the)\s+(?:bread|paper|cheddar|bankroll|cashflow|finances|books|ledger)|"
+    r"balance|audit|create|make|export|save|generate|build|slap|throw|put|drop|pack|turn|pdf|"
+    r"summari[sz]\w*|prepare|compare|draw|sketch|compose|render|calculate|what\s+is|run|use\s+|"
+    r"brand\b|cad\b|data\s+stats|studio\b|profession\b|project\s+schedule|"
+    r"cook\s+up|whip\s+up|hook\s+me\s+up|drop\s+me|crunch|peep)\b)",
+    re.I,
+)
+
 _CLAUSE_SPLIT = re.compile(
     r"(?:\s*;\s*|\s*\band then\b\s*|\s*,?\s*\bthen\b\s*|\s*,?\s*\bfollowed by\b\s*|"
     r"\s*,?\s*\bafterwards?\b\s*|\s*,?\s*\bnext,?\s+|\s*,?\s*\bfinally,?\s+|"
@@ -126,6 +152,10 @@ def is_compound_request(text: str) -> bool:
     from scaffold.coordinator.operation_intent import command_only
 
     cmd = command_only(text)
+    if ":" in cmd:
+        head, _, tail = cmd.partition(":")
+        # Narrative prose after ':' ("Next he wanted...") must not trigger compound planning unless a command chain cue follows.
+        return bool(_COMPOUND_CUE.search(head) or _PAYLOAD_CHAIN_RE.search(tail))
     return bool(_COMPOUND_CUE.search(cmd))
 
 
@@ -182,30 +212,36 @@ def recognize_f18_studio(text: str) -> dict[str, Any] | None:
             str_inputs = {str(k): str(v) for k, v in raw_inputs.items()}
             return _validate_f18_recipe(sid, str_inputs)
 
+    # Scan only the command head before ':' so literal note/document payloads never hijack routing.
+    head = words.split(":", 1)[0].strip() if ":" in words else words
+    head_low = head.lower()
+    if _EXPLICIT_NON_F18_HEAD_RE.match(head_low):
+        return None
+
     # 2. Bookkeeping reconciliation: "reconcile bookkeeping opening 100 entries 25, -10 closing 115"
-    if re.search(r"\b(?:bookkeeping|reconcil(?:e|iation)|ledger)\b", low):
-        op = re.search(r"\bopening\s+([+-]?\d+(?:\.\d{1,2})?)", low)
-        cl = re.search(r"\bclosing\s+([+-]?\d+(?:\.\d{1,2})?)", low)
-        en = re.search(r"\bentries?\s+([+-]?\d+(?:\.\d{1,2})?(?:\s*[,;\n]\s*[+-]?\d+(?:\.\d{1,2})?)*)", low)
+    if re.search(r"\b(?:bookkeeping|reconcil(?:e|iation)|ledger)\b", head_low):
+        op = re.search(r"\bopening\s+([+-]?\d+(?:\.\d{1,2})?)", head_low)
+        cl = re.search(r"\bclosing\s+([+-]?\d+(?:\.\d{1,2})?)", head_low)
+        en = re.search(r"\bentries?\s+([+-]?\d+(?:\.\d{1,2})?(?:\s*[,;\n]\s*[+-]?\d+(?:\.\d{1,2})?)*)", head_low)
         if op and cl and en:
             lines = "\n".join(x.strip() for x in re.split(r"[,;\n]+", en[1]) if x.strip())
             return _validate_f18_recipe("bookkeeping", {"opening": op[1], "entries": lines, "closing": cl[1]})
 
     # 3. Brand wordmark: "brand wordmark for Acme in #23534c"
-    if re.search(r"\b(?:brand|wordmark|logo)\b", low):
-        color = re.search(r"(#[0-9a-f]{6})\b", low)
-        name_m = re.search(r"\b(?:for|named|called)\s+([A-Za-z0-9 _&-]{1,40}?)(?:\s+(?:in|with|using|#)|[.,!?]|$)", words, re.I)
+    if re.search(r"\b(?:brand|wordmark|logo)\b", head_low):
+        color = re.search(r"(#[0-9a-f]{6})\b", head_low)
+        name_m = re.search(r"\b(?:for|named|called)\s+([A-Za-z0-9 _&-]{1,40}?)(?:\s+(?:in|with|using|#)|[.,!?]|$)", head, re.I)
         if color and name_m:
             return _validate_f18_recipe("brand", {"name": name_m[1].strip(), "color": color[1]})
 
     # 4. Data outlier & summary stats: "data stats for 10, 20, 30, 100"
-    if re.search(r"\b(?:data|stats?|statistics|outliers?|quartiles?)\b", low):
-        nums = re.findall(r"(?<![A-Za-z#])[+-]?\d+(?:\.\d+)?(?![A-Za-z])", low)
+    if re.search(r"\b(?:data|stats?|statistics|outliers?|quartiles?)\b", head_low):
+        nums = re.findall(r"(?<![A-Za-z#])[+-]?\d+(?:\.\d+)?(?![A-Za-z])", head_low)
         if len(nums) >= 3:
             return _validate_f18_recipe("data", {"values": "\n".join(nums[:512])})
 
     # 5. Project schedule / critical path: "project schedule: Design 3, Build 5 Design, Test 2 Build"
-    if re.search(r"\b(?:project schedule|critical path|project plan)\b", low) and ":" in words:
+    if re.search(r"\b(?:project schedule|critical path|project plan)\b", head_low) and ":" in words:
         tail = words.split(":", 1)[1].strip()
         rows = [r.strip() for r in re.split(r"[;\n]+", tail) if r.strip()]
         formatted: list[str] = []
@@ -220,9 +256,9 @@ def recognize_f18_studio(text: str) -> dict[str, Any] | None:
             return _validate_f18_recipe("project", {"tasks": "\n".join(formatted)})
 
     # 6. CAD solid box: "cad box 100 x 50 x 25 tolerance 0.5"
-    if re.search(r"\b(?:cad|watertight|solid box)\b", low):
-        dims = re.search(r"(\d+(?:\.\d+)?)\s*(?:x|by|×)\s*(\d+(?:\.\d+)?)\s*(?:x|by|×)\s*(\d+(?:\.\d+)?)", low)
-        tol = re.search(r"\btolerance\s+(\d+(?:\.\d+)?)", low)
+    if re.search(r"\b(?:cad|watertight|solid box)\b", head_low):
+        dims = re.search(r"(\d+(?:\.\d+)?)\s*(?:x|by|×)\s*(\d+(?:\.\d+)?)\s*(?:x|by|×)\s*(\d+(?:\.\d+)?)", head_low)
+        tol = re.search(r"\btolerance\s+(\d+(?:\.\d+)?)", head_low)
         if dims:
             return _validate_f18_recipe("cad", {
                 "width": dims[1], "depth": dims[2], "height": dims[3],
@@ -230,16 +266,16 @@ def recognize_f18_studio(text: str) -> dict[str, Any] | None:
             })
 
     # 7. Tutor linear algebra problem: "tutor problem seed 7"
-    if m := re.search(r"\b(?:tutor|algebra|math practice)\b.*\bseed\s+(\d{1,6})\b", low):
+    if m := re.search(r"\b(?:tutor|algebra|math practice)\b.*\bseed\s+(\d{1,6})\b", head_low):
         return _validate_f18_recipe("tutor", {"seed": m[1]})
 
     # 8. Game playtest level: "game playtest seed 4 normal"
-    if m := re.search(r"\b(?:game playtest|platformer playtest)\b.*\bseed\s+(\d{1,6})\b", low):
-        diff = next((d for d in ("easy", "normal", "hard") if re.search(rf"\b{d}\b", low)), "normal")
+    if m := re.search(r"\b(?:game playtest|platformer playtest)\b.*\bseed\s+(\d{1,6})\b", head_low):
+        diff = next((d for d in ("easy", "normal", "hard") if re.search(rf"\b{d}\b", head_low)), "normal")
         return _validate_f18_recipe("game", {"seed": m[1], "difficulty": diff})
 
     # 9. Marketing copy draft: "marketing copy: Product | Audience | Benefit | Action"
-    if re.search(r"\bmarketing\b", low) and ":" in words:
+    if re.search(r"\bmarketing\b", head_low) and ":" in words:
         parts = [p.strip() for p in words.split(":", 1)[1].split("|")]
         if len(parts) == 4 and all(parts):
             return _validate_f18_recipe("marketing", {
@@ -282,6 +318,15 @@ def _step_gpu_heavy(recipe: dict[str, Any]) -> bool:
     return False
 
 
+def _is_non_text_producer(recipe: dict[str, Any]) -> bool:
+    action = recipe.get("action")
+    if action in _NON_TEXT_ACTIONS:
+        return True
+    if action == "engine":
+        return str((recipe.get("params") or {}).get("engine") or "") in _NON_TEXT_ENGINES
+    return False
+
+
 def _resolve_single_clause(
     clause: str,
     body: dict[str, Any],
@@ -300,7 +345,7 @@ def _resolve_single_clause(
         raise ActionError("Multi-step plans stay local and cannot include upload, send, delete, install, or shell actions.")
 
     low = clean.lower()
-    seed_text = inherited_text or "Pending output from previous step."
+    seed_text = inherited_text or _PENDING_PREV_SENTINEL
 
     # Honor explicit desk/action intent from the local LLM when targeting pdf/docx/brief/summary.
     if expected_desk == "studio" and expected_action in ("pdf", "docx"):
@@ -321,15 +366,15 @@ def _resolve_single_clause(
     except (ActionError, RequestHint):
         pass
 
-    # Check if attaching inherited_text (from an earlier step or parent note) makes a desk/doc recipe valid.
+    # Check docx/word document BEFORE pdf/report/document so "make a word document" produces docx (L2).
+    if re.search(r"\b(?:docx|word\s+doc(?:ument)?)\b", low) and re.search(r"\b(?:create|make|export|save|generate|build)\b", low):
+        title_m = re.search(r"\b(?:called|titled|named)\s+[\"“]?([A-Za-z0-9 _-]{1,48})[\"”]?", clean, re.I)
+        title = title_m[1].strip() if title_m else "Plan Output"
+        return {"version": 1, "action": "docx", "params": {"title": title, "text": seed_text}}
     if re.search(r"\b(?:pdf|report|document)\b", low) and re.search(r"\b(?:create|make|export|save|generate|build)\b", low):
         title_m = re.search(r"\b(?:called|titled|named)\s+[\"“]?([A-Za-z0-9 _-]{1,48})[\"”]?", clean, re.I)
         title = title_m[1].strip() if title_m else "Plan Output"
         return {"version": 1, "action": "pdf", "params": {"title": title, "text": seed_text}}
-    if re.search(r"\b(?:docx|word document)\b", low) and re.search(r"\b(?:create|make|export|save|generate|build)\b", low):
-        title_m = re.search(r"\b(?:called|titled|named)\s+[\"“]?([A-Za-z0-9 _-]{1,48})[\"”]?", clean, re.I)
-        title = title_m[1].strip() if title_m else "Plan Output"
-        return {"version": 1, "action": "docx", "params": {"title": title, "text": seed_text}}
     if re.search(r"\b(?:brief|briefing|memo)\b", low) and re.search(r"\b(?:prepare|make|create|draft|write|turn)\b", low):
         return {"version": 1, "action": "prepare_brief", "params": {"text": seed_text}}
     if re.search(r"\bsummari[sz]e\b", low):
@@ -393,12 +438,25 @@ def _llm_decompose(
 
 
 def _split_clauses_deterministic(text: str) -> list[str]:
-    """Fallback deterministic splitter for explicit chained or numbered multi-step requests."""
-    # Preserve literal payload after a colon on the first clause (e.g. "Summarize this note: A. B. Then create a PDF").
+    """Fallback deterministic splitter for explicit chained or numbered multi-step requests.
+
+    When a clause contains a colon literal payload (e.g. 'Prepare a brief: First we met Bob. Then we agreed...'),
+    split inside the payload only at imperative command boundaries so prose 'then'/'next' stays intact.
+    """
     cleaned = re.sub(r"^(?:hey\s+)?(?:trollie|troll os|tee|genie|hive|hexgenie)\b[\s,!.:-]*", "", text.strip(), flags=re.I)
     cleaned = re.sub(r"^plan (?:a )?(?:\d[- ]step )?(?:project|job|workflow)\s*:\s*", "", cleaned, flags=re.I)
+    if ":" in cleaned:
+        first_head, _, first_tail = cleaned.partition(":")
+        raw_parts = [p.strip(" ,;.") for p in _PAYLOAD_CHAIN_RE.split(first_tail) if p and p.strip(" ,;.")]
+        if not raw_parts:
+            return [cleaned.strip(" ,;.")]
+        combined = [f"{first_head.strip()}: {raw_parts[0]}"]
+        for p in raw_parts[1:]:
+            combined.append(p)
+        parts = [re.sub(r"^(?:first|second|third|fourth|fifth|finally)\s+", "", p, flags=re.I).strip() for p in combined]
+        return [p for p in parts if len(p) >= 3][:MAX_STEPS]
     raw_parts = [p.strip(" ,;.") for p in _CLAUSE_SPLIT.split(cleaned) if p and p.strip(" ,;.")]
-    parts: list[str] = []
+    parts = []
     for p in raw_parts:
         p2 = re.sub(r"^(?:first|second|third|fourth|fifth|finally)\s+", "", p, flags=re.I).strip()
         if len(p2) >= 3:
@@ -407,9 +465,28 @@ def _split_clauses_deterministic(text: str) -> list[str]:
 
 
 def _extract_shared_note(text: str) -> str | None:
-    """Extract supplied note content if the user provided 'Summarize/Brief ...: <note>' before chaining."""
-    m = re.search(r":\s*([^\n]{8,2000}?)(?:\s+(?:and then|then|next|followed by|afterwards?)\b|$)", text, re.I)
-    return m[1].strip(" .;") if m else None
+    """Extract supplied note content from the first clause after ':' without cutting at prose 'then'/'next'."""
+    clauses = _split_clauses_deterministic(text)
+    if not clauses or ":" not in clauses[0]:
+        return None
+    _, _, tail = clauses[0].partition(":")
+    note = tail.strip(" .;")
+    return note[:2000] if len(note) >= 8 else None
+
+
+def _validate_step_chaining(resolved_steps: list[dict[str, Any]]) -> None:
+    for idx, step in enumerate(resolved_steps):
+        if idx == 0:
+            continue
+        recipe = step["recipe"]
+        if step.get("uses_previous_output") and recipe["action"] in _TEXT_CONSUMING_ACTIONS:
+            prev_recipe = resolved_steps[idx - 1]["recipe"]
+            if _is_non_text_producer(prev_recipe):
+                raise ActionError(
+                    "Cannot chain a non-text output directly into a PDF, Word doc, brief, or summary step."
+                )
+        if recipe.get("params", {}).get("text") == _PENDING_PREV_SENTINEL and not step.get("uses_previous_output"):
+            raise ActionError(f"Step {idx + 1} ({recipe['action']}) is missing input text.")
 
 
 def plan_sequential(
@@ -422,7 +499,7 @@ def plan_sequential(
     """Plan a multi-step sequential job across attached specialist desks using local LLMs.
 
     Returns a validated `sequential_plan` recipe (ready for T2 approval via `studio_plan`),
-    or None if the request does not decompose into 2+ valid local steps.
+    or None if any clause cannot be resolved into a valid local step.
     """
     if has_forbidden_side_effects(text):
         raise ActionError("Multi-step plans stay local and cannot include upload, send, delete, install, or shell actions.")
@@ -445,7 +522,7 @@ def plan_sequential(
             recipe = _resolve_single_clause(
                 sub_prompt,
                 body,
-                inherited_text=shared_note if not uses_prev else "Pending output from previous step.",
+                inherited_text=_PENDING_PREV_SENTINEL if uses_prev else shared_note,
                 expected_desk=str(item.get("desk") or "") or None,
                 expected_action=str(item.get("action") or "") or None,
             )
@@ -459,34 +536,40 @@ def plan_sequential(
                 "gpu_heavy": _step_gpu_heavy(recipe),
             })
 
-    # Fallback: deterministic clause decomposition if LLM omitted a valid tool or returned 1 step.
+    # Fallback: deterministic clause decomposition — fail closed (never silently drop an unresolved step).
     if len(resolved_steps) < 2:
         clauses = _split_clauses_deterministic(text)
         fallback_steps: list[dict[str, Any]] = []
+        complete = len(clauses) >= 2
         for idx, clause in enumerate(clauses):
             uses_prev = idx > 0 and bool(
                 re.search(r"\b(?:it|that|this|the (?:summary|brief|result|output|notes?))\b", clause, re.I)
-                or (re.search(r"\b(?:pdf|docx|brief)\b", clause, re.I) and ":" not in clause)
+                or (re.search(r"\b(?:pdf|docx|word\s+doc(?:ument)?|brief)\b", clause, re.I) and ":" not in clause)
             )
             recipe = _resolve_single_clause(
                 clause,
                 body,
-                inherited_text="Pending output from previous step." if uses_prev else shared_note,
+                inherited_text=_PENDING_PREV_SENTINEL if uses_prev else shared_note,
             )
-            if recipe is not None:
-                fallback_steps.append({
-                    "desk": "f18" if recipe["action"] == "f18_studio" else recipe["action"],
-                    "recipe": recipe,
-                    "uses_previous_output": uses_prev,
-                    "gpu_heavy": _step_gpu_heavy(recipe),
-                })
-        if len(fallback_steps) >= 2:
+            if recipe is None:
+                complete = False
+                fallback_steps = []
+                break
+            fallback_steps.append({
+                "desk": "f18" if recipe["action"] == "f18_studio" else recipe["action"],
+                "recipe": recipe,
+                "uses_previous_output": uses_prev,
+                "gpu_heavy": _step_gpu_heavy(recipe),
+            })
+        if complete and len(fallback_steps) >= 2:
             resolved_steps = fallback_steps
             if planner_model == "deterministic" or not raw_steps:
                 planner_model = "local-llm+deterministic" if model_calls > 0 else "deterministic"
 
     if len(resolved_steps) < 2:
         return None
+
+    _validate_step_chaining(resolved_steps[:MAX_STEPS])
 
     return {
         "version": 1,
@@ -562,8 +645,15 @@ def run_sequential(
             if stop():
                 raise InterruptedError
             recipe = step["recipe"]
-            if step.get("uses_previous_output") and prev_text:
-                recipe = _inject_previous_text(recipe, prev_text)
+            if step.get("uses_previous_output"):
+                if prev_text:
+                    recipe = _inject_previous_text(recipe, prev_text)
+                elif recipe.get("action") in _TEXT_CONSUMING_ACTIONS:
+                    raise ActionError(
+                        f"Step {idx} ({recipe['action']}) requires text output from Step {idx - 1}, which produced no text."
+                    )
+            if recipe.get("params", {}).get("text") == _PENDING_PREV_SENTINEL:
+                raise ActionError(f"Step {idx} ({recipe['action']}) is missing input text.")
 
             step_meta = (
                 schedule[idx - 1]
@@ -573,24 +663,14 @@ def run_sequential(
             step_label = describe(recipe)
             aid = step_meta["archetype_id"]
             if live and task_id:
+                start_pct = int(((idx - 1) * 100) / len(steps))
                 live.update_step(
                     task_id, idx,
                     status="running",
-                    progress_pct=15,
+                    progress_pct=start_pct,
                     status_line=f"Running Step {idx}/{len(steps)}: {step_meta['software']}",
                     log_line=f"Started Step {idx}/{len(steps)} at {step_meta['desk_label']} ({step_meta['pantheon_seat']})",
                 )
-                if live.is_watching(aid):
-                    live.update_step(
-                        task_id, idx,
-                        status="running",
-                        progress_pct=45,
-                        status_line=f"Streaming live build preview · {step_meta['software']} (slightly slower while watching)",
-                        log_line="Live desk viewer open — capturing intermediate build snapshot (slightly slower).",
-                    )
-                    time.sleep(0.12)
-                    if stop():
-                        raise InterruptedError
 
             v_before = _safe_vram()
             t0 = time.perf_counter()
@@ -610,12 +690,14 @@ def run_sequential(
             ms = round((time.perf_counter() - t0) * 1000, 1)
             v_after = _safe_vram()
 
-            # Extract text output for downstream chaining if text/JSON.
+            # Extract text output for downstream chaining only if text/JSON; clear otherwise so stale text cannot leak.
             preview = ""
             if produced.suffix.lower() in (".txt", ".md", ".json", ".csv"):
                 decoded = raw.decode("utf-8", errors="replace").strip()
-                prev_text = decoded
+                prev_text = decoded or None
                 preview = decoded[:240]
+            else:
+                prev_text = None
 
             if live and task_id:
                 art_preview = build_artifact_preview(produced)

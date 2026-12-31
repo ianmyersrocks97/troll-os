@@ -869,17 +869,25 @@ def build_router(ctx: dict[str, Any]) -> APIRouter:
 
     @router.get("/desks/live")
     async def comp_desks_live(request: Request):
-        guard_user(request, ctx, private=False)
-        return JSONResponse(live_desks.snapshot(), headers={"Cache-Control": "no-store, private"})
+        guard_user(request, ctx, private=True)
+        gen, pid = _snapshot_profile()
+        with _bound_profile(gen):
+            _recheck_guest()
+            snap = live_desks.snapshot(profile_id=pid, generation=gen)
+        return JSONResponse(snap, headers={"Cache-Control": "no-store, private"})
 
     @router.post("/desks/{archetype_id}/watch")
     async def comp_desk_watch(request: Request, archetype_id: str):
         guard_mutating(request, ctx)
+        gen, pid = _snapshot_profile()
+        _check_bound(gen)
         body = await read_json(request, max_bytes=512, allowed=("watching",), required=("watching",))
         if not isinstance(body["watching"], bool):
             raise HTTPException(status_code=400, detail="watching must be a boolean")
         try:
-            snap = live_desks.set_watching(archetype_id, body["watching"])
+            with _bound_profile(gen):
+                _recheck_guest()
+                snap = live_desks.set_watching(archetype_id, body["watching"], profile_id=pid, generation=gen)
         except KeyError as exc:
             raise HTTPException(status_code=404, detail=str(exc)) from None
         return JSONResponse({"ok": True, "desk": snap}, headers={"Cache-Control": "no-store, private"})
@@ -900,6 +908,7 @@ def build_router(ctx: dict[str, Any]) -> APIRouter:
             raise HTTPException(status_code=400, detail=str(exc)) from None
         if not res.get("ok"):
             raise HTTPException(status_code=409, detail=res.get("reason", "profile_switch_refused"))
+        live_desks.clear()
         return res
 
     @router.get("/apps")

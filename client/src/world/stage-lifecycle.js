@@ -101,6 +101,7 @@ export function attachStageLifecycle({
     },
     /** Single-flight restore after yield(). False if still lost or yielded again meanwhile. */
     resume() {
+      if (!allowStart()) return Promise.resolve(false)
       wantOff = false
       return (back ??= (async () => {
         if (gl.isContextLost() || given) {
@@ -132,7 +133,7 @@ export function attachStageLifecycle({
         }
         given = false
         gone = null
-        if (wantOff) {
+        if (wantOff || !allowStart()) {
           stale = true
           api.yield()
           return false
@@ -146,7 +147,7 @@ export function attachStageLifecycle({
         syncShadowAutoUpdate()
         resize()
         api.start()
-        return true
+        return running
       })().finally(() => {
         back = null
       }))
@@ -166,7 +167,7 @@ export function attachStageLifecycle({
       desiredTier = next
       userStill = next === 'still'
       syncShadowAutoUpdate()
-      activeTier = wantOff || gl.isContextLost() ? activeTier : next
+      activeTier = wantOff || gl.isContextLost() || !allowStart() ? activeTier : next
       return api.resume()
     },
     get running() { return running },

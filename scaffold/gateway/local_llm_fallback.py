@@ -23,6 +23,7 @@ DEFAULT_SWAP_MODEL = "local-second"
 
 _HOOK_LOCK = threading.Lock()
 _GPU_LEASE_HOOKS: list[Callable[[dict[str, Any]], None]] = []
+_GPU_LEASE_DEPTH = 0
 
 
 class _NoRedirectHandler(urllib.request.HTTPRedirectHandler):
@@ -46,17 +47,35 @@ def register_gpu_lease_hook(fn: Callable[[dict[str, Any]], None]) -> Callable[[]
     return _unregister
 
 
+def is_gpu_lease_active() -> bool:
+    """True while one or more nested GPU leases are currently held."""
+    with _HOOK_LOCK:
+        return _GPU_LEASE_DEPTH > 0
+
+
 def notify_gpu_lease(phase: str, *, engine: str, need_mib: int = 0) -> None:
-    """Broadcast a GPU lease phase to registered Coordinator EventHub listeners (never raises)."""
+    """Ref-counted broadcast of GPU lease transitions (emits only on 0->1 and 1->0)."""
+    global _GPU_LEASE_DEPTH
+    is_req = phase == "requested"
+    with _HOOK_LOCK:
+        if is_req:
+            _GPU_LEASE_DEPTH += 1
+            emit = _GPU_LEASE_DEPTH == 1
+        else:
+            if _GPU_LEASE_DEPTH == 0:
+                return
+            _GPU_LEASE_DEPTH -= 1
+            emit = _GPU_LEASE_DEPTH == 0
+        hooks = list(_GPU_LEASE_HOOKS) if emit else []
+    if not emit:
+        return
     event = {
         "type": "gpu_lease",
-        "phase": "requested" if phase == "requested" else "released",
+        "phase": "requested" if is_req else "released",
         "engine": str(engine)[:64],
         "need_mib": int(need_mib),
         "ts": time.time(),
     }
-    with _HOOK_LOCK:
-        hooks = list(_GPU_LEASE_HOOKS)
     for fn in hooks:
         try:
             fn(event)
