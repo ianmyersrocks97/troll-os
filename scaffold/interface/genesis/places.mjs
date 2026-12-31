@@ -408,7 +408,10 @@ export function places(api){
         const latched=typeof res?.control_state?.stop_latched==='boolean'
           ?res.control_state.stop_latched
           :(typeof res?.stop_latched==='boolean'?res.stop_latched:null)
-        const applied=latched!==null?api.onStopState?.(latched,reqEpoch):false
+        const stopGen=typeof res?.stop_generation==='number'&&Number.isFinite(res.stop_generation)
+          ?res.stop_generation
+          :(typeof res?.control_state?.stop_generation==='number'&&Number.isFinite(res.control_state.stop_generation)?res.control_state.stop_generation:null)
+        const applied=latched!==null?api.onStopState?.(latched,reqEpoch?{...reqEpoch,gen:stopGen}:{kind:'clear',ev:0,clear:0,gen:stopGen}):false
         refreshControls()
         say(applied&&latched===false?'Stop latch cleared; local writes resumed.':'Stop state refreshed.')
       }catch(e){say(e.message)}

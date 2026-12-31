@@ -137,32 +137,86 @@ export async function createJobs({store, workerSource, onEvent, onLive, onStopSt
       link(true)
     } catch { if (seq === latest) { clearPrivate(); link(false) } }
   }
-  let stopEventEpoch = 0, snapshotSeq = 0, appliedSnapshotSeq = 0
+  let stopEventEpoch = 0, snapshotSeq = 0, appliedSnapshotSeq = 0, knownStopGen = -1, localStopGenFloor = -1, awaitingLocalStopGen = false
   const extractStopLatched = snap => {
     if (!snap || typeof snap !== 'object') return null
     if (typeof snap.control_state?.stop_latched === 'boolean') return snap.control_state.stop_latched
     if (typeof snap.stop_latched === 'boolean') return snap.stop_latched
     return null
   }
+  const extractStopGen = obj => {
+    if (!obj || typeof obj !== 'object') return null
+    for (const v of [obj.stop_generation, obj.control_state?.stop_generation, obj.result?.stop_generation]) {
+      if (typeof v === 'number' && Number.isFinite(v)) return v
+    }
+    return null
+  }
   const applyStop = (latched, req = null) => {
     if (typeof latched !== 'boolean') return false
+    const gen = req && typeof req.gen === 'number' && Number.isFinite(req.gen) ? req.gen : null
+    if (req?.kind === 'local_stop') {
+      stopEventEpoch++
+      awaitingLocalStopGen = true
+      localStopGenFloor = Math.max(localStopGenFloor, knownStopGen + 1, 1)
+      onStopState?.(true)
+      return true
+    }
+    if (req?.kind === 'server_stop') {
+      stopEventEpoch++
+      if (gen !== null) {
+        if (gen >= localStopGenFloor) awaitingLocalStopGen = false
+        knownStopGen = Math.max(knownStopGen, gen)
+        localStopGenFloor = Math.max(localStopGenFloor, gen)
+      }
+      onStopState?.(true)
+      return true
+    }
+    if (req?.kind === 'sse_clear') {
+      if (latched === false) {
+        if (gen !== null && (gen < localStopGenFloor || gen < knownStopGen)) return false
+        if (gen === null && (awaitingLocalStopGen || knownStopGen >= 1 || localStopGenFloor >= 1)) return false
+      }
+      stopEventEpoch++
+      awaitingLocalStopGen = false
+      if (gen !== null) {
+        knownStopGen = Math.max(knownStopGen, gen)
+        localStopGenFloor = Math.max(localStopGenFloor, gen)
+      }
+      onStopState?.(latched)
+      return true
+    }
     if (req !== null) {
       if (req.ev !== stopEventEpoch) return false
       if (req.seq != null && req.seq <= appliedSnapshotSeq) return false
+      if (latched === false) {
+        if (gen !== null && gen < localStopGenFloor) return false
+        if (gen === null && awaitingLocalStopGen) return false
+      }
       if (req.seq != null) appliedSnapshotSeq = req.seq
-    } else {
-      stopEventEpoch++
+      if (gen !== null) {
+        knownStopGen = Math.max(knownStopGen, gen)
+        if (latched === true) localStopGenFloor = Math.max(localStopGenFloor, gen)
+        if (gen >= localStopGenFloor) awaitingLocalStopGen = false
+      }
+      onStopState?.(latched)
+      return true
     }
+    if (latched === true) {
+      return applyStop(true, {kind: 'local_stop'})
+    }
+    stopEventEpoch++
     onStopState?.(latched)
     return true
   }
-  const syncStop = (snap, req = null) => applyStop(extractStopLatched(snap), req)
+  const syncStop = (snap, req = null) => applyStop(extractStopLatched(snap), req ? {...req, gen: extractStopGen(snap)} : {kind: 'snapshot', ev: stopEventEpoch, gen: extractStopGen(snap)})
   const fetchStop = () => {
     const req = {seq: ++snapshotSeq, ev: stopEventEpoch}
     return client.snapshot?.().then(s => syncStop(s, req)).catch(() => {})
   }
-  let close = () => {}, retryHive = 0
-  if (client.isLive()) {
+  let close = () => {}, retryHive = 0, started = false, disposed = false
+  const startLive = () => {
+    if (started || disposed) return
+    started = true
     list(); fetchStop(); retryHive = setInterval(() => { if (!live) list() }, 5000)
     close = client.connectEvents(e => {
       if (e?.type === 'profile_changed') {
@@ -174,12 +228,15 @@ export async function createJobs({store, workerSource, onEvent, onLive, onStopSt
       if (e?.type === 'ready') fetchStop()
       if (e?.type === 'task' && e.task && !privateTask(e.task)) hear(e.task)
       if (e?.type === 'stop' || (e?.type === 'voice' && e.payload?.command === 'stop') || (e?.type === 'override' && e.result?.override === 'stop')) {
-        applyStop(true)
-        if (e?.type === 'stop') api.stopAll()
+        applyStop(true, {kind: 'server_stop', gen: extractStopGen(e)})
+        if (e?.type === 'stop') queue.stopAll()
       }
-      if (e?.type === 'override' && e.kind === 'clear_stop') applyStop(extractStopLatched(e))
+      if (e?.type === 'override' && e.kind === 'clear_stop') applyStop(extractStopLatched(e), {kind: 'sse_clear', gen: extractStopGen(e)})
     }, {reconnectMs: 3000, getRequestToken: () => ({seq: ++snapshotSeq, ev: stopEventEpoch}), onError: () => link(false)})
   }
+  const cancelReady = client.whenReady
+    ? client.whenReady(startLive)
+    : (client.isLive() ? (startLive(), () => {}) : () => {})
   const mustHive = j => { if (!client.isLive()) throw Error('HIVE is not connected'); return j.hiveId }
   const api = {
     list: jobs, stream: [], order, get live() { return live }, get hive() { return client.isLive() }, get speed() { return speed },
@@ -214,11 +271,21 @@ export async function createJobs({store, workerSource, onEvent, onLive, onStopSt
       tell(j, 'again'); bind(j)
     },
     forget(j) { if (isOpen(j)) return; j.told = true; j.let = j.source === 'hive'; j.state = 'cancelled'; keep(); trim() },
-    stopAll: () => { stopEventEpoch++; return queue.stopAll() }, async stopHive() { if (client.isLive()) await client.stopNow() },
+    stopAll: () => { stopEventEpoch++; awaitingLocalStopGen = true; localStopGenFloor = Math.max(localStopGenFloor, knownStopGen + 1, 1); return queue.stopAll() },
+    async stopHive() {
+      if (!client.isLive()) return
+      const res = await client.stopNow()
+      const gen = extractStopGen(res)
+      if (gen !== null) {
+        if (gen >= localStopGenFloor) awaitingLocalStopGen = false
+        knownStopGen = Math.max(knownStopGen, gen)
+        localStopGenFloor = Math.max(localStopGenFloor, gen)
+      }
+    },
     async restore() { for (const o of await store.get('queue', 'orders').catch(() => null) ?? []) { try { checkOrder(o.order); if (catalogItem(o.extra?.item ?? 'chair')) order({...o, item: o.extra.item}) } catch { /* an old order of another shape */ } } },
     /** Tests only: the workshop fails as if the disk or the worker had. */
     fail(j, reason) { queue.markFailed(j.forgeId, reason) },
-    dispose() { clearInterval(beat); clearInterval(retryHive); close(); worker?.terminate(); URL.revokeObjectURL(url) },
+    dispose() { disposed = true; cancelReady?.(); clearInterval(beat); clearInterval(retryHive); close(); worker?.terminate(); URL.revokeObjectURL(url) },
   }
   return api
 }

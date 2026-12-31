@@ -307,6 +307,8 @@ export function createUnifiedController({
         stopped = true
         gpState.voiceHeld = false
         keyState.voiceHeld = false
+        gpState.precisionHeld = false
+        keyState.precisionHeld = false
         gpState.validDown.clear()
         keyState.validDown.clear()
         gpState.p3Down = false; gpState.p3Elapsed = 0; gpState.p3HoldFired = false
@@ -325,7 +327,19 @@ export function createUnifiedController({
         onStop?.(evt)
         onAction?.(evt)
       }
-      ch.precisionHeld = p2
+      const prevPrecChord = precisionHeld()
+      const wasP2Chord = ch.prev.has('P2')
+      if (!p2 || stopped) {
+        ch.precisionHeld = false
+        ch.validDown.delete('P2')
+      } else if (!wasP2Chord && !stopped) {
+        ch.precisionHeld = true
+        ch.validDown.add('P2')
+      }
+      const nextPrecChord = precisionHeld()
+      if (nextPrecChord !== prevPrecChord && !stopped) {
+        emit('edit_precision_hold', source, {phase: nextPrecChord ? 'down' : 'up', scale: nextPrecChord ? prec : 1})
+      }
       return true
     }
 
@@ -333,14 +347,19 @@ export function createUnifiedController({
     ch.stopFired = false
 
     const prevPrecAll = precisionHeld()
-    if (p2 !== ch.precisionHeld) {
-      ch.precisionHeld = p2
-      if (p2 && !stopped) ch.validDown.add('P2')
-      else ch.validDown.delete('P2')
-      const nextPrecAll = precisionHeld()
-      if (nextPrecAll !== prevPrecAll) {
-        emit('edit_precision_hold', source, {phase: nextPrecAll ? 'down' : 'up', scale: nextPrecAll ? prec : 1})
+    const wasP2 = ch.prev.has('P2')
+    if (p2 && !wasP2) {
+      if (!stopped) {
+        ch.validDown.add('P2')
+        ch.precisionHeld = true
       }
+    } else if (!p2 || stopped) {
+      ch.validDown.delete('P2')
+      ch.precisionHeld = false
+    }
+    const nextPrecAll = precisionHeld()
+    if (nextPrecAll !== prevPrecAll && !stopped) {
+      emit('edit_precision_hold', source, {phase: nextPrecAll ? 'down' : 'up', scale: nextPrecAll ? prec : 1})
     }
 
     const wasP1 = ch.prev.has('P1')
@@ -527,6 +546,8 @@ export function createUnifiedController({
       if (stopped) {
         gpState.voiceHeld = false
         keyState.voiceHeld = false
+        gpState.precisionHeld = false
+        keyState.precisionHeld = false
         gpState.validDown.clear()
         keyState.validDown.clear()
         gpState.p3Down = false; gpState.p3Elapsed = 0; gpState.p3HoldFired = false

@@ -83,7 +83,8 @@ def _to_us(sec, usec, fallback_us):
 class Keys:
     """Which Super keys and gamepad STOP buttons are down. feed() and tick() say when the person asked for STOP."""
 
-    def __init__(self, hold_s=GAMEPAD_HOLD_S):
+    def __init__(self, hold_s=GAMEPAD_HOLD_S, *, clock=None):
+        self._clock = clock
         self.held = set()
         self.hold_s = hold_s
         self.hold_us = int(round(hold_s * _US))
@@ -96,16 +97,84 @@ class Keys:
         self.monotonic_clock = {}
         self.clock_offset_us = {}
         self.last_raw_us = {}
+        self.paired_offset_us = {}
+        self.live_open_offset_us = {}
 
-    def set_clock_monotonic(self, who, ok):
+    def _sample_clock_us(self):
+        if self._clock is not None:
+            m, r = self._clock()
+            return int(round(m * _US)), int(round(r * _US))
+        return time.monotonic_ns() // 1000, time.time_ns() // 1000
+
+    def set_clock_monotonic(self, who, ok, *, now=None, realtime_now=None):
         self.monotonic_clock[who] = bool(ok)
+        if not ok:
+            if now is not None and realtime_now is not None:
+                self.paired_offset_us[who] = int(round(now * _US)) - int(round(realtime_now * _US))
+            elif now is None and realtime_now is None:
+                mono_us, rt_us = self._sample_clock_us()
+                self.live_open_offset_us[who] = mono_us - rt_us
 
-    def _normalize_batch_us(self, who, events, fallback_us):
-        raw_ts = [sec * _US + usec for sec, usec, _k, _c, _v in events if sec or usec]
+    def _normalize_batch_us(self, who, events, fallback_us, *, realtime_us=None, live_clock=False):
+        raw_items = [(i, sec * _US + usec) for i, (sec, usec, _k, _c, _v) in enumerate(events) if sec or usec]
         is_mono = self.monotonic_clock.get(who, True)
-        needs_norm = bool(raw_ts) and ((not is_mono) or (max(raw_ts) >= _EPOCH_US and fallback_us < _EPOCH_US))
+        needs_norm = bool(raw_items) and ((not is_mono) or (max(ts for _, ts in raw_items) >= _EPOCH_US and fallback_us < _EPOCH_US))
         if not needs_norm:
             return [(sec * _US + usec) if (sec or usec) else fallback_us for sec, usec, _k, _c, _v in events]
+        split_idx = None
+        for k in range(1, len(raw_items)):
+            if raw_items[k][1] < raw_items[k - 1][1]:
+                split_idx = raw_items[k][0]
+                break
+        if realtime_us is not None:
+            curr_off = fallback_us - realtime_us
+            prev_off = self.paired_offset_us.get(who)
+            if prev_off is None and live_clock:
+                prev_off = self.live_open_offset_us.get(who)
+            fwd_idx = None
+            if prev_off is not None and curr_off < prev_off:
+                for idx, ts in raw_items:
+                    if ts + prev_off > fallback_us:
+                        fwd_idx = idx
+                        break
+            prev_last_us = self.last_us.get(who)
+            out = []
+            for idx, (sec, usec, _k, _c, _v) in enumerate(events):
+                if not (sec or usec):
+                    out.append(fallback_us)
+                    continue
+                ts = sec * _US + usec
+                if prev_off is not None and curr_off > prev_off:
+                    if (split_idx is not None and idx < split_idx) or (ts + curr_off > fallback_us and ts + prev_off <= fallback_us):
+                        use_off = prev_off
+                    else:
+                        use_off = curr_off
+                elif prev_off is not None and curr_off < prev_off:
+                    if fwd_idx is not None:
+                        use_off = prev_off if idx < fwd_idx else curr_off
+                    elif prev_last_us is not None and ts + curr_off < prev_last_us and ts + prev_off <= fallback_us:
+                        use_off = prev_off
+                    else:
+                        use_off = curr_off
+                else:
+                    use_off = curr_off
+                out.append(min(ts + use_off, fallback_us))
+            self.paired_offset_us[who] = curr_off
+            self.last_raw_us[who] = raw_items[-1][1]
+            return out
+        if split_idx is not None:
+            post_off = fallback_us - raw_items[-1][1]
+            pre_off = self.clock_offset_us.get(who)
+            if pre_off is None:
+                pre_off = fallback_us - max(ts for i, ts in raw_items if i < split_idx)
+            self.clock_offset_us[who] = post_off
+            self.last_raw_us[who] = raw_items[-1][1]
+            return [
+                min(sec * _US + usec + (pre_off if idx < split_idx else post_off), fallback_us)
+                if (sec or usec) else fallback_us
+                for idx, (sec, usec, _k, _c, _v) in enumerate(events)
+            ]
+        raw_ts = [ts for _, ts in raw_items]
         min_raw, max_raw = min(raw_ts), max(raw_ts)
         off = self.clock_offset_us.get(who)
         last_raw = self.last_raw_us.get(who)
@@ -132,10 +201,16 @@ class Keys:
                 pressed = True
         return pressed
 
-    def feed(self, who, raw, now=None):
-        fallback_us = time.monotonic_ns() // 1000 if now is None else int(round(now * _US))
+    def feed(self, who, raw, now=None, *, realtime_now=None):
+        if now is None and realtime_now is None:
+            fallback_us, realtime_us = self._sample_clock_us()
+            live_clock = True
+        else:
+            fallback_us = self._sample_clock_us()[0] if now is None else int(round(now * _US))
+            realtime_us = None if realtime_now is None else int(round(realtime_now * _US))
+            live_clock = False
         events = [EVENT.unpack_from(raw, at) for at in range(0, len(raw) - EVENT.size + 1, EVENT.size)]
-        ev_times = self._normalize_batch_us(who, events, fallback_us)
+        ev_times = self._normalize_batch_us(who, events, fallback_us, realtime_us=realtime_us, live_clock=live_clock)
         pressed = False
         for (_sec, _usec, kind, code, value), ev_us in zip(events, ev_times):
             prev_us = self.last_us.get(who)
@@ -206,6 +281,8 @@ class Keys:
         self.last_us.pop(who, None)
         self.clock_offset_us.pop(who, None)
         self.last_raw_us.pop(who, None)
+        self.paired_offset_us.pop(who, None)
+        self.live_open_offset_us.pop(who, None)
 
     def forget(self, who):
         self._clear_state(who)

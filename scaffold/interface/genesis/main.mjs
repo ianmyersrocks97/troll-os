@@ -49,19 +49,25 @@ const coordinator=createCoordinatorClient()
 const genieRunner=createIntentRunner(coordinator,navigate,state)
 const speech=attachSpeech(coordinator,genieRunner)
 const roleRegistry=createRoleRegistry()
-let stopEventEpoch=0,snapshotSeq=0,appliedSnapshotSeq=0,clearEpoch=0
+let stopEventEpoch=0,snapshotSeq=0,appliedSnapshotSeq=0,clearEpoch=0,knownStopGen=-1,localStopGenFloor=-1,awaitingLocalStopGen=false
 const extractStopLatched=snap=>{
   if(!snap||typeof snap!=='object')return null
   if(typeof snap.control_state?.stop_latched==='boolean')return snap.control_state.stop_latched
   if(typeof snap.stop_latched==='boolean')return snap.stop_latched
   return null
 }
+const extractStopGen=obj=>{
+  if(!obj||typeof obj!=='object')return null
+  for(const v of [obj.stop_generation,obj.control_state?.stop_generation,obj.result?.stop_generation]){
+    if(typeof v==='number'&&Number.isFinite(v))return v
+  }
+  return null
+}
 const unifiedInput=createUnifiedController({
   context:'everywhere',
   onStop(){
-    applyStopState(true)
     stopLocal()
-    if(coordinator.isLive())coordinator.voiceBargeIn(state.activeSelection).then(()=>photo.refreshLive?.()).catch(()=>coordinator.stopNow().then(()=>photo.refreshLive?.()).catch(()=>{}))
+    if(coordinator.isLive())coordinator.voiceBargeIn(state.activeSelection).then(r=>{const g=extractStopGen(r);if(g!=null)applyStopState(true,{kind:'server_stop',gen:g});photo.refreshLive?.()}).catch(()=>coordinator.stopNow().then(r=>{const g=extractStopGen(r);if(g!=null)applyStopState(true,{kind:'server_stop',gen:g});photo.refreshLive?.()}).catch(()=>{}))
     signal('rest','Stopped immediately.')
   },
   onAction(ev){
@@ -203,24 +209,65 @@ function mockPlay(id){
 // Stop playback and pending local reads before a network round trip or SSE event.
 function applyStopState(latched,req=null){
   if(typeof latched!=='boolean')return false
-  if(req!==null){
-    if(req.kind==='clear'){
-      if(req.ev!==stopEventEpoch||req.clear!==clearEpoch)return false
-      stopEventEpoch++;clearEpoch++
-    }else{
-      if(req.ev!==stopEventEpoch)return false
-      if(req.seq!=null&&req.seq<=appliedSnapshotSeq)return false
-      if(req.seq!=null)appliedSnapshotSeq=req.seq
-      if(latched===true)clearEpoch++
-    }
-  }else{
+  const gen=req&&typeof req.gen==='number'&&Number.isFinite(req.gen)?req.gen:null
+  if(req?.kind==='local_stop'){
     stopEventEpoch++;clearEpoch++
+    awaitingLocalStopGen=true
+    localStopGenFloor=Math.max(localStopGenFloor,knownStopGen+1,1)
+    unifiedInput.setStopped(true)
+    return true
   }
+  if(req?.kind==='server_stop'){
+    stopEventEpoch++;clearEpoch++
+    if(gen!==null){
+      if(gen>=localStopGenFloor)awaitingLocalStopGen=false
+      knownStopGen=Math.max(knownStopGen,gen)
+      localStopGenFloor=Math.max(localStopGenFloor,gen)
+    }
+    unifiedInput.setStopped(true)
+    return true
+  }
+  if(req?.kind==='clear'){
+    if(req.ev!==stopEventEpoch||req.clear!==clearEpoch)return false
+    if(latched===false&&gen!==null&&gen<localStopGenFloor)return false
+    stopEventEpoch++;clearEpoch++;awaitingLocalStopGen=false
+    if(gen!==null){knownStopGen=Math.max(knownStopGen,gen);localStopGenFloor=Math.max(localStopGenFloor,gen)}
+    unifiedInput.setStopped(latched)
+    return true
+  }
+  if(req?.kind==='sse_clear'){
+    if(latched===false){
+      if(gen!==null&&(gen<localStopGenFloor||gen<knownStopGen))return false
+      if(gen===null&&(awaitingLocalStopGen||knownStopGen>=1||localStopGenFloor>=1))return false
+    }
+    stopEventEpoch++;clearEpoch++;awaitingLocalStopGen=false
+    if(gen!==null){knownStopGen=Math.max(knownStopGen,gen);localStopGenFloor=Math.max(localStopGenFloor,gen)}
+    unifiedInput.setStopped(latched)
+    return true
+  }
+  if(req!==null){
+    if(req.ev!==stopEventEpoch)return false
+    if(req.seq!=null&&req.seq<=appliedSnapshotSeq)return false
+    if(latched===false){
+      if(gen!==null&&gen<localStopGenFloor)return false
+      if(gen===null&&awaitingLocalStopGen)return false
+    }
+    if(req.seq!=null)appliedSnapshotSeq=req.seq
+    if(gen!==null){
+      knownStopGen=Math.max(knownStopGen,gen)
+      if(latched===true){localStopGenFloor=Math.max(localStopGenFloor,gen);clearEpoch++}
+      if(gen>=localStopGenFloor)awaitingLocalStopGen=false
+    }else if(latched===true){clearEpoch++}
+    unifiedInput.setStopped(latched)
+    return true
+  }
+  if(latched===true)return applyStopState(true,{kind:'local_stop'})
+  stopEventEpoch++;clearEpoch++
   unifiedInput.setStopped(latched)
   return true
 }
 function stopLocal(){
-  applyStopState(true)
+  applyStopState(true,{kind:'local_stop'})
   panels?.resetPrivate('stop')
   speech.cancel()
   genieRunner.reset()
@@ -622,7 +669,7 @@ async function start(createRoom){
   const waiting=await photo.open()
   let aguiState=createInitialAgUiState()
   const syncStopSnapshot=(snap,req=null)=>{
-    applyStopState(extractStopLatched(snap),req)
+    applyStopState(extractStopLatched(snap),req?{...req,gen:extractStopGen(snap)}:{kind:'snapshot',ev:stopEventEpoch,gen:extractStopGen(snap)})
   }
   if(coordinator.isLive()&&!coordinator.isKiosk()){
     const req={seq:++snapshotSeq,ev:stopEventEpoch}
@@ -668,13 +715,13 @@ async function start(createRoom){
       // Calm mode redraws and then returns to idle stillness.
       if(ev.type==='proposal'||ev.type==='task'||ev.type==='biological_state'||ev.type==='override'||ev.type==='voice'||ev.type==='wind_down')engine.wake()
       if(ev.type==='stop'||(ev.type==='voice'&&ev.payload?.command==='stop')||(ev.type==='override'&&ev.result?.override==='stop')){
-        applyStopState(true)
+        applyStopState(true,{kind:'server_stop',gen:extractStopGen(ev)})
         genieRunner.reset()
         panels.resetPrivate('stop')
         room?.reset('stop')
       }
       if(ev.type==='override'&&ev.kind==='clear_stop'){
-        applyStopState(extractStopLatched(ev))
+        applyStopState(extractStopLatched(ev),{kind:'sse_clear',gen:extractStopGen(ev)})
       }
       if(ev.type==='stop'||ev.type==='sensor_kill'||ev.type==='voice'&&(ev.payload?.mic_enabled===false||ev.payload?.command==='stop'))speech.cancel()
       if(ev.type==='voice')panels.voicePanel?.handleVoiceEvent?.(ev)

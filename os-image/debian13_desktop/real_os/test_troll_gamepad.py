@@ -378,6 +378,74 @@ class TrollGamepadTests(unittest.TestCase):
             keys.feed("gp_rt_c", ev(sk.EV_KEY, 711, 0, epoch + 299, 250_000), now=301.25)
         )
 
+        # H1 (R6) paired clock: 600ms delayed press read, genuine 1.21s hold -> MUST fire STOP.
+        keys.forget("gp_pair_a")
+        keys.set_clock_monotonic("gp_pair_a", False, now=100.00, realtime_now=epoch + 100.00)
+        self.assertFalse(
+            keys.feed(
+                "gp_pair_a",
+                ev(sk.EV_KEY, 708, 1, epoch + 100, 0) + ev(sk.EV_KEY, 711, 1, epoch + 100, 0),
+                now=100.60,
+                realtime_now=epoch + 100.60,
+            )
+        )
+        self.assertTrue(
+            keys.feed(
+                "gp_pair_a",
+                ev(sk.EV_KEY, 711, 0, epoch + 101, 210_000),
+                now=101.21,
+                realtime_now=epoch + 101.21,
+            )
+        )
+
+        # H1 (R6) paired clock: 1.00s hold with +250ms forward clock step -> MUST NOT fire STOP.
+        keys.forget("gp_pair_b")
+        keys.set_clock_monotonic("gp_pair_b", False, now=100.00, realtime_now=epoch + 100.00)
+        self.assertFalse(
+            keys.feed(
+                "gp_pair_b",
+                ev(sk.EV_KEY, 708, 1, epoch + 100, 0) + ev(sk.EV_KEY, 711, 1, epoch + 100, 0),
+                now=100.00,
+                realtime_now=epoch + 100.00,
+            )
+        )
+        self.assertFalse(
+            keys.feed(
+                "gp_pair_b",
+                ev(sk.EV_KEY, 711, 0, epoch + 101, 250_000),
+                now=101.00,
+                realtime_now=epoch + 101.25,
+            )
+        )
+
+        # H1 (R6) paired clock: batched single-read rollback -> MUST fire STOP.
+        keys.forget("gp_pair_c")
+        keys.set_clock_monotonic("gp_pair_c", False, now=100.00, realtime_now=epoch + 100.00)
+        batch_rb = (
+            ev(sk.EV_KEY, 708, 1, epoch + 100, 0)
+            + ev(sk.EV_KEY, 711, 1, epoch + 100, 0)
+            + ev(sk.EV_KEY, 711, 0, epoch + 99, 250_000)
+        )
+        self.assertTrue(keys.feed("gp_pair_c", batch_rb, now=101.25, realtime_now=epoch + 99.25))
+
+        # H1 (R6) legacy now-only batched rollback (after prior clock calibration) -> MUST fire STOP.
+        keys.forget("gp_leg_rb")
+        keys.set_clock_monotonic("gp_leg_rb", False)
+        self.assertFalse(keys.feed("gp_leg_rb", ev(0, 0, 0, epoch + 100, 0), now=100.00))
+        self.assertTrue(keys.feed("gp_leg_rb", batch_rb, now=101.25))
+
+        # H1 (R6) live injected paired clock (now=None) matches all three cases.
+        clk = [100.00, epoch + 100.00]
+        live_keys = sk.Keys(hold_s=1.2, clock=lambda: tuple(clk))
+        live_keys.set_clock_monotonic("live_gp", False)
+        self.assertFalse(live_keys.feed("live_gp", ev(sk.EV_KEY, 708, 1, epoch + 100, 0) + ev(sk.EV_KEY, 711, 1, epoch + 100, 0)))
+        clk[:] = [101.00, epoch + 101.25]  # +250ms forward step on 1.00s hold
+        self.assertFalse(live_keys.feed("live_gp", ev(sk.EV_KEY, 711, 0, epoch + 101, 250_000)))
+        clk[:] = [200.60, epoch + 200.60]  # 600ms delayed press read
+        self.assertFalse(live_keys.feed("live_gp", ev(sk.EV_KEY, 708, 1, epoch + 200, 0) + ev(sk.EV_KEY, 711, 1, epoch + 200, 0)))
+        clk[:] = [201.21, epoch + 201.21]  # genuine 1.21s hold
+        self.assertTrue(live_keys.feed("live_gp", ev(sk.EV_KEY, 711, 0, epoch + 201, 210_000)))
+
     def test_r3_clock_fallback_deferred_taps_monitor_and_safe_clarification(self):
         # H1 (R3): GamepadBridge normalizes realtime epoch timestamps when EVIOCSCLOCKID fails.
         stops = []
@@ -456,6 +524,77 @@ class TrollGamepadTests(unittest.TestCase):
             device_id="gp_rt_c",
         )
         self.assertEqual(len(stops), 4)
+
+        # H1 (R6) paired clock: 600ms delayed press read, genuine 1.21s hold -> MUST fire STOP.
+        bridge.set_clock_monotonic("gp_pair_a", False, now=100.00, realtime_now=epoch + 100.00)
+        bridge.feed(
+            ev(tg.EV_KEY, 0x2C4, 1, epoch + 100, 0) + ev(tg.EV_KEY, 0x2C7, 1, epoch + 100, 0) + syn(epoch + 100, 0),
+            now=100.60,
+            realtime_now=epoch + 100.60,
+            device_id="gp_pair_a",
+        )
+        bridge.feed(
+            ev(tg.EV_KEY, 0x2C7, 0, epoch + 101, 210_000) + syn(epoch + 101, 210_000),
+            now=101.21,
+            realtime_now=epoch + 101.21,
+            device_id="gp_pair_a",
+        )
+        self.assertEqual(len(stops), 5)
+
+        # H1 (R6) paired clock: 1.00s hold with +250ms forward clock step -> MUST NOT fire STOP.
+        bridge.set_clock_monotonic("gp_pair_b", False, now=100.00, realtime_now=epoch + 100.00)
+        bridge.feed(
+            ev(tg.EV_KEY, 0x2C4, 1, epoch + 100, 0) + ev(tg.EV_KEY, 0x2C7, 1, epoch + 100, 0) + syn(epoch + 100, 0),
+            now=100.00,
+            realtime_now=epoch + 100.00,
+            device_id="gp_pair_b",
+        )
+        bridge.feed(
+            ev(tg.EV_KEY, 0x2C7, 0, epoch + 101, 250_000) + syn(epoch + 101, 250_000),
+            now=101.00,
+            realtime_now=epoch + 101.25,
+            device_id="gp_pair_b",
+        )
+        self.assertEqual(len(stops), 5)
+
+        # H1 (R6) paired clock: batched single-read rollback -> MUST fire STOP.
+        bridge.set_clock_monotonic("gp_pair_c", False, now=100.00, realtime_now=epoch + 100.00)
+        batch_gp_rb = (
+            ev(tg.EV_KEY, 0x2C4, 1, epoch + 100, 0)
+            + ev(tg.EV_KEY, 0x2C7, 1, epoch + 100, 0)
+            + syn(epoch + 100, 0)
+            + ev(tg.EV_KEY, 0x2C7, 0, epoch + 99, 250_000)
+            + syn(epoch + 99, 250_000)
+        )
+        bridge.feed(batch_gp_rb, now=101.25, realtime_now=epoch + 99.25, device_id="gp_pair_c")
+        self.assertEqual(len(stops), 6)
+
+        # H1 (R6) legacy now-only batched rollback (after prior clock calibration) -> MUST fire STOP.
+        bridge.set_clock_monotonic("gp_leg_rb", False)
+        bridge.feed(syn(epoch + 100, 0), now=100.00, device_id="gp_leg_rb")
+        bridge.feed(batch_gp_rb, now=101.25, device_id="gp_leg_rb")
+        self.assertEqual(len(stops), 7)
+
+        # H1 (R6) live injected paired clock (now=None) covers forward jump + 600ms delayed press.
+        clk = [100.00, epoch + 100.00]
+        live_stops = []
+        live_b = tg.GamepadBridge(on_stop=lambda e: (live_stops.append(e) or True), stop_hold_s=1.2, clock=lambda: tuple(clk))
+        live_b.set_clock_monotonic("live_gp", False)
+        live_b.feed(
+            ev(tg.EV_KEY, 0x2C4, 1, epoch + 100, 0) + ev(tg.EV_KEY, 0x2C7, 1, epoch + 100, 0) + syn(epoch + 100, 0),
+            device_id="live_gp",
+        )
+        clk[:] = [101.00, epoch + 101.25]
+        live_b.feed(ev(tg.EV_KEY, 0x2C7, 0, epoch + 101, 250_000) + syn(epoch + 101, 250_000), device_id="live_gp")
+        self.assertEqual(live_stops, [])
+        clk[:] = [200.60, epoch + 200.60]
+        live_b.feed(
+            ev(tg.EV_KEY, 0x2C4, 1, epoch + 200, 0) + ev(tg.EV_KEY, 0x2C7, 1, epoch + 200, 0) + syn(epoch + 200, 0),
+            device_id="live_gp",
+        )
+        clk[:] = [201.21, epoch + 201.21]
+        live_b.feed(ev(tg.EV_KEY, 0x2C7, 0, epoch + 201, 210_000) + syn(epoch + 201, 210_000), device_id="live_gp")
+        self.assertEqual(len(live_stops), 1)
 
         # R3 New: deferred taps never survive STOP (pressed during STOP or pressed before STOP).
         events = []

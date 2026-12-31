@@ -50,6 +50,11 @@ _ABORT_LEAD = re.compile(
     r"(?:\b|,|\s)",
     re.I,
 )
+def _normalize_negation_text(text: str) -> str:
+    # Normalize hyphens, dashes, and slashes to spaces while keeping apostrophes in contractions.
+    return re.sub(r"[-–—/]+", " ", str(text or ""))
+
+
 _NEGATION_RE = re.compile(
     r"\b(?:no|not|nor|none|never|nothing|nobody|neither|"
     r"don['’]?t|doesn['’]?t|didn['’]?t|won['’]?t|wouldn['’]?t|can['’]?t|cannot|"
@@ -57,7 +62,12 @@ _NEGATION_RE = re.compile(
     r"haven['’]?t|hasn['’]?t|hadn['’]?t|mustn['’]?t|needn['’]?t|mightn['’]?t|"
     r"do not|did not|does not|would not|will not|should not|could not|"
     r"have not|has not|had not|must not|need not|"
-    r"except|without|besides|exclud(?:e|es|ing|ed)|reject(?:s|ing|ed)?|skip(?:s|ping|ped)?|wrong|"
+    r"except(?: for)?|apart from|aside from|save for|barring|minus|"
+    r"without|besides|exclud(?:e|es|ing|ed)|reject(?:s|ing|ed)?|skip(?:s|ping|ped)?|wrong|"
+    r"forget(?:s|ting)?|forgot(?:ten)?|never ?mind|scratch that|"
+    r"off the table|out of the question|out of bounds|not an option|no go|"
+    r"disregard(?:s|ing|ed)?|set aside|put aside|toss(?:es|ing|ed)?(?: aside| out)?|"
+    r"throw(?:s|ing)? (?:out|away)|threw (?:out|away)|bin(?:s|ning|ned)?|trash(?:es|ing|ed)?|"
     r"avoid(?:s|ing|ed)?|omit(?:s|ting|ted)?|ignor(?:e|es|ing|ed)|pass(?:es|ing|ed)? on|"
     r"stay(?:s|ing|ed)? away|keep(?:s|ing)? away|kept away|steer(?:s|ing|ed)? clear|"
     r"leave(?:s)? out|leaving out|left out|rule(?:s)? out|ruling out|ruled out|"
@@ -701,7 +711,7 @@ def resolve_clarification(
             "why_line": "Okay, I stopped and did nothing. Tell me what you want to do instead.",
             "clarification": None,
         }
-    if _NEGATION_RE.search(cleaned):
+    if _NEGATION_RE.search(_normalize_negation_text(cleaned)):
         return _build_clarification(
             ctx["candidates"],
             missing_fields=["choice"],

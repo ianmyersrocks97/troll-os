@@ -241,6 +241,38 @@ for (const [label, mod] of [['client', clientBus], ['room', roomBus]]) {
     ctl.setStopped(false)
     ctl.pollGamepad({...makeGamepad([]), index: 0, id: 'Xbox-Same'}, 16)
     assert.equal(events.filter(e => e.action === 'toggle_gesture_bridge').length, 0)
+
+    // M2 (R6): precision (F14 / P2) pressed during STOP resets on STOP and requires fresh valid down after clear.
+    events.length = 0
+    ctl.setStopped(true)
+    ctl.handleKey('F14', true, 0)
+    assert.equal(ctl.isPrecisionHeld(), false)
+    ctl.setStopped(false)
+    const gAfterStop = ctl.ingestGesture('G01', {dx: 4})
+    assert.equal(gAfterStop.scale, 1)
+    assert.equal(gAfterStop.dx, 4)
+    assert.equal(ctl.isPrecisionHeld(), false)
+    ctl.tick(16)
+    assert.equal(ctl.isPrecisionHeld(), false)
+    ctl.handleKey('F14', false, 0)
+    assert.equal(events.filter(e => e.action === 'edit_precision_hold').length, 0)
+    ctl.handleKey('F14', true, 0)
+    assert.equal(ctl.isPrecisionHeld(), true)
+    assert.deepEqual(events.filter(e => e.action === 'edit_precision_hold').map(e => e.phase), ['down'])
+    ctl.handleKey('F14', false, 0)
+    assert.deepEqual(events.filter(e => e.action === 'edit_precision_hold').map(e => e.phase), ['down', 'up'])
+
+    // Pre-STOP F14 held across STOP emits zero unmatched up after clear.
+    events.length = 0
+    ctl.handleKey('F14', true, 0)
+    assert.equal(ctl.isPrecisionHeld(), true)
+    events.length = 0
+    ctl.setStopped(true)
+    assert.equal(ctl.isPrecisionHeld(), false)
+    ctl.setStopped(false)
+    ctl.handleKey('F14', false, 0)
+    assert.equal(ctl.isPrecisionHeld(), false)
+    assert.equal(events.filter(e => e.action === 'edit_precision_hold').length, 0)
   })
 }
 
@@ -257,7 +289,7 @@ test('H1/H2/R4: client jobs.js, controls.js, genesis main.mjs/places.mjs/intent-
   assert.match(jobsSrc, /const req = \{seq: \+\+snapshotSeq, ev: stopEventEpoch\}/)
   assert.match(jobsSrc, /if \(req\.seq != null && req\.seq <= appliedSnapshotSeq\) return false/)
   assert.match(jobsSrc, /getRequestToken: \(\) => \(\{seq: \+\+snapshotSeq, ev: stopEventEpoch\}\)/)
-  assert.match(jobsSrc, /applyStop\(extractStopLatched\(e\)\)/)
+  assert.match(jobsSrc, /applyStop\(extractStopLatched\(e\), \{kind: 'sse_clear', gen: extractStopGen\(e\)\}\)/)
   assert.match(worldMainSrc, /unifiedInput\.tick\(inputDtMs\)/)
   assert.match(worldMainSrc, /gamepaddisconnected/)
   assert.match(worldMainSrc, /unifiedInput\.clearKeyboard\(\)/)
@@ -267,16 +299,23 @@ test('H1/H2/R4: client jobs.js, controls.js, genesis main.mjs/places.mjs/intent-
   assert.match(genesisMainSrc, /gamepaddisconnected/)
   assert.match(genesisMainSrc, /let stopEventEpoch=0,snapshotSeq=0,appliedSnapshotSeq=0,clearEpoch=0/)
   assert.match(genesisMainSrc, /if\(req\.seq!=null&&req\.seq<=appliedSnapshotSeq\)return false/)
-  assert.match(genesisMainSrc, /if\(latched===true\)clearEpoch\+\+/)
+  assert.match(genesisMainSrc, /if\(latched===true\)\{localStopGenFloor=Math\.max\(localStopGenFloor,gen\);clearEpoch\+\+\}/)
   assert.match(genesisMainSrc, /getStopEpoch:\(\)=>\(\{kind:'clear',ev:stopEventEpoch,clear:clearEpoch\}\)/)
   assert.match(genesisMainSrc, /getRequestToken:\(\)=>\(\{seq:\+\+snapshotSeq,ev:stopEventEpoch\}\)/)
   assert.match(genesisMainSrc, /syncStopSnapshot\(ev\.snapshot,ev\.requestToken\?\?null\)/)
   assert.match(genesisMainSrc, /addEventListener\('keydown',e=>\{\s*if\(e\.isComposing\|\|!Object\.hasOwn\(PADDLE_KEY_FALLBACKS,e\.code\)\)return[\s\S]*?\},true\)/)
   assert.match(placesSrc, /const reqEpoch=api\.getStopEpoch\?\.\(\)\?\?null/)
-  assert.match(placesSrc, /api\.onStopState\?\.\(latched,reqEpoch\)/)
   assert.match(runnerSrc, /pendingClarification=/)
   assert.match(runnerSrc, /!pendingClarification\)close\(\)/)
   assert.match(runnerSrc, /button\('Start over',\(\)=>\{reset\(\);\$\('command'\)\.value='';\$\('command'\)\.focus\(\)\}\)/)
+  assert.match(jobsSrc, /client\.whenReady\(startLive\)/)
+  assert.match(jobsSrc, /extractStopGen/)
+  assert.match(jobsSrc, /kind: 'sse_clear'/)
+  assert.match(jobsSrc, /localStopGenFloor/)
+  assert.match(genesisMainSrc, /extractStopGen/)
+  assert.match(genesisMainSrc, /kind:'sse_clear'/)
+  assert.match(genesisMainSrc, /localStopGenFloor/)
+  assert.match(placesSrc, /reqEpoch\?\{\.\.\.reqEpoch,gen:stopGen\}/)
   assert.match(coordSrc, /clarification_context:clarificationContext/)
   assert.match(coordSrc, /const requestToken = getRequestToken\?\.\(\) \?\? null/)
 })
@@ -367,4 +406,138 @@ test('H1 (R5): createJobs applies startup STOP snapshot when poll #2 fails, igno
     await flush()
     assert.deepEqual(stopStates, [])
   })
+})
+
+test('H2/H3 (R6): createJobs supports late-armed kiosk startup and rejects stale/unversioned clear_stop SSE after local STOP', async () => {
+  const {createJobs} = await import('../src/world/jobs.js')
+  const prevDoc = globalThis.document
+  const prevLoc = globalThis.location
+  const prevWorker = globalThis.Worker
+  const prevWin = globalThis.window
+  const prevFetch = globalThis.fetch
+
+  class FakeWorker {
+    postMessage() {}
+    terminate() {}
+  }
+
+  const flush = () => new Promise(r => setTimeout(r, 25))
+
+  // H2 (R6): start with data-hg-kiosk="0", arm to "1", dispatch hg-kiosk-ready.
+  {
+    let attr = '0'
+    const target = new EventTarget()
+    const snapshotCalls = []
+    const stopStates = []
+    const doc = Object.assign(target, {
+      documentElement: {getAttribute: name => (name === 'data-hg-kiosk' ? attr : null)},
+      querySelector: () => null,
+    })
+    doc.addEventListener('hg-kiosk-call', ev => {
+      const msg = JSON.parse(ev.detail)
+      const reply = payload => doc.dispatchEvent(new CustomEvent('hg-kiosk-reply', {detail: JSON.stringify({id: msg.id, ...payload})}))
+      if (msg.path === '/api/snapshot') {
+        snapshotCalls.push({reply})
+        return
+      }
+      reply({ok: true, result: {tasks: []}})
+    })
+    globalThis.document = doc
+    globalThis.location = {protocol: 'file:', hostname: ''}
+    globalThis.Worker = FakeWorker
+    globalThis.window = {__HG_KIOSK__: true}
+    const jobs = await createJobs({
+      store: {get: async () => null, put: async () => {}},
+      workerSource: '',
+      onEvent: () => {},
+      onLive: () => {},
+      onStopState: v => stopStates.push(v),
+    })
+    try {
+      await flush()
+      assert.equal(snapshotCalls.length, 0)
+      attr = '1'
+      doc.dispatchEvent(new Event('hg-kiosk-ready'))
+      await flush()
+      assert.ok(snapshotCalls.length >= 1)
+      snapshotCalls[0].reply({ok: true, result: {stop_generation: 1, control_state: {stop_latched: true}}})
+      await flush()
+      assert.deepEqual(stopStates, [true])
+    } finally {
+      jobs.dispose()
+    }
+
+    // Disposed before hg-kiosk-ready must never start polling.
+    attr = '0'
+    snapshotCalls.length = 0
+    const jobs2 = await createJobs({
+      store: {get: async () => null, put: async () => {}},
+      workerSource: '',
+      onEvent: () => {},
+      onLive: () => {},
+      onStopState: () => {},
+    })
+    jobs2.dispose()
+    attr = '1'
+    doc.dispatchEvent(new Event('hg-kiosk-ready'))
+    await flush()
+    assert.equal(snapshotCalls.length, 0)
+  }
+
+  // H3 (R6): stale clear_stop SSE (gen 1) and unversioned clear_stop rejected after local STOP (floor 2); gen 2 accepted.
+  {
+    const stopStates = []
+    let sseController = null
+    const metaJson = JSON.stringify({baseUrl: 'http://127.0.0.1:8765', token: 'tok'})
+    const doc = Object.assign(new EventTarget(), {
+      documentElement: {getAttribute: () => null},
+      querySelector: sel => sel === 'meta[name="hg-coordinator"]' ? {getAttribute: () => metaJson} : null,
+    })
+    const enc = new TextEncoder()
+    const pushSse = obj => sseController?.enqueue(enc.encode(`data: ${JSON.stringify(obj)}\n\n`))
+
+    globalThis.document = doc
+    globalThis.location = {protocol: 'http:', hostname: '127.0.0.1'}
+    globalThis.Worker = FakeWorker
+    globalThis.fetch = async url => {
+      if (String(url).endsWith('/api/events')) {
+        const body = new ReadableStream({start(c) { sseController = c }})
+        return {ok: true, body}
+      }
+      if (String(url).endsWith('/api/tasks')) {
+        return {ok: true, json: async () => ({tasks: []})}
+      }
+      return {ok: true, json: async () => ({stop_generation: 0, control_state: {stop_latched: false}})}
+    }
+
+    const jobs = await createJobs({
+      store: {get: async () => null, put: async () => {}},
+      workerSource: '',
+      onEvent: () => {},
+      onLive: () => {},
+      onStopState: v => stopStates.push(v),
+    })
+    try {
+      await flush()
+      pushSse({type: 'stop', stop_generation: 1, result: {ok: true, stopped: true, override: 'stop'}})
+      await flush()
+      jobs.stopAll() // advances localStopGenFloor to 2
+      stopStates.length = 0
+      pushSse({type: 'override', kind: 'clear_stop', stop_generation: 1, control_state: {stop_latched: false}})
+      pushSse({type: 'override', kind: 'clear_stop', control_state: {stop_latched: false}})
+      await flush()
+      assert.equal(stopStates.includes(false), false)
+      pushSse({type: 'override', kind: 'clear_stop', stop_generation: 2, control_state: {stop_latched: false}})
+      await flush()
+      assert.deepEqual(stopStates, [false])
+    } finally {
+      try { sseController?.close() } catch {}
+      jobs.dispose()
+      globalThis.document = prevDoc
+      globalThis.location = prevLoc
+      globalThis.Worker = prevWorker
+      globalThis.window = prevWin
+      globalThis.fetch = prevFetch
+    }
+  }
 })

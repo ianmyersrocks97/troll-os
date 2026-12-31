@@ -280,6 +280,9 @@ def test_codex_round1_security_and_clarifier_regressions(client):
         "I rejected Xbox controller settings",
         "I excluded Xbox controller settings",
         "Rule the Xbox controller settings on this PC out",
+        "Forget Xbox controller settings",
+        "Xbox controller settings are off the table",
+        "I ruled-out Xbox controller settings",
     ):
         r_m4 = client.post("/api/comp/intent/plan", headers=USER, json={"text": neg_reply, "clarification_context": c_ctx})
         assert r_m4.status_code == 200, (neg_reply, r_m4.text)
@@ -307,3 +310,19 @@ def test_codex_round1_security_and_clarifier_regressions(client):
     assert kiosk_intent._safe_clarification({**base_clar, "round": 99}) is None
     assert kiosk_intent._safe_clarification({**base_clar, "candidates": [{**base_cand, "index": True}]}) is None
     assert kiosk_intent._safe_clarification({**base_clar, "candidates": [{**base_cand, "id": "x" * 65}]}) is None
+
+
+def test_stop_and_clear_stop_include_monotonic_stop_generation(client):
+    s1 = client.post("/api/stop", headers=USER)
+    assert s1.status_code == 200, s1.text
+    g1 = s1.json().get("stop_generation")
+    assert isinstance(g1, int) and g1 >= 1
+
+    c1 = client.post("/api/system/clear-stop", headers=USER)
+    assert c1.status_code == 200, c1.text
+    assert c1.json().get("stop_generation") == g1
+
+    s2 = client.post("/api/stop", headers=USER)
+    assert s2.status_code == 200, s2.text
+    g2 = s2.json().get("stop_generation")
+    assert isinstance(g2, int) and g2 > g1

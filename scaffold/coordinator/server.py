@@ -3111,13 +3111,14 @@ def create_app(
                 "ok": not incomplete,
                 "incomplete": incomplete,
                 "errors": all_errors,
+                "stop_generation": _f17_gates.stop_gen,
                 "paused_tasks": stages["paused_tasks"],
                 "sensors": stages["sensors"],
                 "phone_stop": {**stages["phone_stop"], "incomplete": incomplete, "errors": all_errors},
             }
             _publish_stop(incomplete)
             # Events reach every page: no task names. A guest never sees the private person's tasks either.
-            hub.publish({"type": "override", "result": {k: v for k, v in res.items() if k not in ("paused_tasks", "errors", "phone_stop")}})
+            hub.publish({"type": "override", "stop_generation": _f17_gates.stop_gen, "result": {k: v for k, v in res.items() if k not in ("paused_tasks", "errors", "phone_stop")}})
             if _is_guest_active():
                 res = _guest_stop(incomplete)
             if incomplete:
@@ -3237,7 +3238,7 @@ def create_app(
     def _publish_stop(incomplete: bool) -> None:
         """Every open page hears that STOP happened, never which private tasks it paused."""
         try:
-            hub.publish({"type": "stop", "result": {"ok": not incomplete, "stopped": True, "override": "stop"}})
+            hub.publish({"type": "stop", "stop_generation": _f17_gates.stop_gen, "result": {"ok": not incomplete, "stopped": True, "override": "stop"}})
         except Exception:
             pass
 
@@ -3377,7 +3378,7 @@ def create_app(
                 sm_res: dict[str, Any] | None = None
                 do_stop_failed = False
                 try:
-                    res = _do_stop(open_membrane, open_tasks, hub, voice_ctrl=voice_ctrl)
+                    res = _do_stop(open_membrane, open_tasks, hub, voice_ctrl=voice_ctrl, stop_generation=_f17_gates.stop_gen)
                     mem_errs.extend(str(e) for e in (res.get("membrane_errors") or []))
                     pause_errs.extend(str(e) for e in (res.get("pause_errors") or []))
                 except Exception as exc:
@@ -3519,6 +3520,7 @@ def create_app(
                     **res,
                     "ok": not incomplete,
                     "stop_latched": latched,
+                    "stop_generation": _f17_gates.stop_gen,
                     "incomplete": incomplete,
                     "errors": all_errors,
                     "paused_tasks": merged_paused,
@@ -4166,6 +4168,7 @@ def create_app(
                 headers={"Cache-Control": "no-store"},
             )
         start_stop_epoch = _current_stop_epoch()
+        start_stop_gen = _f17_gates.stop_gen
         from scaffold.coordinator.f17_http import read_json
         body = await read_json(request, allow_empty=True, any_keys=True, max_bytes=65_536)
         pm = _get_stage6_profiles()
@@ -4271,8 +4274,8 @@ def create_app(
             except OSError:
                 raise HTTPException(503, "The clear is not complete. Stop remains active.") from None
             await asyncio.to_thread(_release_local_models, start_stop_epoch)
-            hub.publish({"type": "override", "kind": "clear_stop", "control_state": cs})
-            return {"ok": True, "stop_latched": cs["stop_latched"], "control_state": cs, "safe_mode": sm_res}
+            hub.publish({"type": "override", "kind": "clear_stop", "stop_generation": start_stop_gen, "control_state": cs})
+            return {"ok": True, "stop_latched": cs["stop_latched"], "stop_generation": start_stop_gen, "control_state": cs, "safe_mode": sm_res}
         raw_grant = body.get("grant_envelope")
         if raw_grant is not None and not isinstance(raw_grant, dict):
             raise HTTPException(status_code=400, detail="grant_envelope must be an object")
@@ -4530,8 +4533,8 @@ def create_app(
                 )
             sm.clear_retry_drains()
             await asyncio.to_thread(_release_local_models, start_stop_epoch)
-            hub.publish({"type": "override", "kind": "clear_stop", "control_state": cs})
-            return {"ok": True, "stop_latched": cs["stop_latched"], "control_state": cs, "safe_mode": sm_res}
+            hub.publish({"type": "override", "kind": "clear_stop", "stop_generation": start_stop_gen, "control_state": cs})
+            return {"ok": True, "stop_latched": cs["stop_latched"], "stop_generation": start_stop_gen, "control_state": cs, "safe_mode": sm_res}
 
     # ---- Focus 4 Voice Loop, Harmonia State/Wind-Down, and Audio Studio routes ----
 
@@ -5129,6 +5132,7 @@ def create_app(
                 out = {
                     **res,
                     "ok": not incomplete,
+                    "stop_generation": _f17_gates.stop_gen,
                     "paused_tasks": stages["paused_tasks"],
                     "sensors": stages["sensors"],
                     "phone_stop": {**stages["phone_stop"], "incomplete": incomplete, "errors": all_errors},
@@ -10302,7 +10306,7 @@ def create_app(
         # from_voice=False: a spoken stop is never dropped as mic echo.
         res = _voice_transcript("stop", {}, from_voice=False)
         try:
-            hub.publish({"type": "voice", "payload": {"state": voice_ctrl.state, "command": "stop"}})
+            hub.publish({"type": "voice", "stop_generation": _f17_gates.stop_gen, "payload": {"state": voice_ctrl.state, "command": "stop"}})
         except Exception:
             pass
         return res
@@ -10646,6 +10650,7 @@ def _do_stop(
     hub: EventHub,
     *,
     voice_ctrl: VoiceSessionController | None = None,
+    stop_generation: int | None = None,
 ) -> dict[str, Any]:
     voice_res: dict[str, Any] | None = None
     if voice_ctrl is not None:
@@ -10693,7 +10698,7 @@ def _do_stop(
         out["active_selection"] = voice_res["active_selection"]
         out["voice_state"] = voice_res["state"]
     try:
-        hub.publish({"type": "stop", "result": {"ok": not (membrane_errors or pause_errors), "stopped": True, "override": "stop"}})
+        hub.publish({"type": "stop", "stop_generation": stop_generation, "result": {"ok": not (membrane_errors or pause_errors), "stopped": True, "override": "stop"}})
     except Exception:
         pass
     return out

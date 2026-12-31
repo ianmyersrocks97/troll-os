@@ -185,6 +185,8 @@ class _DeviceState:
     monotonic_clock: bool = True
     clock_offset_us: int | None = None
     last_raw_us: int | None = None
+    paired_offset_us: int | None = None
+    live_open_offset_us: int | None = None
 
     def reset(self, *, dropping: bool = False) -> None:
         self.held.clear()
@@ -203,6 +205,8 @@ class _DeviceState:
         self.pending_frame.clear()
         self.clock_offset_us = None
         self.last_raw_us = None
+        self.paired_offset_us = None
+        self.live_open_offset_us = None
 
 
 class GamepadBridge:
@@ -221,7 +225,9 @@ class GamepadBridge:
         context: str = "everywhere",
         stick_max: float = STICK_MAX,
         trigger_max: float = TRIGGER_MAX,
+        clock: Callable[[], tuple[float, float]] | None = None,
     ) -> None:
+        self._clock = clock
         self.on_action = on_action
         self.on_stop = on_stop
         self.is_stopped = is_stopped
@@ -306,22 +312,98 @@ class GamepadBridge:
     def forget_device(self, device_id: str) -> None:
         self._devices.pop(device_id, None)
 
-    def set_clock_monotonic(self, device_id: str, ok: bool) -> None:
+    def _sample_clock_us(self) -> tuple[int, int]:
+        if self._clock is not None:
+            m, r = self._clock()
+            return int(round(m * _US)), int(round(r * _US))
+        return time.monotonic_ns() // 1000, time.time_ns() // 1000
+
+    def set_clock_monotonic(
+        self,
+        device_id: str,
+        ok: bool,
+        *,
+        now: float | None = None,
+        realtime_now: float | None = None,
+    ) -> None:
         dev = self._dev(device_id)
         dev.monotonic_clock = bool(ok)
+        if not ok:
+            if now is not None and realtime_now is not None:
+                dev.paired_offset_us = int(round(now * _US)) - int(round(realtime_now * _US))
+            elif now is None and realtime_now is None:
+                mono_us, rt_us = self._sample_clock_us()
+                dev.live_open_offset_us = mono_us - rt_us
 
     def _normalize_batch_us(
         self,
         dev: _DeviceState,
         events: list[tuple[int, int, int, int, int]],
         fallback_us: int,
+        *,
+        realtime_us: int | None = None,
+        live_clock: bool = False,
     ) -> list[int]:
-        raw_ts = [sec * _US + usec for sec, usec, _k, _c, _v in events if sec or usec]
-        needs_norm = bool(raw_ts) and (
-            (not dev.monotonic_clock) or (max(raw_ts) >= _EPOCH_US and fallback_us < _EPOCH_US)
+        raw_items = [(i, sec * _US + usec) for i, (sec, usec, _k, _c, _v) in enumerate(events) if sec or usec]
+        needs_norm = bool(raw_items) and (
+            (not dev.monotonic_clock) or (max(ts for _, ts in raw_items) >= _EPOCH_US and fallback_us < _EPOCH_US)
         )
         if not needs_norm:
             return [(sec * _US + usec) if (sec or usec) else fallback_us for sec, usec, _k, _c, _v in events]
+        split_idx = None
+        for k in range(1, len(raw_items)):
+            if raw_items[k][1] < raw_items[k - 1][1]:
+                split_idx = raw_items[k][0]
+                break
+        if realtime_us is not None:
+            curr_off = fallback_us - realtime_us
+            prev_off = dev.paired_offset_us
+            if prev_off is None and live_clock:
+                prev_off = dev.live_open_offset_us
+            fwd_idx = None
+            if prev_off is not None and curr_off < prev_off:
+                for idx, ts in raw_items:
+                    if ts + prev_off > fallback_us:
+                        fwd_idx = idx
+                        break
+            prev_last_us = dev.last_us
+            out: list[int] = []
+            for idx, (sec, usec, _k, _c, _v) in enumerate(events):
+                if not (sec or usec):
+                    out.append(fallback_us)
+                    continue
+                ts = sec * _US + usec
+                if prev_off is not None and curr_off > prev_off:
+                    if (split_idx is not None and idx < split_idx) or (ts + curr_off > fallback_us and ts + prev_off <= fallback_us):
+                        use_off = prev_off
+                    else:
+                        use_off = curr_off
+                elif prev_off is not None and curr_off < prev_off:
+                    if fwd_idx is not None:
+                        use_off = prev_off if idx < fwd_idx else curr_off
+                    elif prev_last_us is not None and ts + curr_off < prev_last_us and ts + prev_off <= fallback_us:
+                        use_off = prev_off
+                    else:
+                        use_off = curr_off
+                else:
+                    use_off = curr_off
+                out.append(min(ts + use_off, fallback_us))
+            dev.paired_offset_us = curr_off
+            dev.last_raw_us = raw_items[-1][1]
+            return out
+        if split_idx is not None:
+            post_off = fallback_us - raw_items[-1][1]
+            pre_off = dev.clock_offset_us
+            if pre_off is None:
+                pre_off = fallback_us - max(ts for i, ts in raw_items if i < split_idx)
+            dev.clock_offset_us = post_off
+            dev.last_raw_us = raw_items[-1][1]
+            return [
+                min(sec * _US + usec + (pre_off if idx < split_idx else post_off), fallback_us)
+                if (sec or usec) else fallback_us
+                for idx, (sec, usec, _k, _c, _v) in enumerate(events)
+            ]
+        raw_ts = [ts for _, ts in raw_items]
         min_raw, max_raw = min(raw_ts), max(raw_ts)
         off = dev.clock_offset_us
         hold_active = (
@@ -627,13 +709,26 @@ class GamepadBridge:
                         out.append(ev)
         return out
 
-    def feed(self, raw: bytes, now: float | None = None, *, device_id: str = "default") -> list[dict]:
+    def feed(
+        self,
+        raw: bytes,
+        now: float | None = None,
+        *,
+        device_id: str = "default",
+        realtime_now: float | None = None,
+    ) -> list[dict]:
         """Decode raw struct input_event bytes; hold incomplete frames per device until SYN_REPORT."""
         self._sync_stop()
-        fallback_us = time.monotonic_ns() // 1000 if now is None else int(round(now * _US))
+        if now is None and realtime_now is None:
+            fallback_us, realtime_us = self._sample_clock_us()
+            live_clock = True
+        else:
+            fallback_us = self._sample_clock_us()[0] if now is None else int(round(now * _US))
+            realtime_us = None if realtime_now is None else int(round(realtime_now * _US))
+            live_clock = False
         dev = self._dev(device_id)
         events = [EVENT.unpack_from(raw, at) for at in range(0, len(raw) - EVENT.size + 1, EVENT.size)]
-        ev_times = self._normalize_batch_us(dev, events, fallback_us)
+        ev_times = self._normalize_batch_us(dev, events, fallback_us, realtime_us=realtime_us, live_clock=live_clock)
         out: list[dict] = []
         for (_sec, _usec, kind, code, value), ev_us in zip(events, ev_times):
             if dev.last_us is not None and ev_us < dev.last_us:
