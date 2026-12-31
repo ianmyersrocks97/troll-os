@@ -98,7 +98,9 @@ class Keys:
         self.clock_offset_us = {}
         self.last_raw_us = {}
         self.paired_offset_us = {}
+        self.paired_sample_us = {}
         self.live_open_offset_us = {}
+        self.live_open_sample_us = {}
 
     def _sample_clock_us(self):
         if self._clock is not None:
@@ -106,14 +108,30 @@ class Keys:
             return int(round(m * _US)), int(round(r * _US))
         return time.monotonic_ns() // 1000, time.time_ns() // 1000
 
+    def _refresh_clock_samples(self, mono_us, rt_us):
+        new_off = mono_us - rt_us
+        for who, is_mono in list(self.monotonic_clock.items()):
+            if is_mono:
+                continue
+            prev_off = self.paired_offset_us.get(who)
+            if prev_off is None:
+                prev_off = self.live_open_offset_us.get(who)
+            # Only refresh sample time when offset is steady (<=10ms); preserve pre-step offset for unread events.
+            if prev_off is None or abs(new_off - prev_off) <= 10_000:
+                self.paired_offset_us[who] = new_off
+                self.paired_sample_us[who] = mono_us
+
     def set_clock_monotonic(self, who, ok, *, now=None, realtime_now=None):
         self.monotonic_clock[who] = bool(ok)
         if not ok:
             if now is not None and realtime_now is not None:
-                self.paired_offset_us[who] = int(round(now * _US)) - int(round(realtime_now * _US))
+                mono_us = int(round(now * _US))
+                self.paired_offset_us[who] = mono_us - int(round(realtime_now * _US))
+                self.paired_sample_us[who] = mono_us
             elif now is None and realtime_now is None:
                 mono_us, rt_us = self._sample_clock_us()
                 self.live_open_offset_us[who] = mono_us - rt_us
+                self.live_open_sample_us[who] = mono_us
 
     def _normalize_batch_us(self, who, events, fallback_us, *, realtime_us=None, live_clock=False):
         raw_items = [(i, sec * _US + usec) for i, (sec, usec, _k, _c, _v) in enumerate(events) if sec or usec]
@@ -129,8 +147,10 @@ class Keys:
         if realtime_us is not None:
             curr_off = fallback_us - realtime_us
             prev_off = self.paired_offset_us.get(who)
+            prev_sample_us = self.paired_sample_us.get(who)
             if prev_off is None and live_clock:
                 prev_off = self.live_open_offset_us.get(who)
+                prev_sample_us = self.live_open_sample_us.get(who)
             fwd_idx = None
             if prev_off is not None and curr_off < prev_off:
                 for idx, ts in raw_items:
@@ -138,6 +158,8 @@ class Keys:
                         fwd_idx = idx
                         break
             prev_last_us = self.last_us.get(who)
+            floor_candidates = [x for x in (prev_last_us, prev_sample_us) if x is not None]
+            floor_us = max(floor_candidates) if floor_candidates else None
             out = []
             for idx, (sec, usec, _k, _c, _v) in enumerate(events):
                 if not (sec or usec):
@@ -152,7 +174,7 @@ class Keys:
                 elif prev_off is not None and curr_off < prev_off:
                     if fwd_idx is not None:
                         use_off = prev_off if idx < fwd_idx else curr_off
-                    elif prev_last_us is not None and ts + curr_off < prev_last_us and ts + prev_off <= fallback_us:
+                    elif floor_us is not None and ts + curr_off < floor_us and ts + prev_off <= fallback_us:
                         use_off = prev_off
                     else:
                         use_off = curr_off
@@ -160,6 +182,7 @@ class Keys:
                     use_off = curr_off
                 out.append(min(ts + use_off, fallback_us))
             self.paired_offset_us[who] = curr_off
+            self.paired_sample_us[who] = fallback_us
             self.last_raw_us[who] = raw_items[-1][1]
             return out
         if split_idx is not None:
@@ -261,8 +284,14 @@ class Keys:
             pressed = True
         return pressed
 
-    def tick(self, now=None):
-        now_us = time.monotonic_ns() // 1000 if now is None else int(round(now * _US))
+    def tick(self, now=None, *, realtime_now=None):
+        if now is None and realtime_now is None:
+            now_us, rt_us = self._sample_clock_us()
+            self._refresh_clock_samples(now_us, rt_us)
+        else:
+            now_us = self._sample_clock_us()[0] if now is None else int(round(now * _US))
+            if realtime_now is not None:
+                self._refresh_clock_samples(now_us, int(round(realtime_now * _US)))
         return self._tick_us(now_us)
 
     def next_deadline(self, now=None):
@@ -282,7 +311,9 @@ class Keys:
         self.clock_offset_us.pop(who, None)
         self.last_raw_us.pop(who, None)
         self.paired_offset_us.pop(who, None)
+        self.paired_sample_us.pop(who, None)
         self.live_open_offset_us.pop(who, None)
+        self.live_open_sample_us.pop(who, None)
 
     def forget(self, who):
         self._clear_state(who)

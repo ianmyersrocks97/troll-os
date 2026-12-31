@@ -267,7 +267,7 @@ def test_codex_round1_security_and_clarifier_regressions(client):
     assert r_pick.json()["desktop_picker_query"] == "Settings"
     assert r_pick.json()["clarification"] is None
 
-    # M4 (R2+R3+R4+R5): contractions and separated exclusion phrases never select the rejected option.
+    # M4 (R2+R3+R4+R5+R7): contractions, separated exclusions, and non-allowlisted replies never select an option.
     for neg_reply in (
         "I didn't mean the controller",
         "I wouldn't pick the controller",
@@ -283,16 +283,37 @@ def test_codex_round1_security_and_clarifier_regressions(client):
         "Forget Xbox controller settings",
         "Xbox controller settings are off the table",
         "I ruled-out Xbox controller settings",
+        "Xbox controller settings: nope",
+        "Xbox controller settings, nah",
+        "Get rid of Xbox controller settings",
+        "Xbox controller settings are a non-starter",
+        "I ruled\u2010out Xbox controller settings",
+        "I ruled\u2011out Xbox controller settings",
     ):
         r_m4 = client.post("/api/comp/intent/plan", headers=USER, json={"text": neg_reply, "clarification_context": c_ctx})
         assert r_m4.status_code == 200, (neg_reply, r_m4.text)
         assert r_m4.json()["status"] == "needs_input"
         assert r_m4.json().get("desktop_picker_query") is None, neg_reply
+        assert r_m4.json().get("model_calls") == 0, neg_reply
 
-    # Positive reply still resolves cleanly to desktop_picker_query.
+    # Positive replies still resolve cleanly.
     r_pos = client.post("/api/comp/intent/plan", headers=USER, json={"text": "open Xbox controller settings", "clarification_context": c_ctx})
     assert r_pos.status_code == 200, r_pos.text
     assert r_pos.json().get("desktop_picker_query") == "Settings"
+    assert lc.evaluate_layman_request("make it look better")["action"] == "clarify"
+    # Mixed candidate list: "the audio one" uniquely resolves to studio:music.
+    by_id = lc.catalog_by_id()
+    mixed_ids = ("studio:music", "studio:film", "desktop:apps")
+    mixed_ctx = {
+        "draft_id": "0" * 24,
+        "round": 1,
+        "candidates": [
+            {"index": i, **{k: by_id[cid][k] for k in ("id", "label", "category", "summary", "canonical_prompt")}}
+            for i, cid in enumerate(mixed_ids, start=1)
+        ],
+    }
+    r_aud_ok = lc.resolve_clarification("the audio one", mixed_ctx)
+    assert r_aud_ok["action"] == "resolved" and r_aud_ok["chosen"]["id"] == "studio:music"
 
     # M5: explicit JSON null clarification_context rejects with 400 and never executes self-tuning commands.
     r_null = client.post("/api/comp/intent/plan", headers=USER, json={"text": "pause self tuning", "clarification_context": None})
@@ -312,17 +333,90 @@ def test_codex_round1_security_and_clarifier_regressions(client):
     assert kiosk_intent._safe_clarification({**base_clar, "candidates": [{**base_cand, "id": "x" * 65}]}) is None
 
 
-def test_stop_and_clear_stop_include_monotonic_stop_generation(client):
-    s1 = client.post("/api/stop", headers=USER)
-    assert s1.status_code == 200, s1.text
-    g1 = s1.json().get("stop_generation")
-    assert isinstance(g1, int) and g1 >= 1
+def test_stop_and_clear_stop_include_monotonic_stop_generation(client, tmp_path: Path):
+    import asyncio
+    import json
+    import threading
+    from scaffold.coordinator import f17_http
 
-    c1 = client.post("/api/system/clear-stop", headers=USER)
-    assert c1.status_code == 200, c1.text
-    assert c1.json().get("stop_generation") == g1
+    events = []
+    client.app.state.hub.listeners.append(events.append)
+    try:
+        snap0 = client.get("/api/snapshot", headers=USER)
+        assert snap0.status_code == 200, snap0.text
+        core_id = snap0.json().get("core_id")
+        assert isinstance(core_id, str) and len(core_id) >= 8
 
-    s2 = client.post("/api/stop", headers=USER)
-    assert s2.status_code == 200, s2.text
-    g2 = s2.json().get("stop_generation")
-    assert isinstance(g2, int) and g2 > g1
+        s1 = client.post("/api/stop", headers=USER)
+        assert s1.status_code == 200, s1.text
+        g1 = s1.json().get("stop_generation")
+        assert g1 == 1, s1.json()
+        assert s1.json().get("core_id") == core_id
+        stop_evs = [e for e in events if e.get("type") == "stop"]
+        assert stop_evs and stop_evs[-1]["stop_generation"] == 1 and stop_evs[-1]["core_id"] == core_id
+
+        c1 = client.post("/api/system/clear-stop", headers=USER)
+        assert c1.status_code == 200, c1.text
+        assert c1.json().get("stop_generation") == 1
+        assert c1.json().get("core_id") == core_id
+        clear_evs = [e for e in events if e.get("type") == "override" and e.get("kind") == "clear_stop"]
+        assert clear_evs and clear_evs[-1]["stop_generation"] == 1 and clear_evs[-1]["core_id"] == core_id
+
+        s2 = client.post("/api/stop", headers=USER)
+        assert s2.status_code == 200, s2.text
+        g2 = s2.json().get("stop_generation")
+        assert g2 == 2, s2.json()
+        c2 = client.post("/api/system/clear-stop", headers=USER)
+        assert c2.status_code == 200, c2.text
+        assert c2.json().get("stop_generation") == 2
+
+        # R7-3: /api/snapshot served while voice barge-in is reading its body reports stop_latched=True.
+        entered = threading.Event()
+        release = threading.Event()
+        real_read_json = f17_http.read_json
+
+        async def _paused_read_json(*args, **kwargs):
+            entered.set()
+            await asyncio.to_thread(release.wait, 10)
+            return await real_read_json(*args, **kwargs)
+
+        f17_http.read_json = _paused_read_json
+        barge_res = {}
+        try:
+            def _run_barge():
+                barge_res["resp"] = client.post("/api/voice/barge-in", headers=USER, content=b"{}")
+
+            th = threading.Thread(target=_run_barge)
+            th.start()
+            assert entered.wait(5), "voice/barge-in did not reach read_json"
+            mid_snap = client.get("/api/snapshot", headers=USER)
+            assert mid_snap.status_code == 200, mid_snap.text
+            mid_body = mid_snap.json()
+            assert mid_body["control_state"]["stop_latched"] is True, mid_body
+            assert mid_body["stop_generation"] == 3, mid_body
+            assert mid_body["core_id"] == core_id
+            release.set()
+            th.join(timeout=10)
+            assert barge_res["resp"].status_code == 200, barge_res["resp"].text
+            assert barge_res["resp"].json()["stop_generation"] == 3
+        finally:
+            release.set()
+            f17_http.read_json = real_read_json
+    finally:
+        client.app.state.hub.listeners.remove(events.append)
+
+    # R7-2: a second create_app instance on the same state_dir emits a distinct core_id.
+    html = tmp_path / "HexGenieOS2.html"
+    html.write_text("<title>layman2</title>", encoding="utf-8")
+    app2 = create_app(
+        tmp_path / "state",
+        token=USER["X-HG-Token"],
+        hive_token=HIVE["X-HG-Token"],
+        html_path=html,
+        use_dbos=False,
+    )
+    with TestClient(app2, base_url="http://127.0.0.1:8765") as c2_client:
+        snap2 = c2_client.get("/api/snapshot", headers=USER)
+        assert snap2.status_code == 200
+        assert snap2.json()["core_id"] != core_id
+        assert snap2.json()["stop_generation"] == 0

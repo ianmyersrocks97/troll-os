@@ -240,11 +240,16 @@ class F17Gates:
         self.last_close_reason: str | None = "boot"
 
     # ---- transitions (never raise) ----
-    def close_motion(self, reason: str) -> None:
+    def close_motion(self, reason: str, *, bump_stop: bool | None = None) -> None:
         with self._lock:
             # Clearing the persistent STOP latch can admit new work, never a
             # request, approval or worker that was in flight when STOP landed.
-            if reason in ("stop", "shutdown", "global_stop", "voice_stop", "barge_in_stop", "harmonia_stop"):
+            should_bump = (
+                reason in ("stop", "shutdown", "global_stop", "voice_stop", "barge_in_stop", "harmonia_stop")
+                if bump_stop is None
+                else bool(bump_stop)
+            )
+            if should_bump:
                 self.stop_gen += 1
             self.motion_gen += 1
             self.motion_open = False
@@ -307,14 +312,14 @@ class F17Gates:
                 pass
             return False
 
-    def disable_camera(self, reason: str, write_off: Callable[[], Any]) -> Any:
+    def disable_camera(self, reason: str, write_off: Callable[[], Any], *, bump_stop: bool = False) -> Any:
         """Kill, camera off or hand_pose off: close first (never raises, no I/O), then write the store under
         store_lock, so no enable that started earlier can land its write after this one."""
-        self.close_motion(reason)
+        self.close_motion(reason, bump_stop=bump_stop)
         self._refuse_store_io_under_gate_lock()
         with self.store_lock:
             # Also invalidate any enable that raced the queue between intent and persistence.
-            self.close_motion(reason)
+            self.close_motion(reason, bump_stop=False)
             return write_off()
 
     def set_other_sensor(self, token: int, enabled: bool, write: Callable[[], Any]) -> Any:

@@ -186,7 +186,9 @@ class _DeviceState:
     clock_offset_us: int | None = None
     last_raw_us: int | None = None
     paired_offset_us: int | None = None
+    paired_sample_us: int | None = None
     live_open_offset_us: int | None = None
+    live_open_sample_us: int | None = None
 
     def reset(self, *, dropping: bool = False) -> None:
         self.held.clear()
@@ -206,7 +208,9 @@ class _DeviceState:
         self.clock_offset_us = None
         self.last_raw_us = None
         self.paired_offset_us = None
+        self.paired_sample_us = None
         self.live_open_offset_us = None
+        self.live_open_sample_us = None
 
 
 class GamepadBridge:
@@ -318,6 +322,17 @@ class GamepadBridge:
             return int(round(m * _US)), int(round(r * _US))
         return time.monotonic_ns() // 1000, time.time_ns() // 1000
 
+    def _refresh_clock_samples(self, mono_us: int, rt_us: int) -> None:
+        new_off = mono_us - rt_us
+        for dev in self._devices.values():
+            if dev.monotonic_clock:
+                continue
+            prev_off = dev.paired_offset_us if dev.paired_offset_us is not None else dev.live_open_offset_us
+            # Only refresh sample time when offset is steady (<=10ms); preserve pre-step offset for unread events.
+            if prev_off is None or abs(new_off - prev_off) <= 10_000:
+                dev.paired_offset_us = new_off
+                dev.paired_sample_us = mono_us
+
     def set_clock_monotonic(
         self,
         device_id: str,
@@ -330,10 +345,13 @@ class GamepadBridge:
         dev.monotonic_clock = bool(ok)
         if not ok:
             if now is not None and realtime_now is not None:
-                dev.paired_offset_us = int(round(now * _US)) - int(round(realtime_now * _US))
+                mono_us = int(round(now * _US))
+                dev.paired_offset_us = mono_us - int(round(realtime_now * _US))
+                dev.paired_sample_us = mono_us
             elif now is None and realtime_now is None:
                 mono_us, rt_us = self._sample_clock_us()
                 dev.live_open_offset_us = mono_us - rt_us
+                dev.live_open_sample_us = mono_us
 
     def _normalize_batch_us(
         self,
@@ -358,8 +376,10 @@ class GamepadBridge:
         if realtime_us is not None:
             curr_off = fallback_us - realtime_us
             prev_off = dev.paired_offset_us
+            prev_sample_us = dev.paired_sample_us
             if prev_off is None and live_clock:
                 prev_off = dev.live_open_offset_us
+                prev_sample_us = dev.live_open_sample_us
             fwd_idx = None
             if prev_off is not None and curr_off < prev_off:
                 for idx, ts in raw_items:
@@ -367,6 +387,8 @@ class GamepadBridge:
                         fwd_idx = idx
                         break
             prev_last_us = dev.last_us
+            floor_candidates = [x for x in (prev_last_us, prev_sample_us) if x is not None]
+            floor_us = max(floor_candidates) if floor_candidates else None
             out: list[int] = []
             for idx, (sec, usec, _k, _c, _v) in enumerate(events):
                 if not (sec or usec):
@@ -381,7 +403,7 @@ class GamepadBridge:
                 elif prev_off is not None and curr_off < prev_off:
                     if fwd_idx is not None:
                         use_off = prev_off if idx < fwd_idx else curr_off
-                    elif prev_last_us is not None and ts + curr_off < prev_last_us and ts + prev_off <= fallback_us:
+                    elif floor_us is not None and ts + curr_off < floor_us and ts + prev_off <= fallback_us:
                         use_off = prev_off
                     else:
                         use_off = curr_off
@@ -389,6 +411,7 @@ class GamepadBridge:
                     use_off = curr_off
                 out.append(min(ts + use_off, fallback_us))
             dev.paired_offset_us = curr_off
+            dev.paired_sample_us = fallback_us
             dev.last_raw_us = raw_items[-1][1]
             return out
         if split_idx is not None:
@@ -496,10 +519,17 @@ class GamepadBridge:
                         emitted.append(ev)
         return emitted
 
-    def tick(self, now: float) -> list[dict]:
+    def tick(self, now: float | None = None, *, realtime_now: float | None = None) -> list[dict]:
         """Advance hold timers using integer microseconds and sync authoritative STOP state."""
         self._sync_stop()
-        return self._tick_us(int(round(now * _US)))
+        if now is None and realtime_now is None:
+            now_us, rt_us = self._sample_clock_us()
+            self._refresh_clock_samples(now_us, rt_us)
+        else:
+            now_us = self._sample_clock_us()[0] if now is None else int(round(now * _US))
+            if realtime_now is not None:
+                self._refresh_clock_samples(now_us, int(round(realtime_now * _US)))
+        return self._tick_us(now_us)
 
     def next_deadline(self, now: float) -> float | None:
         """Seconds until the next un-fired STOP chord or P3 hold timer expires."""
@@ -555,17 +585,28 @@ class GamepadBridge:
                     out.append(ev)
             dev.p3_since_us = None
             dev.p3_hold_fired = False
-            for name, pressed, allow in transitions:
-                if name == "P2":
-                    dev.precision_held = pressed and allow and not self.stopped
-                if pressed and allow and not self.stopped:
-                    dev.valid_down.add(name)
-                else:
-                    dev.valid_down.discard(name)
             if dev.stop_since_us is None:
                 dev.stop_since_us = frame_us
             elif not dev.stop_fired and (frame_us - dev.stop_since_us) >= self.stop_hold_us:
                 out.append(self._request_stop(device_id, dev, curr_reason))
+            for name, pressed, allow in transitions:
+                if name == "P2":
+                    prev_prec = dev.precision_held
+                    dev.precision_held = pressed and allow and not self.stopped
+                    if dev.precision_held != prev_prec:
+                        ev = self._emit(
+                            "edit_precision_hold",
+                            device_id,
+                            dev,
+                            phase="down" if dev.precision_held else "up",
+                            scale=self.precision_scale if dev.precision_held else 1.0,
+                        )
+                        if ev:
+                            out.append(ev)
+                if pressed and allow and not self.stopped:
+                    dev.valid_down.add(name)
+                else:
+                    dev.valid_down.discard(name)
             return out
 
         dev.stop_since_us = None
@@ -837,7 +878,7 @@ def watch(
                     bridge.forget_device(name)
                     continue
                 bridge.feed(raw, device_id=name)
-            bridge.tick(time.monotonic())
+            bridge.tick()
     finally:
         for fd in list(open_fds):
             try:

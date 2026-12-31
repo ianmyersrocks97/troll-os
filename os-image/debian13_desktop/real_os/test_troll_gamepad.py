@@ -446,6 +446,46 @@ class TrollGamepadTests(unittest.TestCase):
         clk[:] = [201.21, epoch + 201.21]  # genuine 1.21s hold
         self.assertTrue(live_keys.feed("live_gp", ev(sk.EV_KEY, 711, 0, epoch + 201, 210_000)))
 
+        # R7-5: forward clock step between press and delayed read must NOT fire STOP.
+        keys.forget("gp_r7_a")
+        keys.set_clock_monotonic("gp_r7_a", False, now=100.00, realtime_now=epoch + 100.00)
+        self.assertFalse(
+            keys.feed(
+                "gp_r7_a",
+                ev(sk.EV_KEY, 708, 1, epoch + 100, 0) + ev(sk.EV_KEY, 711, 1, epoch + 100, 0),
+                now=100.21,
+                realtime_now=epoch + 102.21,
+            )
+        )
+        self.assertFalse(
+            keys.feed(
+                "gp_r7_a",
+                ev(sk.EV_KEY, 711, 0, epoch + 102, 210_000),
+                now=100.21,
+                realtime_now=epoch + 102.21,
+            )
+        )
+        keys.forget("gp_r7_b")
+        keys.set_clock_monotonic("gp_r7_b", False, now=100.00, realtime_now=epoch + 100.00)
+        self.assertFalse(keys.tick(100.00, realtime_now=epoch + 100.00))
+        self.assertFalse(keys.tick(100.05, realtime_now=epoch + 100.30))  # step >10ms preserves pre-step sample
+        self.assertFalse(
+            keys.feed(
+                "gp_r7_b",
+                ev(sk.EV_KEY, 708, 1, epoch + 100, 0) + ev(sk.EV_KEY, 711, 1, epoch + 100, 0),
+                now=100.10,
+                realtime_now=epoch + 100.35,
+            )
+        )
+        self.assertFalse(
+            keys.feed(
+                "gp_r7_b",
+                ev(sk.EV_KEY, 711, 0, epoch + 101, 250_000),
+                now=101.00,
+                realtime_now=epoch + 101.25,
+            )
+        )
+
     def test_r3_clock_fallback_deferred_taps_monitor_and_safe_clarification(self):
         # H1 (R3): GamepadBridge normalizes realtime epoch timestamps when EVIOCSCLOCKID fails.
         stops = []
@@ -595,6 +635,54 @@ class TrollGamepadTests(unittest.TestCase):
         clk[:] = [201.21, epoch + 201.21]
         live_b.feed(ev(tg.EV_KEY, 0x2C7, 0, epoch + 201, 210_000) + syn(epoch + 201, 210_000), device_id="live_gp")
         self.assertEqual(len(live_stops), 1)
+
+        # R7-5: forward clock step between press and delayed read in GamepadBridge must NOT fire STOP.
+        r7_stops = []
+        r7_b = tg.GamepadBridge(on_stop=lambda e: (r7_stops.append(e) or True), stop_hold_s=1.2)
+        r7_b.set_clock_monotonic("r7_a", False, now=100.00, realtime_now=epoch + 100.00)
+        r7_b.feed(
+            ev(tg.EV_KEY, 0x2C4, 1, epoch + 100, 0) + ev(tg.EV_KEY, 0x2C7, 1, epoch + 100, 0) + syn(epoch + 100, 0),
+            now=100.21,
+            realtime_now=epoch + 102.21,
+            device_id="r7_a",
+        )
+        r7_b.feed(
+            ev(tg.EV_KEY, 0x2C7, 0, epoch + 102, 210_000) + syn(epoch + 102, 210_000),
+            now=100.21,
+            realtime_now=epoch + 102.21,
+            device_id="r7_a",
+        )
+        self.assertEqual(r7_stops, [])
+        r7_b.set_clock_monotonic("r7_b", False, now=100.00, realtime_now=epoch + 100.00)
+        r7_b.tick(100.05, realtime_now=epoch + 100.30)
+        r7_b.feed(
+            ev(tg.EV_KEY, 0x2C4, 1, epoch + 100, 0) + ev(tg.EV_KEY, 0x2C7, 1, epoch + 100, 0) + syn(epoch + 100, 0),
+            now=100.10,
+            realtime_now=epoch + 100.35,
+            device_id="r7_b",
+        )
+        r7_b.feed(
+            ev(tg.EV_KEY, 0x2C7, 0, epoch + 101, 250_000) + syn(epoch + 101, 250_000),
+            now=101.00,
+            realtime_now=epoch + 101.25,
+            device_id="r7_b",
+        )
+        self.assertEqual(r7_stops, [])
+
+        # R7-7: P2 pressed or released inside an unfired STOP chord emits matched down/up events.
+        p2_events = []
+        p2_b = tg.GamepadBridge(on_action=p2_events.append, on_stop=lambda _e: True, stop_hold_s=1.2)
+        p2_b.feed(ev(tg.EV_KEY, 0x2C4, 1) + ev(tg.EV_KEY, 0x2C7, 1) + SYN, now=1.0)
+        p2_b.feed(ev(tg.EV_KEY, 0x2C5, 1) + SYN, now=1.1)
+        p2_b.feed(ev(tg.EV_KEY, 0x2C4, 0) + ev(tg.EV_KEY, 0x2C7, 0) + SYN, now=1.2)
+        p2_b.feed(ev(tg.EV_KEY, 0x2C5, 0) + SYN, now=1.3)
+        self.assertEqual([e["phase"] for e in p2_events if e["action"] == "edit_precision_hold"], ["down", "up"])
+        p2_events.clear()
+        p2_b.feed(ev(tg.EV_KEY, 0x2C5, 1) + SYN, now=2.0)
+        p2_b.feed(ev(tg.EV_KEY, 0x2C4, 1) + ev(tg.EV_KEY, 0x2C7, 1) + SYN, now=2.1)
+        p2_b.feed(ev(tg.EV_KEY, 0x2C5, 0) + SYN, now=2.2)
+        p2_b.feed(ev(tg.EV_KEY, 0x2C4, 0) + ev(tg.EV_KEY, 0x2C7, 0) + SYN, now=2.3)
+        self.assertEqual([e["phase"] for e in p2_events if e["action"] == "edit_precision_hold"], ["down", "up"])
 
         # R3 New: deferred taps never survive STOP (pressed during STOP or pressed before STOP).
         events = []

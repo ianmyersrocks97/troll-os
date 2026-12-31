@@ -15,7 +15,7 @@ import forms from './shapes.json'
 import genieForms from './genie-forms.json'
 import {createHold} from './orb-hold.mjs'
 import {createPhoto} from './photo-task.mjs'
-import {createCoordinatorClient} from './coordinator-client.mjs'
+import {createCoordinatorClient,createStopStateGuard,extractCoreId,extractStopGen,extractStopLatched} from './coordinator-client.mjs'
 import {startFrameHook} from './kiosk-perf.mjs'
 import {createGenie} from './genie/index.mjs'
 import {askedPage} from './genie/menu.mjs'
@@ -49,25 +49,29 @@ const coordinator=createCoordinatorClient()
 const genieRunner=createIntentRunner(coordinator,navigate,state)
 const speech=attachSpeech(coordinator,genieRunner)
 const roleRegistry=createRoleRegistry()
-let stopEventEpoch=0,snapshotSeq=0,appliedSnapshotSeq=0,clearEpoch=0,knownStopGen=-1,localStopGenFloor=-1,awaitingLocalStopGen=false
-const extractStopLatched=snap=>{
-  if(!snap||typeof snap!=='object')return null
-  if(typeof snap.control_state?.stop_latched==='boolean')return snap.control_state.stop_latched
-  if(typeof snap.stop_latched==='boolean')return snap.stop_latched
-  return null
-}
-const extractStopGen=obj=>{
-  if(!obj||typeof obj!=='object')return null
-  for(const v of [obj.stop_generation,obj.control_state?.stop_generation,obj.result?.stop_generation]){
-    if(typeof v==='number'&&Number.isFinite(v))return v
-  }
-  return null
+let stopGuard
+const applyStopState=(latched,req=null)=>stopGuard.apply(latched,req)
+function stopWithCore(){
+  const live=coordinator.isLive()
+  stopLocal({expectAck:live,offline:!live})
+  if(!live)return
+  const ackStop=obj=>applyStopState(true,{kind:'local_stop_ack',gen:extractStopGen(obj),coreId:extractCoreId(obj)})
+  coordinator.voiceBargeIn(state.activeSelection)
+    .then(r=>{ackStop(r);photo.refreshLive?.()})
+    .catch(err=>{
+      if(extractStopGen(err?.payload)!==null){ackStop(err.payload);photo.refreshLive?.();return}
+      coordinator.stopNow()
+        .then(r=>{ackStop(r);photo.refreshLive?.()})
+        .catch(err2=>{
+          if(extractStopGen(err2?.payload)!==null){ackStop(err2.payload);photo.refreshLive?.();return}
+          applyStopState(true,{kind:'local_stop_failed'})
+        })
+    })
 }
 const unifiedInput=createUnifiedController({
   context:'everywhere',
   onStop(){
-    stopLocal()
-    if(coordinator.isLive())coordinator.voiceBargeIn(state.activeSelection).then(r=>{const g=extractStopGen(r);if(g!=null)applyStopState(true,{kind:'server_stop',gen:g});photo.refreshLive?.()}).catch(()=>coordinator.stopNow().then(r=>{const g=extractStopGen(r);if(g!=null)applyStopState(true,{kind:'server_stop',gen:g});photo.refreshLive?.()}).catch(()=>{}))
+    stopWithCore()
     signal('rest','Stopped immediately.')
   },
   onAction(ev){
@@ -207,67 +211,9 @@ function mockPlay(id){
 }
 // SF-4: stopping a recording ends its session; the bus does not stay asleep.
 // Stop playback and pending local reads before a network round trip or SSE event.
-function applyStopState(latched,req=null){
-  if(typeof latched!=='boolean')return false
-  const gen=req&&typeof req.gen==='number'&&Number.isFinite(req.gen)?req.gen:null
-  if(req?.kind==='local_stop'){
-    stopEventEpoch++;clearEpoch++
-    awaitingLocalStopGen=true
-    localStopGenFloor=Math.max(localStopGenFloor,knownStopGen+1,1)
-    unifiedInput.setStopped(true)
-    return true
-  }
-  if(req?.kind==='server_stop'){
-    stopEventEpoch++;clearEpoch++
-    if(gen!==null){
-      if(gen>=localStopGenFloor)awaitingLocalStopGen=false
-      knownStopGen=Math.max(knownStopGen,gen)
-      localStopGenFloor=Math.max(localStopGenFloor,gen)
-    }
-    unifiedInput.setStopped(true)
-    return true
-  }
-  if(req?.kind==='clear'){
-    if(req.ev!==stopEventEpoch||req.clear!==clearEpoch)return false
-    if(latched===false&&gen!==null&&gen<localStopGenFloor)return false
-    stopEventEpoch++;clearEpoch++;awaitingLocalStopGen=false
-    if(gen!==null){knownStopGen=Math.max(knownStopGen,gen);localStopGenFloor=Math.max(localStopGenFloor,gen)}
-    unifiedInput.setStopped(latched)
-    return true
-  }
-  if(req?.kind==='sse_clear'){
-    if(latched===false){
-      if(gen!==null&&(gen<localStopGenFloor||gen<knownStopGen))return false
-      if(gen===null&&(awaitingLocalStopGen||knownStopGen>=1||localStopGenFloor>=1))return false
-    }
-    stopEventEpoch++;clearEpoch++;awaitingLocalStopGen=false
-    if(gen!==null){knownStopGen=Math.max(knownStopGen,gen);localStopGenFloor=Math.max(localStopGenFloor,gen)}
-    unifiedInput.setStopped(latched)
-    return true
-  }
-  if(req!==null){
-    if(req.ev!==stopEventEpoch)return false
-    if(req.seq!=null&&req.seq<=appliedSnapshotSeq)return false
-    if(latched===false){
-      if(gen!==null&&gen<localStopGenFloor)return false
-      if(gen===null&&awaitingLocalStopGen)return false
-    }
-    if(req.seq!=null)appliedSnapshotSeq=req.seq
-    if(gen!==null){
-      knownStopGen=Math.max(knownStopGen,gen)
-      if(latched===true){localStopGenFloor=Math.max(localStopGenFloor,gen);clearEpoch++}
-      if(gen>=localStopGenFloor)awaitingLocalStopGen=false
-    }else if(latched===true){clearEpoch++}
-    unifiedInput.setStopped(latched)
-    return true
-  }
-  if(latched===true)return applyStopState(true,{kind:'local_stop'})
-  stopEventEpoch++;clearEpoch++
-  unifiedInput.setStopped(latched)
-  return true
-}
-function stopLocal(){
-  applyStopState(true,{kind:'local_stop'})
+stopGuard=createStopStateGuard(v=>unifiedInput.setStopped(v))
+function stopLocal(opts={}){
+  applyStopState(true,{kind:'local_stop',...opts})
   panels?.resetPrivate('stop')
   speech.cancel()
   genieRunner.reset()
@@ -422,8 +368,7 @@ function run(){
   if(pageTitle(key)&&Object.hasOwn({create:1,circles:1,settings:1,messages:1,phone:1,clock:1,map:1,work:1,packs:1,forge:1,skills:1,resources:1,workorders:1,controls:1,hold:1,photo:1,control:1,setup:1,help:1,sleep:1,inbox:1,text:1,tiers:1,docs:1,memory:1,voice:1,audio:1,story:1,learning:1,studio3d:1,profiles:1,2048:1,games:1,sort:1,covers:1,planning:1,inspect:1,holding:1,models:1,onboarding:1,sensors:1,projection:1,coverage:1,reforge:1,mesh:1,foundry:1,publish:1,sidetask:1,files:1,office:1,comms:1,utils:1,photo2:1,nle:1,mediagen:1,gameforge:1,pipeline3d:1,motionstudio:1,avatarstudio:1,teachstudio:1,professions:1,ops:1,scout:1,selftune:1,workmap:1,hearth:1},key))return navigate(key)
   // Charter §3.3 closed-grammar commands (works offline; wired to HIVE + Membrane when live).
   if(key==='stop'||key==='cancel'||key==='pause'){
-    stopLocal()
-    if(coordinator.isLive())coordinator.voiceBargeIn(state.activeSelection).then(()=>photo.refreshLive?.()).catch(()=>coordinator.stopNow().then(()=>photo.refreshLive?.()).catch(()=>{}))
+    stopWithCore()
     return signal('rest','Stopped immediately.')
   }
   if(key==='go quiet'){
@@ -645,7 +590,7 @@ async function start(createRoom){
   refresh()
   engine=await createEngine(document.querySelector('canvas'),()=>state,text=>signal('rest',text),
     {clock:/^\d{1,9}$/.test(clockParam||'')?+clockParam:null,hold:hold.hooks})
-  panels=places({genieRunner,speech,stopLocal,onStopState:applyStopState,getStopEpoch:()=>({kind:'clear',ev:stopEventEpoch,clear:clearEpoch}),runRecipe:genieRunner.runRecipe,runIntent:genieRunner.runIntent,state,refresh,navigate,signal,home,engine,bus,library,saveShapes,recordings,mockPlay,mockStop,hold,photo,heart,coordinator,roleRegistry})
+  panels=places({genieRunner,speech,stopLocal,onStopState:applyStopState,getStopEpoch:()=>stopGuard.clearToken(),runRecipe:genieRunner.runRecipe,runIntent:genieRunner.runIntent,state,refresh,navigate,signal,home,engine,bus,library,saveShapes,recordings,mockPlay,mockStop,hold,photo,heart,coordinator,roleRegistry})
   hold.bind({engine,state,refresh,navigate,signal,heart})
   photo.bind({engine,state,refresh,navigate,signal,hold,coordinator})
   if(createRoom){
@@ -668,11 +613,9 @@ async function start(createRoom){
   })
   const waiting=await photo.open()
   let aguiState=createInitialAgUiState()
-  const syncStopSnapshot=(snap,req=null)=>{
-    applyStopState(extractStopLatched(snap),req?{...req,gen:extractStopGen(snap)}:{kind:'snapshot',ev:stopEventEpoch,gen:extractStopGen(snap)})
-  }
+  const syncStopSnapshot=(snap,req=null)=>stopGuard.syncSnapshot(snap,req)
   if(coordinator.isLive()&&!coordinator.isKiosk()){
-    const req={seq:++snapshotSeq,ev:stopEventEpoch}
+    const req=stopGuard.nextSnapshotToken()
     try{
       const snap=await coordinator.snapshot()
       if(snap?.roles)roleRegistry.sync(snap.roles)
@@ -695,7 +638,8 @@ async function start(createRoom){
     const closeSse=coordinator.connectEvents(ev=>{
       if(!ev||typeof ev!=='object')return
       if(ev.type==='ready'){
-        const req={seq:++snapshotSeq,ev:stopEventEpoch}
+        stopGuard.observeCore(extractCoreId(ev))
+        const req=stopGuard.nextSnapshotToken()
         coordinator.snapshot().then(snap=>{
           if(snap?.roles)roleRegistry.sync(snap.roles)
           syncStopSnapshot(snap,req)
@@ -715,13 +659,13 @@ async function start(createRoom){
       // Calm mode redraws and then returns to idle stillness.
       if(ev.type==='proposal'||ev.type==='task'||ev.type==='biological_state'||ev.type==='override'||ev.type==='voice'||ev.type==='wind_down')engine.wake()
       if(ev.type==='stop'||(ev.type==='voice'&&ev.payload?.command==='stop')||(ev.type==='override'&&ev.result?.override==='stop')){
-        applyStopState(true,{kind:'server_stop',gen:extractStopGen(ev)})
+        applyStopState(true,{kind:'server_stop',gen:extractStopGen(ev),coreId:extractCoreId(ev)})
         genieRunner.reset()
         panels.resetPrivate('stop')
         room?.reset('stop')
       }
       if(ev.type==='override'&&ev.kind==='clear_stop'){
-        applyStopState(extractStopLatched(ev),{kind:'sse_clear',gen:extractStopGen(ev)})
+        applyStopState(extractStopLatched(ev),{kind:'sse_clear',gen:extractStopGen(ev),coreId:extractCoreId(ev)})
       }
       if(ev.type==='stop'||ev.type==='sensor_kill'||ev.type==='voice'&&(ev.payload?.mic_enabled===false||ev.payload?.command==='stop'))speech.cancel()
       if(ev.type==='voice')panels.voicePanel?.handleVoiceEvent?.(ev)
@@ -740,7 +684,7 @@ async function start(createRoom){
       }else if(ev.type==='biological_state'||ev.type==='intent'||ev.type==='override'){
         if(state.page==='controls')navigate('controls',false)
       }
-    },{reconnectMs:1000,getRequestToken:()=>({seq:++snapshotSeq,ev:stopEventEpoch})})
+    },{reconnectMs:1000,getRequestToken:()=>stopGuard.nextSnapshotToken()})
     window.addEventListener?.('pagehide',()=>{closeSse();aguiStream?.close()},{once:true})
   })
   window.addEventListener?.('pagehide',cancelInstall,{once:true})

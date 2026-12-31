@@ -27774,17 +27774,43 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 				}
 			};
 			const stopBtn = button("Stop everything (M4)", async () => {
-				api.onStopState?.(true);
-				if (api.stopLocal) api.stopLocal();
+				if (api.stopLocal) api.stopLocal({
+					expectAck: live,
+					offline: !live
+				});
 				else {
+					api.onStopState?.(true, {
+						kind: "local_stop",
+						expectAck: live,
+						offline: !live
+					});
 					resetPrivate("stop");
 					api.hold?.rest?.("stop");
 				}
-				if (live) {
+				if (live) try {
 					const r = await coord.stopNow();
+					const stopGen = typeof r?.stop_generation === "number" && Number.isFinite(r.stop_generation) ? r.stop_generation : typeof r?.control_state?.stop_generation === "number" && Number.isFinite(r.control_state.stop_generation) ? r.control_state.stop_generation : null;
+					const coreId = typeof r?.core_id === "string" && r.core_id ? r.core_id : typeof r?.control_state?.core_id === "string" && r.control_state.core_id ? r.control_state.core_id : null;
+					api.onStopState?.(true, {
+						kind: "local_stop_ack",
+						gen: stopGen,
+						coreId
+					});
 					signal("rest", "Stopped immediately.");
 					say("Stopped immediately. Paused tasks: " + (r.paused_tasks?.length || 0) + ".");
-				} else {
+				} catch (e) {
+					const p = e?.payload;
+					const stopGen = typeof p?.stop_generation === "number" && Number.isFinite(p.stop_generation) ? p.stop_generation : typeof p?.control_state?.stop_generation === "number" && Number.isFinite(p.control_state.stop_generation) ? p.control_state.stop_generation : null;
+					const coreId = typeof p?.core_id === "string" && p.core_id ? p.core_id : typeof p?.control_state?.core_id === "string" && p.control_state.core_id ? p.control_state.core_id : null;
+					api.onStopState?.(true, stopGen !== null ? {
+						kind: "local_stop_ack",
+						gen: stopGen,
+						coreId
+					} : { kind: "local_stop_failed" });
+					signal("rest", "Stopped locally.");
+					say("Stopped locally. " + e.message);
+				}
+				else {
 					signal("rest", "Stopped immediately.");
 					say("Active gestures stopped.");
 				}
@@ -27798,14 +27824,17 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 					const res = await coord.clearStop();
 					const latched = typeof res?.control_state?.stop_latched === "boolean" ? res.control_state.stop_latched : typeof res?.stop_latched === "boolean" ? res.stop_latched : null;
 					const stopGen = typeof res?.stop_generation === "number" && Number.isFinite(res.stop_generation) ? res.stop_generation : typeof res?.control_state?.stop_generation === "number" && Number.isFinite(res.control_state.stop_generation) ? res.control_state.stop_generation : null;
+					const coreId = typeof res?.core_id === "string" && res.core_id ? res.core_id : typeof res?.control_state?.core_id === "string" && res.control_state.core_id ? res.control_state.core_id : null;
 					const applied = latched !== null ? api.onStopState?.(latched, reqEpoch ? {
 						...reqEpoch,
-						gen: stopGen
+						gen: stopGen,
+						coreId
 					} : {
 						kind: "clear",
 						ev: 0,
 						clear: 0,
-						gen: stopGen
+						gen: stopGen,
+						coreId
 					}) : false;
 					refreshControls();
 					say(applied && latched === false ? "Stop latch cleared; local writes resumed." : "Stop state refreshed.");
@@ -44382,6 +44411,216 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 			token
 		});
 	}
+	function extractStopLatched(obj) {
+		if (!obj || typeof obj !== "object") return null;
+		if (typeof obj.control_state?.stop_latched === "boolean") return obj.control_state.stop_latched;
+		if (typeof obj.stop_latched === "boolean") return obj.stop_latched;
+		return null;
+	}
+	function extractStopGen(obj) {
+		if (!obj || typeof obj !== "object") return null;
+		for (const v of [
+			obj.stop_generation,
+			obj.control_state?.stop_generation,
+			obj.result?.stop_generation
+		]) if (typeof v === "number" && Number.isFinite(v)) return v;
+		return null;
+	}
+	function extractCoreId(obj) {
+		if (!obj || typeof obj !== "object") return null;
+		for (const v of [
+			obj.core_id,
+			obj.control_state?.core_id,
+			obj.result?.core_id
+		]) if (typeof v === "string" && v.length > 0 && v.length <= 64) return v;
+		return null;
+	}
+	function createStopStateGuard(onStopState) {
+		let stopEventEpoch = 0;
+		let clearEpoch = 0;
+		let snapshotSeq = 0;
+		let appliedSnapshotSeq = 0;
+		let knownCoreId = null;
+		const retiredCoreIds = /* @__PURE__ */ new Set();
+		let knownStopGen = -1;
+		let localStopGenFloor = -1;
+		let pendingLocalStops = 0;
+		let awaitingLocalStop = false;
+		let localStopFailed = false;
+		function retireCore(id) {
+			if (!id || retiredCoreIds.has(id)) return;
+			if (retiredCoreIds.size >= 32) {
+				const oldest = retiredCoreIds.values().next().value;
+				retiredCoreIds.delete(oldest);
+			}
+			retiredCoreIds.add(id);
+		}
+		function syncCoreId(coreId) {
+			if (!coreId) return true;
+			if (retiredCoreIds.has(coreId)) return false;
+			if (knownCoreId !== null && coreId !== knownCoreId) {
+				retireCore(knownCoreId);
+				knownCoreId = coreId;
+				knownStopGen = -1;
+				localStopGenFloor = pendingLocalStops > 0 ? 1 : -1;
+				if (pendingLocalStops === 0) {
+					awaitingLocalStop = false;
+					localStopFailed = false;
+				}
+				return true;
+			}
+			if (knownCoreId === null) knownCoreId = coreId;
+			return true;
+		}
+		function apply(latched, req = null) {
+			if (typeof latched !== "boolean") return false;
+			const gen = req && typeof req.gen === "number" && Number.isFinite(req.gen) ? req.gen : null;
+			const coreId = req && typeof req.coreId === "string" && req.coreId.length > 0 ? req.coreId : null;
+			if (req?.kind === "local_stop") {
+				stopEventEpoch++;
+				clearEpoch++;
+				if (req.expectAck) {
+					pendingLocalStops++;
+					localStopFailed = false;
+				} else if (pendingLocalStops === 0 && req.offline) localStopFailed = true;
+				awaitingLocalStop = true;
+				localStopGenFloor = Math.max(localStopGenFloor, knownStopGen + 1, 1);
+				if (req.notify !== false) onStopState?.(true);
+				return true;
+			}
+			if (req?.kind === "local_stop_ack") {
+				if (pendingLocalStops > 0) pendingLocalStops--;
+				if (coreId && !syncCoreId(coreId)) {
+					if (pendingLocalStops === 0) awaitingLocalStop = false;
+					return false;
+				}
+				stopEventEpoch++;
+				clearEpoch++;
+				localStopFailed = false;
+				if (gen !== null) {
+					knownStopGen = Math.max(knownStopGen, gen);
+					localStopGenFloor = pendingLocalStops > 0 ? Math.max(localStopGenFloor, gen + 1) : Math.max(localStopGenFloor, gen);
+				}
+				if (pendingLocalStops === 0) awaitingLocalStop = false;
+				if (req.notify !== false) onStopState?.(true);
+				return true;
+			}
+			if (req?.kind === "local_stop_failed") {
+				if (pendingLocalStops > 0) pendingLocalStops--;
+				stopEventEpoch++;
+				clearEpoch++;
+				if (pendingLocalStops === 0) {
+					awaitingLocalStop = false;
+					localStopFailed = true;
+				}
+				if (req.notify !== false) onStopState?.(true);
+				return true;
+			}
+			if (req?.kind === "server_stop") {
+				if (coreId && !syncCoreId(coreId)) return false;
+				stopEventEpoch++;
+				clearEpoch++;
+				localStopFailed = false;
+				if (gen !== null) {
+					knownStopGen = Math.max(knownStopGen, gen);
+					if (pendingLocalStops > 0) localStopGenFloor = Math.max(localStopGenFloor, gen + 1);
+					else {
+						if (gen >= localStopGenFloor) awaitingLocalStop = false;
+						localStopGenFloor = Math.max(localStopGenFloor, gen);
+					}
+				}
+				onStopState?.(true);
+				return true;
+			}
+			if (req?.kind === "clear") {
+				if (req.ev !== stopEventEpoch || req.clear !== clearEpoch || pendingLocalStops > 0) return false;
+				if (coreId && !syncCoreId(coreId)) return false;
+				if (latched === false && !localStopFailed && gen !== null && gen < localStopGenFloor) return false;
+				stopEventEpoch++;
+				clearEpoch++;
+				awaitingLocalStop = false;
+				localStopFailed = false;
+				if (gen !== null) {
+					knownStopGen = Math.max(knownStopGen, gen);
+					localStopGenFloor = gen;
+				}
+				onStopState?.(latched);
+				return true;
+			}
+			if (req?.kind === "sse_clear") {
+				if (latched === false && pendingLocalStops > 0) return false;
+				if (coreId && !syncCoreId(coreId)) return false;
+				if (latched === false) {
+					if (localStopFailed) return false;
+					if (gen !== null && (gen < localStopGenFloor || gen < knownStopGen)) return false;
+					if (gen === null && (awaitingLocalStop || knownStopGen >= 1 || localStopGenFloor >= 1)) return false;
+				}
+				stopEventEpoch++;
+				clearEpoch++;
+				awaitingLocalStop = false;
+				if (gen !== null) {
+					knownStopGen = Math.max(knownStopGen, gen);
+					localStopGenFloor = Math.max(localStopGenFloor, gen);
+				}
+				onStopState?.(latched);
+				return true;
+			}
+			if (req !== null) {
+				if (req.ev !== stopEventEpoch) return false;
+				if (req.seq != null && req.seq <= appliedSnapshotSeq) return false;
+				if (latched === false && pendingLocalStops > 0) return false;
+				if (coreId && !syncCoreId(coreId)) return false;
+				if (latched === false) {
+					if (localStopFailed) return false;
+					if (gen !== null && gen < localStopGenFloor) return false;
+					if (gen === null && awaitingLocalStop) return false;
+				}
+				if (req.seq != null) appliedSnapshotSeq = req.seq;
+				if (gen !== null) {
+					knownStopGen = Math.max(knownStopGen, gen);
+					if (latched === true) {
+						localStopGenFloor = Math.max(localStopGenFloor, gen);
+						localStopFailed = false;
+						clearEpoch++;
+					}
+					if (pendingLocalStops === 0 && gen >= localStopGenFloor) awaitingLocalStop = false;
+				} else if (latched === true) {
+					localStopFailed = false;
+					clearEpoch++;
+				}
+				onStopState?.(latched);
+				return true;
+			}
+			if (latched === true) return apply(true, { kind: "local_stop" });
+			stopEventEpoch++;
+			clearEpoch++;
+			onStopState?.(latched);
+			return true;
+		}
+		return {
+			apply,
+			nextSnapshotToken: () => ({
+				seq: ++snapshotSeq,
+				ev: stopEventEpoch
+			}),
+			clearToken: () => ({
+				kind: "clear",
+				ev: stopEventEpoch,
+				clear: clearEpoch
+			}),
+			observeCore: (coreId) => syncCoreId(coreId),
+			syncSnapshot: (snap, req = null) => apply(extractStopLatched(snap), req ? {
+				...req,
+				gen: extractStopGen(snap),
+				coreId: extractCoreId(snap)
+			} : {
+				kind: "snapshot",
+				ev: stopEventEpoch,
+				gen: extractStopGen(snap),
+				coreId: extractCoreId(snap)
+			})
+		};
+	}
 	function createCoordinatorClient({ doc = globalThis.document, loc = globalThis.location, fetchImpl, kioskTransport } = {}) {
 		const meta = readCoordinatorMeta(doc, loc);
 		const marked = !meta && ["0", "1"].includes(doc?.documentElement?.getAttribute?.("data-hg-kiosk"));
@@ -44408,12 +44647,15 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 			const res = await fn(meta.baseUrl + path, init);
 			if (!res.ok) {
 				let detail = `HTTP ${res.status}`;
+				let payload = null;
 				try {
 					const j = await res.json();
+					if (j && typeof j === "object") payload = j;
 					if (j?.detail) detail = String(j.detail);
 				} catch {}
 				const err = Error(detail);
 				err.status = res.status;
+				if (payload) err.payload = payload;
 				throw err;
 			}
 			return rawResponse ? res : res.json();
@@ -45538,11 +45780,15 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 			},
 			connectEvents(onEvent, { onError, reconnectMs = 0, getRequestToken = null } = {}) {
 				if (kiosk) return pollKiosk(kiosk, async () => {
-					const requestToken = getRequestToken?.() ?? null;
-					return {
+					const requestToken = getRequestToken?.();
+					const snapshot = await kiosk.req("/api/snapshot");
+					return requestToken !== void 0 ? {
 						type: "snapshot",
-						snapshot: await kiosk.req("/api/snapshot"),
+						snapshot,
 						requestToken
+					} : {
+						type: "snapshot",
+						snapshot
 					};
 				}, onEvent, {
 					onError,
@@ -48788,47 +49034,46 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 	var genieRunner = createIntentRunner(coordinator, navigate, state);
 	var speech = attachSpeech(coordinator, genieRunner);
 	var roleRegistry = createRoleRegistry();
-	var stopEventEpoch = 0;
-	var snapshotSeq = 0;
-	var appliedSnapshotSeq = 0;
-	var clearEpoch = 0;
-	var knownStopGen = -1;
-	var localStopGenFloor = -1;
-	var awaitingLocalStopGen = false;
-	var extractStopLatched = (snap) => {
-		if (!snap || typeof snap !== "object") return null;
-		if (typeof snap.control_state?.stop_latched === "boolean") return snap.control_state.stop_latched;
-		if (typeof snap.stop_latched === "boolean") return snap.stop_latched;
-		return null;
-	};
-	var extractStopGen = (obj) => {
-		if (!obj || typeof obj !== "object") return null;
-		for (const v of [
-			obj.stop_generation,
-			obj.control_state?.stop_generation,
-			obj.result?.stop_generation
-		]) if (typeof v === "number" && Number.isFinite(v)) return v;
-		return null;
-	};
+	var stopGuard;
+	var applyStopState = (latched, req = null) => stopGuard.apply(latched, req);
+	function stopWithCore() {
+		const live = coordinator.isLive();
+		stopLocal({
+			expectAck: live,
+			offline: !live
+		});
+		if (!live) return;
+		const ackStop = (obj) => applyStopState(true, {
+			kind: "local_stop_ack",
+			gen: extractStopGen(obj),
+			coreId: extractCoreId(obj)
+		});
+		coordinator.voiceBargeIn(state.activeSelection).then((r) => {
+			ackStop(r);
+			photo.refreshLive?.();
+		}).catch((err) => {
+			if (extractStopGen(err?.payload) !== null) {
+				ackStop(err.payload);
+				photo.refreshLive?.();
+				return;
+			}
+			coordinator.stopNow().then((r) => {
+				ackStop(r);
+				photo.refreshLive?.();
+			}).catch((err2) => {
+				if (extractStopGen(err2?.payload) !== null) {
+					ackStop(err2.payload);
+					photo.refreshLive?.();
+					return;
+				}
+				applyStopState(true, { kind: "local_stop_failed" });
+			});
+		});
+	}
 	var unifiedInput = createUnifiedController({
 		context: "everywhere",
 		onStop() {
-			stopLocal();
-			if (coordinator.isLive()) coordinator.voiceBargeIn(state.activeSelection).then((r) => {
-				const g = extractStopGen(r);
-				if (g != null) applyStopState(true, {
-					kind: "server_stop",
-					gen: g
-				});
-				photo.refreshLive?.();
-			}).catch(() => coordinator.stopNow().then((r) => {
-				const g = extractStopGen(r);
-				if (g != null) applyStopState(true, {
-					kind: "server_stop",
-					gen: g
-				});
-				photo.refreshLive?.();
-			}).catch(() => {}));
+			stopWithCore();
 			signal("rest", "Stopped immediately.");
 		},
 		onAction(ev) {
@@ -49027,83 +49272,12 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 			$("notice").textContent = "Mock recording finished · " + results.length + " events, " + refused.length + " refused" + (refused.length ? " (" + [...new Set(refused.map((r) => r.reason))].join(" ") + ")" : "") + ".";
 		});
 	}
-	function applyStopState(latched, req = null) {
-		if (typeof latched !== "boolean") return false;
-		const gen = req && typeof req.gen === "number" && Number.isFinite(req.gen) ? req.gen : null;
-		if (req?.kind === "local_stop") {
-			stopEventEpoch++;
-			clearEpoch++;
-			awaitingLocalStopGen = true;
-			localStopGenFloor = Math.max(localStopGenFloor, knownStopGen + 1, 1);
-			unifiedInput.setStopped(true);
-			return true;
-		}
-		if (req?.kind === "server_stop") {
-			stopEventEpoch++;
-			clearEpoch++;
-			if (gen !== null) {
-				if (gen >= localStopGenFloor) awaitingLocalStopGen = false;
-				knownStopGen = Math.max(knownStopGen, gen);
-				localStopGenFloor = Math.max(localStopGenFloor, gen);
-			}
-			unifiedInput.setStopped(true);
-			return true;
-		}
-		if (req?.kind === "clear") {
-			if (req.ev !== stopEventEpoch || req.clear !== clearEpoch) return false;
-			if (latched === false && gen !== null && gen < localStopGenFloor) return false;
-			stopEventEpoch++;
-			clearEpoch++;
-			awaitingLocalStopGen = false;
-			if (gen !== null) {
-				knownStopGen = Math.max(knownStopGen, gen);
-				localStopGenFloor = Math.max(localStopGenFloor, gen);
-			}
-			unifiedInput.setStopped(latched);
-			return true;
-		}
-		if (req?.kind === "sse_clear") {
-			if (latched === false) {
-				if (gen !== null && (gen < localStopGenFloor || gen < knownStopGen)) return false;
-				if (gen === null && (awaitingLocalStopGen || knownStopGen >= 1 || localStopGenFloor >= 1)) return false;
-			}
-			stopEventEpoch++;
-			clearEpoch++;
-			awaitingLocalStopGen = false;
-			if (gen !== null) {
-				knownStopGen = Math.max(knownStopGen, gen);
-				localStopGenFloor = Math.max(localStopGenFloor, gen);
-			}
-			unifiedInput.setStopped(latched);
-			return true;
-		}
-		if (req !== null) {
-			if (req.ev !== stopEventEpoch) return false;
-			if (req.seq != null && req.seq <= appliedSnapshotSeq) return false;
-			if (latched === false) {
-				if (gen !== null && gen < localStopGenFloor) return false;
-				if (gen === null && awaitingLocalStopGen) return false;
-			}
-			if (req.seq != null) appliedSnapshotSeq = req.seq;
-			if (gen !== null) {
-				knownStopGen = Math.max(knownStopGen, gen);
-				if (latched === true) {
-					localStopGenFloor = Math.max(localStopGenFloor, gen);
-					clearEpoch++;
-				}
-				if (gen >= localStopGenFloor) awaitingLocalStopGen = false;
-			} else if (latched === true) clearEpoch++;
-			unifiedInput.setStopped(latched);
-			return true;
-		}
-		if (latched === true) return applyStopState(true, { kind: "local_stop" });
-		stopEventEpoch++;
-		clearEpoch++;
-		unifiedInput.setStopped(latched);
-		return true;
-	}
-	function stopLocal() {
-		applyStopState(true, { kind: "local_stop" });
+	stopGuard = createStopStateGuard((v) => unifiedInput.setStopped(v));
+	function stopLocal(opts = {}) {
+		applyStopState(true, {
+			kind: "local_stop",
+			...opts
+		});
 		panels?.resetPrivate("stop");
 		speech.cancel();
 		genieRunner.reset();
@@ -49351,8 +49525,7 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 			hearth: 1
 		}, key)) return navigate(key);
 		if (key === "stop" || key === "cancel" || key === "pause") {
-			stopLocal();
-			if (coordinator.isLive()) coordinator.voiceBargeIn(state.activeSelection).then(() => photo.refreshLive?.()).catch(() => coordinator.stopNow().then(() => photo.refreshLive?.()).catch(() => {}));
+			stopWithCore();
 			return signal("rest", "Stopped immediately.");
 		}
 		if (key === "go quiet") {
@@ -49706,11 +49879,7 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 			speech,
 			stopLocal,
 			onStopState: applyStopState,
-			getStopEpoch: () => ({
-				kind: "clear",
-				ev: stopEventEpoch,
-				clear: clearEpoch
-			}),
+			getStopEpoch: () => stopGuard.clearToken(),
 			runRecipe: genieRunner.runRecipe,
 			runIntent: genieRunner.runIntent,
 			state,
@@ -49783,21 +49952,9 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 		});
 		const waiting = await photo.open();
 		let aguiState = createInitialAgUiState();
-		const syncStopSnapshot = (snap, req = null) => {
-			applyStopState(extractStopLatched(snap), req ? {
-				...req,
-				gen: extractStopGen(snap)
-			} : {
-				kind: "snapshot",
-				ev: stopEventEpoch,
-				gen: extractStopGen(snap)
-			});
-		};
+		const syncStopSnapshot = (snap, req = null) => stopGuard.syncSnapshot(snap, req);
 		if (coordinator.isLive() && !coordinator.isKiosk()) {
-			const req = {
-				seq: ++snapshotSeq,
-				ev: stopEventEpoch
-			};
+			const req = stopGuard.nextSnapshotToken();
 			try {
 				const snap = await coordinator.snapshot();
 				if (snap?.roles) roleRegistry.sync(snap.roles);
@@ -49820,10 +49977,8 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 			const closeSse = coordinator.connectEvents((ev) => {
 				if (!ev || typeof ev !== "object") return;
 				if (ev.type === "ready") {
-					const req = {
-						seq: ++snapshotSeq,
-						ev: stopEventEpoch
-					};
+					stopGuard.observeCore(extractCoreId(ev));
+					const req = stopGuard.nextSnapshotToken();
 					coordinator.snapshot().then((snap) => {
 						if (snap?.roles) roleRegistry.sync(snap.roles);
 						syncStopSnapshot(snap, req);
@@ -49843,7 +49998,8 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 				if (ev.type === "stop" || ev.type === "voice" && ev.payload?.command === "stop" || ev.type === "override" && ev.result?.override === "stop") {
 					applyStopState(true, {
 						kind: "server_stop",
-						gen: extractStopGen(ev)
+						gen: extractStopGen(ev),
+						coreId: extractCoreId(ev)
 					});
 					genieRunner.reset();
 					panels.resetPrivate("stop");
@@ -49851,7 +50007,8 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 				}
 				if (ev.type === "override" && ev.kind === "clear_stop") applyStopState(extractStopLatched(ev), {
 					kind: "sse_clear",
-					gen: extractStopGen(ev)
+					gen: extractStopGen(ev),
+					coreId: extractCoreId(ev)
 				});
 				if (ev.type === "stop" || ev.type === "sensor_kill" || ev.type === "voice" && (ev.payload?.mic_enabled === false || ev.payload?.command === "stop")) speech.cancel();
 				if (ev.type === "voice") panels.voicePanel?.handleVoiceEvent?.(ev);
@@ -49881,10 +50038,7 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 				}
 			}, {
 				reconnectMs: 1e3,
-				getRequestToken: () => ({
-					seq: ++snapshotSeq,
-					ev: stopEventEpoch
-				})
+				getRequestToken: () => stopGuard.nextSnapshotToken()
 			});
 			window.addEventListener?.("pagehide", () => {
 				closeSse();

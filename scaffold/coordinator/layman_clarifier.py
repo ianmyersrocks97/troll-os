@@ -12,6 +12,7 @@ import functools
 import hashlib
 import hmac
 import re
+import unicodedata
 from typing import Any
 
 HANDSFREE_LEVEL = "H1"
@@ -50,13 +51,19 @@ _ABORT_LEAD = re.compile(
     r"(?:\b|,|\s)",
     re.I,
 )
+def _normalize_unicode(text: str) -> str:
+    # Normalize compatibility forms, apostrophes, and every Unicode dash/slash to spaces.
+    s = unicodedata.normalize("NFKC", str(text or ""))
+    s = re.sub(r"[\u2018\u2019\u02bc\uff07]", "'", s)
+    return "".join(" " if (unicodedata.category(ch) == "Pd" or ch in "/\u2212") else ch for ch in s)
+
+
 def _normalize_negation_text(text: str) -> str:
-    # Normalize hyphens, dashes, and slashes to spaces while keeping apostrophes in contractions.
-    return re.sub(r"[-–—/]+", " ", str(text or ""))
+    return _normalize_unicode(text)
 
 
 _NEGATION_RE = re.compile(
-    r"\b(?:no|not|nor|none|never|nothing|nobody|neither|"
+    r"\b(?:no|nope|nah|not|nor|none|never|nothing|nobody|neither|"
     r"don['’]?t|doesn['’]?t|didn['’]?t|won['’]?t|wouldn['’]?t|can['’]?t|cannot|"
     r"couldn['’]?t|shouldn['’]?t|isn['’]?t|aren['’]?t|wasn['’]?t|weren['’]?t|ain['’]?t|"
     r"haven['’]?t|hasn['’]?t|hadn['’]?t|mustn['’]?t|needn['’]?t|mightn['’]?t|"
@@ -93,7 +100,7 @@ _DESTRUCTIVE_RE = re.compile(
 # Broad / vague phrases that should always ask the user what they mean.
 _BROAD_RE = re.compile(
     r"^(?:fix (?:it|this|that|the (?:audio|sound|video|photo|picture|image|file|pc|computer|app|mic|camera|stuff|things?))|"
-    r"make (?:it|this|that|things?) (?:better|good|nicer|prettier|cleaner|faster|louder|quieter|smaller|bigger)|"
+    r"make (?:it|this|that|things?) (?:(?:look|sound|feel|work|run)\s+)?(?:better|good|nicer|prettier|cleaner|faster|louder|quieter|smaller|bigger)|"
     r"clean ?up (?:my )?(?:files?|stuff|folders?|pc|computer|downloads|desktop|photos?|videos?|everything|old stuff)|"
     r"delete (?:my |the )?(?:old |extra |unused |bad |junk )?(?:files?|stuff|folders?|photos?|videos?|apps?|everything)|"
     r"open (?:my )?(?:stuff|things?|app|file|project|settings?)|"
@@ -696,6 +703,30 @@ def _resolved_choice(chosen: dict[str, Any]) -> dict[str, Any]:
     return {"action": "resolved", "canonical_text": trusted["canonical_prompt"], "chosen": chosen}
 
 
+_SELECT_FILLER_WORDS = frozenset({
+    "open", "launch", "start", "run", "use", "pick", "choose", "select", "show", "go",
+    "to", "the", "a", "an", "my", "this", "that", "one", "option", "choice", "please",
+    "pls", "yes", "yeah", "yep", "ok", "okay", "sure", "do", "it", "me", "for", "i",
+    "want", "need", "like", "just",
+})
+
+
+def _candidate_match_words(candidate: dict[str, Any]) -> set[str]:
+    trusted = catalog_by_id().get(candidate["id"], candidate)
+    parts = [str(candidate.get("label") or ""), str(candidate.get("category") or "")]
+    kw = trusted.get("keywords") or ()
+    if kw:
+        parts.append(" ".join(str(k) for k in kw))
+    words: set[str] = set()
+    for w in re.findall(r"[a-z0-9]+", _normalize_unicode(" ".join(parts)).casefold()):
+        if w in _STOP_TOKENS:
+            continue
+        words.add(w)
+        if len(w) > 3:
+            words.add(w.removesuffix("s"))
+    return words
+
+
 def resolve_clarification(
     reply_text: str,
     clarification_context: dict[str, Any],
@@ -704,14 +735,15 @@ def resolve_clarification(
 ) -> dict[str, Any]:
     """Resolve a user's voice/text clarification reply into a draft (never executes)."""
     ctx = sanitize_clarification_context(clarification_context, binding=binding)
-    cleaned = _strip_prefix(str(reply_text or "")).strip()
+    cleaned = _strip_prefix(_normalize_unicode(reply_text)).strip()
+    cleaned = " ".join(cleaned.split())
     if _is_abort(cleaned):
         return {
             "action": "abort",
             "why_line": "Okay, I stopped and did nothing. Tell me what you want to do instead.",
             "clarification": None,
         }
-    if _NEGATION_RE.search(_normalize_negation_text(cleaned)):
+    if _NEGATION_RE.search(cleaned):
         return _build_clarification(
             ctx["candidates"],
             missing_fields=["choice"],
@@ -736,18 +768,43 @@ def resolve_clarification(
             binding=binding,
         )
 
-    # Match by candidate category or label words (e.g., "the audio one").
+    # Match by candidate label/category/keywords ONLY when every leftover word is in a small allowlist.
     reply_tokens = _tokens(cleaned)
-    if reply_tokens:
+    reply_words = [w.strip("'") for w in re.findall(r"[a-z0-9']+", cleaned.casefold()) if w.strip("'")]
+    any_cand_overlap = False
+    if reply_tokens and reply_words:
         hits = []
         for c in ctx["candidates"]:
-            cand_tokens = _tokens(f"{c['label']} {c['category']} {c['summary']}")
-            overlap = len(reply_tokens & cand_tokens)
+            overlap = len(reply_tokens & _tokens(f"{c['label']} {c['category']} {c['summary']}"))
             if overlap > 0:
-                hits.append((overlap, c))
+                any_cand_overlap = True
+            cand_words = _candidate_match_words(c)
+            if not cand_words:
+                continue
+            matched = 0
+            leftover = False
+            for w in reply_words:
+                ws = w.removesuffix("s") if len(w) > 3 else w
+                if w in cand_words or ws in cand_words:
+                    matched += 1
+                elif w not in _SELECT_FILLER_WORDS:
+                    leftover = True
+                    break
+            if matched > 0 and not leftover:
+                hits.append((matched, c))
         hits.sort(key=lambda pair: (-pair[0], pair[1]["index"]))
         if len(hits) == 1 or (len(hits) > 1 and hits[0][0] > hits[1][0]):
             return _resolved_choice(hits[0][1])
+
+    # If the reply named a candidate with unapproved extra words, ask again rather than guessing or falling through.
+    if any_cand_overlap:
+        return _build_clarification(
+            ctx["candidates"],
+            missing_fields=["choice"],
+            round_num=ctx["round"] + 1,
+            question_override="I was not sure whether you wanted one of these options. Say the number you want, say open with the option name, or say cancel.",
+            binding=binding,
+        )
 
     # Otherwise, treat longer specific text as a fresh refined draft for planning.
     if len(cleaned.split()) >= 3:

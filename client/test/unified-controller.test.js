@@ -285,11 +285,11 @@ test('H1/H2/R4: client jobs.js, controls.js, genesis main.mjs/places.mjs/intent-
   const runnerSrc = readFileSync(resolve(import.meta.dirname, '../../scaffold/interface/genesis/intent-runner.mjs'), 'utf8')
   const coordSrc = readFileSync(resolve(import.meta.dirname, '../../scaffold/interface/genesis/coordinator-client.mjs'), 'utf8')
 
-  assert.match(jobsSrc, /let stopEventEpoch = 0, snapshotSeq = 0, appliedSnapshotSeq = 0/)
-  assert.match(jobsSrc, /const req = \{seq: \+\+snapshotSeq, ev: stopEventEpoch\}/)
-  assert.match(jobsSrc, /if \(req\.seq != null && req\.seq <= appliedSnapshotSeq\) return false/)
-  assert.match(jobsSrc, /getRequestToken: \(\) => \(\{seq: \+\+snapshotSeq, ev: stopEventEpoch\}\)/)
-  assert.match(jobsSrc, /applyStop\(extractStopLatched\(e\), \{kind: 'sse_clear', gen: extractStopGen\(e\)\}\)/)
+  assert.match(jobsSrc, /createStopStateGuard/)
+  assert.match(jobsSrc, /stopGuard\.nextSnapshotToken\(\)/)
+  assert.match(jobsSrc, /kind: 'sse_clear'/)
+  assert.match(jobsSrc, /kind: 'local_stop_ack'/)
+  assert.match(jobsSrc, /kind: 'local_stop_failed'/)
   assert.match(worldMainSrc, /unifiedInput\.tick\(inputDtMs\)/)
   assert.match(worldMainSrc, /gamepaddisconnected/)
   assert.match(worldMainSrc, /unifiedInput\.clearKeyboard\(\)/)
@@ -297,27 +297,29 @@ test('H1/H2/R4: client jobs.js, controls.js, genesis main.mjs/places.mjs/intent-
   assert.match(controlsSrc, /if\(\/\^F1\[3-6\]\$\/\.test\(e\.code\)\) return/)
   assert.match(genesisMainSrc, /unifiedInput\.tick\(dtMs\)/)
   assert.match(genesisMainSrc, /gamepaddisconnected/)
-  assert.match(genesisMainSrc, /let stopEventEpoch=0,snapshotSeq=0,appliedSnapshotSeq=0,clearEpoch=0/)
-  assert.match(genesisMainSrc, /if\(req\.seq!=null&&req\.seq<=appliedSnapshotSeq\)return false/)
-  assert.match(genesisMainSrc, /if\(latched===true\)\{localStopGenFloor=Math\.max\(localStopGenFloor,gen\);clearEpoch\+\+\}/)
-  assert.match(genesisMainSrc, /getStopEpoch:\(\)=>\(\{kind:'clear',ev:stopEventEpoch,clear:clearEpoch\}\)/)
-  assert.match(genesisMainSrc, /getRequestToken:\(\)=>\(\{seq:\+\+snapshotSeq,ev:stopEventEpoch\}\)/)
+  assert.match(genesisMainSrc, /createStopStateGuard/)
+  assert.match(genesisMainSrc, /function stopWithCore\(\)/)
+  assert.match(genesisMainSrc, /getStopEpoch:\(\)=>stopGuard\.clearToken\(\)/)
+  assert.match(genesisMainSrc, /getRequestToken:\(\)=>stopGuard\.nextSnapshotToken\(\)/)
   assert.match(genesisMainSrc, /syncStopSnapshot\(ev\.snapshot,ev\.requestToken\?\?null\)/)
   assert.match(genesisMainSrc, /addEventListener\('keydown',e=>\{\s*if\(e\.isComposing\|\|!Object\.hasOwn\(PADDLE_KEY_FALLBACKS,e\.code\)\)return[\s\S]*?\},true\)/)
   assert.match(placesSrc, /const reqEpoch=api\.getStopEpoch\?\.\(\)\?\?null/)
+  assert.match(placesSrc, /kind:'local_stop_ack'/)
+  assert.match(placesSrc, /kind:'local_stop_failed'/)
   assert.match(runnerSrc, /pendingClarification=/)
   assert.match(runnerSrc, /!pendingClarification\)close\(\)/)
   assert.match(runnerSrc, /button\('Start over',\(\)=>\{reset\(\);\$\('command'\)\.value='';\$\('command'\)\.focus\(\)\}\)/)
   assert.match(jobsSrc, /client\.whenReady\(startLive\)/)
   assert.match(jobsSrc, /extractStopGen/)
-  assert.match(jobsSrc, /kind: 'sse_clear'/)
-  assert.match(jobsSrc, /localStopGenFloor/)
+  assert.match(jobsSrc, /extractCoreId/)
   assert.match(genesisMainSrc, /extractStopGen/)
+  assert.match(genesisMainSrc, /extractCoreId/)
   assert.match(genesisMainSrc, /kind:'sse_clear'/)
-  assert.match(genesisMainSrc, /localStopGenFloor/)
-  assert.match(placesSrc, /reqEpoch\?\{\.\.\.reqEpoch,gen:stopGen\}/)
+  assert.match(placesSrc, /reqEpoch\?\{\.\.\.reqEpoch,gen:stopGen,coreId\}/)
   assert.match(coordSrc, /clarification_context:clarificationContext/)
-  assert.match(coordSrc, /const requestToken = getRequestToken\?\.\(\) \?\? null/)
+  assert.match(coordSrc, /const requestToken = getRequestToken\?\.\(\)/)
+  assert.match(coordSrc, /export function createStopStateGuard/)
+  assert.match(coordSrc, /err\.payload = payload/)
 })
 
 test('H1 (R5): createJobs applies startup STOP snapshot when poll #2 fails, ignores stale reverse-order snapshot, and drops pending poll across stopAll', async () => {
@@ -539,5 +541,76 @@ test('H2/H3 (R6): createJobs supports late-armed kiosk startup and rejects stale
       globalThis.window = prevWin
       globalThis.fetch = prevFetch
     }
+  }
+})
+
+test('R7-1/R7-2: createStopStateGuard blocks stale/intervening clears during pending local STOP, unlatches across core_id restart, and clears after failed STOP', async () => {
+  const {createStopStateGuard} = await import('../../scaffold/interface/genesis/coordinator-client.mjs')
+
+  // R7-1 real sequence: pending local STOP rejects stale HTTP clear, stale SSE clear, and another tab's stop+clear.
+  {
+    const states = []
+    const g = createStopStateGuard(v => states.push(v))
+    const initTok = g.nextSnapshotToken()
+    assert.equal(g.syncSnapshot({core_id: 'core-a', stop_generation: 0, control_state: {stop_latched: false}}, initTok), true)
+    assert.equal(g.apply(true, {kind: 'server_stop', gen: 1, coreId: 'core-a'}), true)
+    const clearTok = g.clearToken()
+    states.length = 0
+    assert.equal(g.apply(true, {kind: 'local_stop', expectAck: true}), true)
+    assert.equal(g.apply(false, {...clearTok, gen: 1, coreId: 'core-a'}), false)
+    assert.equal(g.apply(false, {kind: 'sse_clear', gen: 1, coreId: 'core-a'}), false)
+    assert.equal(g.apply(true, {kind: 'server_stop', gen: 2, coreId: 'core-a'}), true)
+    assert.equal(g.apply(false, {kind: 'sse_clear', gen: 2, coreId: 'core-a'}), false)
+    assert.equal(g.apply(true, {kind: 'local_stop_ack', gen: 3, coreId: 'core-a'}), true)
+    assert.equal(g.apply(false, {kind: 'sse_clear', gen: 2, coreId: 'core-a'}), false)
+    assert.equal(states.includes(false), false)
+    assert.equal(g.apply(false, {kind: 'sse_clear', gen: 3, coreId: 'core-a'}), true)
+    assert.equal(states.at(-1), false)
+  }
+
+  // R7-1: STOP pressed before first snapshot rejects delayed initial snapshot(false).
+  {
+    const states = []
+    const g = createStopStateGuard(v => states.push(v))
+    const preTok = g.nextSnapshotToken()
+    g.apply(true, {kind: 'local_stop', expectAck: true})
+    assert.equal(g.syncSnapshot({core_id: 'core-a', stop_generation: 0, control_state: {stop_latched: false}}, preTok), false)
+    assert.equal(g.apply(true, {kind: 'local_stop_ack', gen: 1, coreId: 'core-a'}), true)
+    assert.equal(states.includes(false), false)
+  }
+
+  // R7-2: core_id change resets stop floor so restarted core unlatches on poll and explicit clear, while retired core is rejected.
+  {
+    const states = []
+    const g = createStopStateGuard(v => states.push(v))
+    const tok1 = g.nextSnapshotToken()
+    assert.equal(g.syncSnapshot({core_id: 'core-a', stop_generation: 2, control_state: {stop_latched: true}}, tok1), true)
+    states.length = 0
+    const tok2 = g.nextSnapshotToken()
+    assert.equal(g.syncSnapshot({core_id: 'core-b', stop_generation: 1, control_state: {stop_latched: false}}, tok2), true)
+    assert.deepEqual(states, [false])
+    assert.equal(g.apply(true, {kind: 'server_stop', gen: 5, coreId: 'core-a'}), false)
+    assert.equal(g.apply(true, {kind: 'server_stop', gen: 2, coreId: 'core-b'}), true)
+    const clearTok = g.clearToken()
+    assert.equal(g.apply(false, {...clearTok, gen: 0, coreId: 'core-c'}), true)
+    assert.equal(states.at(-1), false)
+  }
+
+  // R7-2: failed local STOP stays stopped against background polls/SSE but allows explicit Clear.
+  {
+    const states = []
+    const g = createStopStateGuard(v => states.push(v))
+    const tok0 = g.nextSnapshotToken()
+    assert.equal(g.syncSnapshot({core_id: 'core-a', stop_generation: 0, control_state: {stop_latched: false}}, tok0), true)
+    states.length = 0
+    g.apply(true, {kind: 'local_stop', expectAck: true})
+    g.apply(true, {kind: 'local_stop_failed'})
+    const pollTok = g.nextSnapshotToken()
+    assert.equal(g.syncSnapshot({core_id: 'core-a', stop_generation: 0, control_state: {stop_latched: false}}, pollTok), false)
+    assert.equal(g.apply(false, {kind: 'sse_clear', gen: 0, coreId: 'core-a'}), false)
+    assert.equal(states.includes(false), false)
+    const clearTok = g.clearToken()
+    assert.equal(g.apply(false, {...clearTok, gen: 0, coreId: 'core-a'}), true)
+    assert.equal(states.at(-1), false)
   }
 })
