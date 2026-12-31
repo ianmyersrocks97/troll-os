@@ -112,6 +112,9 @@ export function createEffects(T,renderer,{lean=false,depthRange=34,sun=[-.14,.32
       releaseStage(name)
       if (uniforms[name]) uniforms[name].value = null
     }
+    pixels.release()
+    gBuffer?.dispose()
+    gBuffer = uniforms.surfaces.value = uniforms.coordinates.value = uniforms.features.value = null
   }
   renderer.domElement?.addEventListener?.('webglcontextlost', loseContext)
   function trimStages(print) {

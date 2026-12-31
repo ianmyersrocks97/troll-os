@@ -307,7 +307,7 @@ export function createCombatCamera({files, offlineFiles, onBody, onEnd, onHand})
         function tick(now) {
           if (mine !== run) return
           loop = requestAnimationFrame(tick)
-          if (inFlight !== null || video.readyState < 2 || now - last < gap) return
+          if (inFlight !== null || video.readyState < 2 || !video.videoWidth || now - last < gap) return // no size yet, or the camera is changing mode
           const frame = presented ? latest : video.getVideoPlaybackQuality?.().totalVideoFrames || video.currentTime
           if (frame === undefined || frame === sampled) return
           sampled = frame

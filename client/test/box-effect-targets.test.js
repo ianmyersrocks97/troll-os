@@ -107,6 +107,18 @@ test('Cloud, paper and impact retain only the chain surfaces still usable by thi
   fx.apply(args)
   assert(uniforms.warmLight.value)
   configure({mode:'standard'})
+  fx.configure({mode:'hybrid',snap:false})
+  Object.assign(renderer,{capabilities:{maxTextureSize:8192},shadowMap:{},getPixelRatio:()=>1,
+    getActiveCubeFace:()=>0,getActiveMipmapLevel:()=>0})
+  const frame=fx.prepareFrame(args.camera,args.world,640,360)
+  const half=()=>Object.assign(new T.Texture({width:frame.width,height:frame.height}),{type:T.HalfFloatType})
+  const lit=half()
+  fx.apply({...args,color:lit,width:frame.width,height:frame.height,frame,print(){},
+    structure:{width:frame.width,height:frame.height,textures:[lit,half(),half(),half()]}})
+  assert(uniforms.paperLayer.value && uniforms.pixelLayer.value && live.size===3) // paper, pixel and the resolved pixels; print() draws nothing here
+  canvas.dispatchEvent(new Event('webglcontextlost'))
+  assert.equal(live.size,0,'every hybrid surface, the resolved pixels too')
+  assert.equal(uniforms.pixelLayer.value,null)
   delete globalThis.document
   fx.dispose()
   fx.dispose()
