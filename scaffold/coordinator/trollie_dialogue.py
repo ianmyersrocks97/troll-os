@@ -111,14 +111,35 @@ def _rewrite_segment(seg: str) -> str:
     return out
 
 
+_QUOTE_SPAN_RE = re.compile(r'("[^"]*"|“[^”]*”)')
+
+
+def _mask_quotes(text: str) -> tuple[str, list[str]]:
+    quotes: list[str] = []
+
+    def _repl(m: re.Match[str]) -> str:
+        idx = len(quotes)
+        quotes.append(m.group(0))
+        return f"\x00Q{idx}\x00"
+
+    return _QUOTE_SPAN_RE.sub(_repl, text), quotes
+
+
+def _unmask_quotes(text: str, quotes: list[str]) -> str:
+    for idx, q in enumerate(quotes):
+        text = text.replace(f"\x00Q{idx}\x00", q)
+    return text
+
+
 def _rewrite_unquoted(seg: str) -> str:
-    """Rewrite slang only outside double-quoted or smart-quoted literal spans."""
-    parts = re.split(r'("[^"]*"|“[^”]*”)', seg)
+    """Rewrite slang only outside double-quoted or smart-quoted literal spans (byte-for-byte verbatim)."""
+    masked, quotes = _mask_quotes(seg)
+    parts = re.split(r"(\x00Q\d+\x00)", masked)
     out: list[str] = []
     for p in parts:
         if not p:
             continue
-        if p.startswith(('"', "“")) and len(p) >= 2:
+        if re.fullmatch(r"\x00Q\d+\x00", p):
             out.append(p)
         else:
             rw = _rewrite_segment(p)
@@ -126,7 +147,8 @@ def _rewrite_unquoted(seg: str) -> str:
                 out.append(rw)
     rebuilt = " ".join(out)
     rebuilt = re.sub(r"\s+([.,!?;:])", r"\1", rebuilt)
-    return re.sub(r"\s{2,}", " ", rebuilt).strip()
+    rebuilt = re.sub(r"\s{2,}", " ", rebuilt).strip()
+    return _unmask_quotes(rebuilt, quotes)
 
 
 def normalize_slang(text: str) -> tuple[str, bool]:
@@ -137,22 +159,27 @@ def normalize_slang(text: str) -> tuple[str, bool]:
     if not isinstance(text, str) or not text.strip():
         return text, False
     raw = text.strip()
-    # Split on the first colon if it introduces literal text (like "yo rundown on this note: <literal>. Then ..."),
-    # keeping literal note body verbatim while normalizing only the unquoted command head and imperative chained clauses.
-    if ":" in raw:
-        head, _, tail = raw.partition(":")
-        norm_head = _rewrite_unquoted(head)
-        chain_m = _IMPERATIVE_CHAIN_RE.search(tail)
+    # Mask quotes BEFORE searching for ':' or chain cues so quoted strings never split or mutate (M-3, L-3).
+    masked, quotes = _mask_quotes(raw)
+    if ":" in masked:
+        masked_head, _, masked_tail = masked.partition(":")
+        norm_head = _rewrite_unquoted(masked_head)
+        chain_m = _IMPERATIVE_CHAIN_RE.search(masked_tail)
         if chain_m:
-            literal_part = tail[:chain_m.start()].rstrip()
-            chain_part = tail[chain_m.start():]
+            literal_part = masked_tail[:chain_m.start()].rstrip()
+            chain_part = masked_tail[chain_m.start():]
             norm_chain = _rewrite_unquoted(chain_part)
-            rebuilt = f"{norm_head}: {literal_part.strip()} {norm_chain}".strip() if literal_part.strip() else f"{norm_head}: {norm_chain}".strip()
+            rebuilt_masked = (
+                f"{norm_head}: {literal_part.strip()} {norm_chain}".strip()
+                if literal_part.strip()
+                else f"{norm_head}: {norm_chain}".strip()
+            )
         else:
-            rebuilt = f"{norm_head}: {tail.strip()}".strip()
+            rebuilt_masked = f"{norm_head}: {masked_tail.strip()}".strip()
     else:
-        rebuilt = _rewrite_unquoted(raw)
+        rebuilt_masked = _rewrite_unquoted(masked)
 
+    rebuilt = _unmask_quotes(rebuilt_masked, quotes)
     changed = rebuilt.casefold() != raw.casefold()
     return rebuilt, changed
 

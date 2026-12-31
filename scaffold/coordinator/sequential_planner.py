@@ -68,9 +68,30 @@ _NON_TEXT_ENGINES = frozenset({
 _EXPLICIT_NON_F18_HEAD_RE = re.compile(
     r"^(?:please\s+)?(?:summari[sz]e|compare|prepare\s+(?:a\s+)?brief|"
     r"(?:create|make|export|save|generate|build)\s+(?:a\s+|an\s+|the\s+)?(?:pdf|docx|word\s+doc(?:ument)?)|"
-    r"draw|sketch|paint|compose|render|calculate|what\s+is|use\s+)\b",
+    r"draw|sketch|paint|compose|render|"
+    r"calculate\s+(?!(?:data|stats?|statistics|outliers?|quartiles?|bookkeeping|reconcil))|"
+    r"what\s+is|use\s+)\b",
     re.I,
 )
+
+_QUOTE_SPAN_RE = re.compile(r'("[^"]*"|“[^”]*”)')
+
+
+def _mask_quotes(text: str) -> tuple[str, list[str]]:
+    quotes: list[str] = []
+
+    def _repl(m: re.Match[str]) -> str:
+        idx = len(quotes)
+        quotes.append(m.group(0))
+        return f"\x00Q{idx}\x00"
+
+    return _QUOTE_SPAN_RE.sub(_repl, text), quotes
+
+
+def _unmask_quotes(text: str, quotes: list[str]) -> str:
+    for idx, q in enumerate(quotes):
+        text = text.replace(f"\x00Q{idx}\x00", q)
+    return text
 
 _PAYLOAD_CHAIN_RE = re.compile(
     r"(?:\s*;\s*|\s*(?:(?<=[.!?])\s+|\s+)(?:and\s+then|then|next,?|followed\s+by|afterwards?|finally,?)\s+)"
@@ -143,20 +164,26 @@ def has_forbidden_side_effects(text: str) -> bool:
     return bool(_FORBIDDEN_MULTI_EFFECT.search(command_only(text)))
 
 
-def is_compound_request(text: str) -> bool:
-    """True when the prompt clearly asks for 2+ sequential steps without forbidden side effects."""
+def looks_multi_clause(text: str) -> bool:
+    """True when the prompt structurally asks for 2+ sequential clauses (even if one contains a forbidden verb)."""
     if not isinstance(text, str) or len(text.strip()) < 10:
-        return False
-    if has_forbidden_side_effects(text):
         return False
     from scaffold.coordinator.operation_intent import command_only
 
+    if len(_split_clauses_raw(text)) >= 2:
+        return True
     cmd = command_only(text)
-    if ":" in cmd:
-        head, _, tail = cmd.partition(":")
-        # Narrative prose after ':' ("Next he wanted...") must not trigger compound planning unless a command chain cue follows.
-        return bool(_COMPOUND_CUE.search(head) or _PAYLOAD_CHAIN_RE.search(tail))
-    return bool(_COMPOUND_CUE.search(cmd))
+    head = cmd.split(":", 1)[0] if ":" in cmd else cmd
+    return bool(re.search(r"\b(?:multi[- ]?step|sequential(?:ly)?|[2-9][- ]step)\b", head, re.I))
+
+
+def is_compound_request(text: str) -> bool:
+    """True when the prompt clearly asks for 2+ sequential steps without forbidden side effects."""
+    if not looks_multi_clause(text):
+        return False
+    if has_forbidden_side_effects(text):
+        return False
+    return True
 
 
 def _f18_studio_map() -> dict[str, dict[str, Any]]:
@@ -219,24 +246,26 @@ def recognize_f18_studio(text: str) -> dict[str, Any] | None:
         return None
 
     # 2. Bookkeeping reconciliation: "reconcile bookkeeping opening 100 entries 25, -10 closing 115"
+    # Trigger keyword is matched only in head_low so literal note payloads never hijack routing;
+    # once triggered, parameters may appear after ':' ("reconcile bookkeeping: opening 100 ...").
     if re.search(r"\b(?:bookkeeping|reconcil(?:e|iation)|ledger)\b", head_low):
-        op = re.search(r"\bopening\s+([+-]?\d+(?:\.\d{1,2})?)", head_low)
-        cl = re.search(r"\bclosing\s+([+-]?\d+(?:\.\d{1,2})?)", head_low)
-        en = re.search(r"\bentries?\s+([+-]?\d+(?:\.\d{1,2})?(?:\s*[,;\n]\s*[+-]?\d+(?:\.\d{1,2})?)*)", head_low)
+        op = re.search(r"\bopening\s+([+-]?\d+(?:\.\d{1,2})?)", low)
+        cl = re.search(r"\bclosing\s+([+-]?\d+(?:\.\d{1,2})?)", low)
+        en = re.search(r"\bentries?\s+([+-]?\d+(?:\.\d{1,2})?(?:\s*[,;\n]\s*[+-]?\d+(?:\.\d{1,2})?)*)", low)
         if op and cl and en:
             lines = "\n".join(x.strip() for x in re.split(r"[,;\n]+", en[1]) if x.strip())
             return _validate_f18_recipe("bookkeeping", {"opening": op[1], "entries": lines, "closing": cl[1]})
 
     # 3. Brand wordmark: "brand wordmark for Acme in #23534c"
     if re.search(r"\b(?:brand|wordmark|logo)\b", head_low):
-        color = re.search(r"(#[0-9a-f]{6})\b", head_low)
-        name_m = re.search(r"\b(?:for|named|called)\s+([A-Za-z0-9 _&-]{1,40}?)(?:\s+(?:in|with|using|#)|[.,!?]|$)", head, re.I)
+        color = re.search(r"(#[0-9a-f]{6})\b", low)
+        name_m = re.search(r"\b(?:for|named|called)\s+([A-Za-z0-9 _&-]{1,40}?)(?:\s+(?:in|with|using|#)|[.,!?]|$)", words, re.I)
         if color and name_m:
             return _validate_f18_recipe("brand", {"name": name_m[1].strip(), "color": color[1]})
 
-    # 4. Data outlier & summary stats: "data stats for 10, 20, 30, 100"
+    # 4. Data outlier & summary stats: "data stats for 10, 20, 30, 100" or "data stats: 10, 20, 30, 100"
     if re.search(r"\b(?:data|stats?|statistics|outliers?|quartiles?)\b", head_low):
-        nums = re.findall(r"(?<![A-Za-z#])[+-]?\d+(?:\.\d+)?(?![A-Za-z])", head_low)
+        nums = re.findall(r"(?<![A-Za-z#])[+-]?\d+(?:\.\d+)?(?![A-Za-z])", low)
         if len(nums) >= 3:
             return _validate_f18_recipe("data", {"values": "\n".join(nums[:512])})
 
@@ -255,10 +284,10 @@ def recognize_f18_studio(text: str) -> dict[str, Any] | None:
         if formatted:
             return _validate_f18_recipe("project", {"tasks": "\n".join(formatted)})
 
-    # 6. CAD solid box: "cad box 100 x 50 x 25 tolerance 0.5"
+    # 6. CAD solid box: "cad box 100 x 50 x 25 tolerance 0.5" or "cad box: 100 x 50 x 25 tolerance 0.5"
     if re.search(r"\b(?:cad|watertight|solid box)\b", head_low):
-        dims = re.search(r"(\d+(?:\.\d+)?)\s*(?:x|by|×)\s*(\d+(?:\.\d+)?)\s*(?:x|by|×)\s*(\d+(?:\.\d+)?)", head_low)
-        tol = re.search(r"\btolerance\s+(\d+(?:\.\d+)?)", head_low)
+        dims = re.search(r"(\d+(?:\.\d+)?)\s*(?:x|by|×)\s*(\d+(?:\.\d+)?)\s*(?:x|by|×)\s*(\d+(?:\.\d+)?)", low)
+        tol = re.search(r"\btolerance\s+(\d+(?:\.\d+)?)", low)
         if dims:
             return _validate_f18_recipe("cad", {
                 "width": dims[1], "depth": dims[2], "height": dims[3],
@@ -266,12 +295,12 @@ def recognize_f18_studio(text: str) -> dict[str, Any] | None:
             })
 
     # 7. Tutor linear algebra problem: "tutor problem seed 7"
-    if m := re.search(r"\b(?:tutor|algebra|math practice)\b.*\bseed\s+(\d{1,6})\b", head_low):
+    if m := re.search(r"\b(?:tutor|algebra|math practice)\b.*\bseed\s+(\d{1,6})\b", low if re.search(r"\b(?:tutor|algebra|math practice)\b", head_low) else ""):
         return _validate_f18_recipe("tutor", {"seed": m[1]})
 
     # 8. Game playtest level: "game playtest seed 4 normal"
-    if m := re.search(r"\b(?:game playtest|platformer playtest)\b.*\bseed\s+(\d{1,6})\b", head_low):
-        diff = next((d for d in ("easy", "normal", "hard") if re.search(rf"\b{d}\b", head_low)), "normal")
+    if m := re.search(r"\b(?:game playtest|platformer playtest)\b.*\bseed\s+(\d{1,6})\b", low if re.search(r"\b(?:game playtest|platformer playtest)\b", head_low) else ""):
+        diff = next((d for d in ("easy", "normal", "hard") if re.search(rf"\b{d}\b", low)), "normal")
         return _validate_f18_recipe("game", {"seed": m[1], "difficulty": diff})
 
     # 9. Marketing copy draft: "marketing copy: Product | Audience | Benefit | Action"
@@ -345,7 +374,8 @@ def _resolve_single_clause(
         raise ActionError("Multi-step plans stay local and cannot include upload, send, delete, install, or shell actions.")
 
     low = clean.lower()
-    seed_text = inherited_text or _PENDING_PREV_SENTINEL
+    explicit_tail = clean.split(":", 1)[1].strip() if ":" in clean else ""
+    seed_text = explicit_tail or inherited_text or _PENDING_PREV_SENTINEL
 
     # Honor explicit desk/action intent from the local LLM when targeting pdf/docx/brief/summary.
     if expected_desk == "studio" and expected_action in ("pdf", "docx"):
@@ -437,31 +467,49 @@ def _llm_decompose(
     return None, total_calls, target_model
 
 
-def _split_clauses_deterministic(text: str) -> list[str]:
-    """Fallback deterministic splitter for explicit chained or numbered multi-step requests.
+def _split_clauses_raw(text: str) -> list[str]:
+    """Split a compound request into ordered sub-clauses WITHOUT truncating at MAX_STEPS.
 
-    When a clause contains a colon literal payload (e.g. 'Prepare a brief: First we met Bob. Then we agreed...'),
-    split inside the payload only at imperative command boundaries so prose 'then'/'next' stays intact.
+    Handles colons in step 1 AND in later steps (e.g. 'data stats ... then summarize this note: ... Then create a PDF'),
+    masking quoted spans first so punctuation/conjunctions inside quotes never split a clause.
     """
     cleaned = re.sub(r"^(?:hey\s+)?(?:trollie|troll os|tee|genie|hive|hexgenie)\b[\s,!.:-]*", "", text.strip(), flags=re.I)
     cleaned = re.sub(r"^plan (?:a )?(?:\d[- ]step )?(?:project|job|workflow)\s*:\s*", "", cleaned, flags=re.I)
-    if ":" in cleaned:
-        first_head, _, first_tail = cleaned.partition(":")
-        raw_parts = [p.strip(" ,;.") for p in _PAYLOAD_CHAIN_RE.split(first_tail) if p and p.strip(" ,;.")]
-        if not raw_parts:
-            return [cleaned.strip(" ,;.")]
-        combined = [f"{first_head.strip()}: {raw_parts[0]}"]
-        for p in raw_parts[1:]:
-            combined.append(p)
-        parts = [re.sub(r"^(?:first|second|third|fourth|fifth|finally)\s+", "", p, flags=re.I).strip() for p in combined]
-        return [p for p in parts if len(p) >= 3][:MAX_STEPS]
-    raw_parts = [p.strip(" ,;.") for p in _CLAUSE_SPLIT.split(cleaned) if p and p.strip(" ,;.")]
-    parts = []
-    for p in raw_parts:
-        p2 = re.sub(r"^(?:first|second|third|fourth|fifth|finally)\s+", "", p, flags=re.I).strip()
-        if len(p2) >= 3:
-            parts.append(p2)
-    return parts[:MAX_STEPS]
+    masked, quotes = _mask_quotes(cleaned)
+    raw_clauses: list[str] = []
+    rest = masked.strip()
+    while rest:
+        if ":" not in rest:
+            raw_clauses.extend(p.strip(" ,;.") for p in _CLAUSE_SPLIT.split(rest) if p and p.strip(" ,;."))
+            break
+        before_colon, _, after_colon = rest.partition(":")
+        pieces = [p.strip(" ,;.") for p in _CLAUSE_SPLIT.split(before_colon) if p and p.strip(" ,;.")]
+        if not pieces:
+            raw_clauses.append(rest.strip(" ,;."))
+            break
+        raw_clauses.extend(pieces[:-1])
+        colon_head = pieces[-1]
+        chain_m = _PAYLOAD_CHAIN_RE.search(after_colon)
+        if chain_m is None:
+            payload = after_colon.strip(" ,;")
+            raw_clauses.append(f"{colon_head}: {payload}" if payload else colon_head)
+            break
+        payload = after_colon[:chain_m.start()].strip(" ,;")
+        raw_clauses.append(f"{colon_head}: {payload}" if payload else colon_head)
+        rest = after_colon[chain_m.end():].strip()
+
+    out: list[str] = []
+    for raw_c in raw_clauses:
+        unmasked = _unmask_quotes(raw_c, quotes)
+        unmasked = re.sub(r"^(?:first|second|third|fourth|fifth|finally)\s+", "", unmasked, flags=re.I).strip()
+        if len(unmasked) >= 3:
+            out.append(unmasked)
+    return out
+
+
+def _split_clauses_deterministic(text: str) -> list[str]:
+    """Public clause splitter returning every parsed clause without silently truncating."""
+    return _split_clauses_raw(text)
 
 
 def _extract_shared_note(text: str) -> str | None:
@@ -504,6 +552,13 @@ def plan_sequential(
     if has_forbidden_side_effects(text):
         raise ActionError("Multi-step plans stay local and cannot include upload, send, delete, install, or shell actions.")
 
+    clauses = _split_clauses_raw(text)
+    if len(clauses) > MAX_STEPS:
+        raise ActionError(
+            f"Sequential plans support at most {MAX_STEPS} steps at a time (got {len(clauses)}). "
+            "Split the request into smaller batches."
+        )
+
     shared_note = _extract_shared_note(text)
     raw_steps: list[dict[str, Any]] | None = None
     model_calls = 0
@@ -513,6 +568,11 @@ def plan_sequential(
         raw_steps, model_calls, used_model = _llm_decompose(text, router, data_class=data_class)
         if raw_steps and used_model:
             planner_model = str(used_model)
+        if raw_steps and len(raw_steps) > MAX_STEPS:
+            raise ActionError(
+                f"Sequential plans support at most {MAX_STEPS} steps at a time (got {len(raw_steps)}). "
+                "Split the request into smaller batches."
+            )
 
     resolved_steps: list[dict[str, Any]] = []
     if raw_steps:
@@ -538,13 +598,14 @@ def plan_sequential(
 
     # Fallback: deterministic clause decomposition — fail closed (never silently drop an unresolved step).
     if len(resolved_steps) < 2:
-        clauses = _split_clauses_deterministic(text)
         fallback_steps: list[dict[str, Any]] = []
         complete = len(clauses) >= 2
         for idx, clause in enumerate(clauses):
-            uses_prev = idx > 0 and bool(
-                re.search(r"\b(?:it|that|this|the (?:summary|brief|result|output|notes?))\b", clause, re.I)
-                or (re.search(r"\b(?:pdf|docx|word\s+doc(?:ument)?|brief)\b", clause, re.I) and ":" not in clause)
+            has_colon_payload = ":" in clause and bool(clause.split(":", 1)[1].strip())
+            clause_head = clause.split(":", 1)[0]
+            uses_prev = (not has_colon_payload) and idx > 0 and bool(
+                re.search(r"\b(?:it|that|this|the (?:summary|brief|result|output|notes?))\b", clause_head, re.I)
+                or re.search(r"\b(?:pdf|docx|word\s+doc(?:ument)?|brief)\b", clause_head, re.I)
             )
             recipe = _resolve_single_clause(
                 clause,
@@ -569,16 +630,16 @@ def plan_sequential(
     if len(resolved_steps) < 2:
         return None
 
-    _validate_step_chaining(resolved_steps[:MAX_STEPS])
+    _validate_step_chaining(resolved_steps)
 
     return {
         "version": 1,
         "action": "sequential_plan",
         "params": {
-            "steps": resolved_steps[:MAX_STEPS],
+            "steps": resolved_steps,
             "planner_model": planner_model,
             "model_calls": model_calls,
-            "gpu_heavy_count": sum(1 for s in resolved_steps[:MAX_STEPS] if s["gpu_heavy"]),
+            "gpu_heavy_count": sum(1 for s in resolved_steps if s["gpu_heavy"]),
         },
     }
 

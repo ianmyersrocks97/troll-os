@@ -543,3 +543,93 @@ def test_r14_l8_dialogue_token_expiry_and_round_cap():
     )
     assert capped["status"] == "needs_input"
     assert capped["clarification"] is None
+
+
+def test_r15_m3_and_l3_quoted_text_and_spacing_verbatim():
+    raw = 'yo rundown on this note: "Boss said then check the bread and cook up dinner"'
+    norm, changed = normalize_slang(raw)
+    assert changed is True
+    assert '"Boss said then check the bread and cook up dinner"' in norm
+
+    spaced = 'yo bruh  "yo bruh  double , space fr"'
+    spaced_norm, _ = normalize_slang(spaced)
+    assert '"yo bruh  double , space fr"' in spaced_norm
+
+
+def test_r15_h1_owner_sees_live_desk_and_preview_via_real_create_app(tmp_path: Path):
+    import contextlib
+    import time
+    from scaffold.coordinator.server import create_app
+    from scaffold.v4_runtime.router import DirectRouter
+
+    user_hdr = {"X-HG-Token": "r15-user-token-000000"}
+    html = tmp_path / "HexGenieOS.html"
+    html.write_text("<title>r15</title>", encoding="utf-8")
+    app = create_app(
+        tmp_path / "state",
+        token=user_hdr["X-HG-Token"],
+        hive_token="r15-hive-token-000000",
+        html_path=html,
+        use_dbos=False,
+    )
+    orig_choice = DirectRouter._local_choice
+    DirectRouter._local_choice = lambda self: contextlib.nullcontext({"endpoint": None, "model": None, "reason": "test_stub"})
+    try:
+        with TestClient(app, base_url="http://127.0.0.1:8765") as client:
+            note = "Owner visible rhubarb summary 4242"
+            r_plan = client.post(
+                "/api/comp/intent/plan",
+                headers=user_hdr,
+                json={"text": f"Summarize this note: {note}", "data_class": "P0"},
+            )
+            assert r_plan.status_code == 200, r_plan.text
+            bp = r_plan.json()
+            assert bp["status"] == "planned", bp
+
+            r_conf = client.post(
+                "/api/comp/intent/confirm",
+                headers=user_hdr,
+                json={
+                    "proposal_id": bp["t2_proposal"]["id"],
+                    "input_modality": "pointer",
+                    "plan_sha256": bp["plan_sha256"],
+                },
+            )
+            assert r_conf.status_code == 200, r_conf.text
+            tid = r_conf.json()["task_id"]
+            st = {}
+            for _ in range(80):
+                st = client.get(f"/api/comp/intent/jobs/{tid}", headers=user_hdr).json()
+                if st["task"]["state"] in ("done", "failed", "cancelled"):
+                    break
+                time.sleep(0.05)
+            assert st["task"]["state"] == "done", st
+
+            # Owner MUST see the completed job, DONE desk, and non-empty preview with real f17_gates active.
+            r_live = client.get("/api/comp/desks/live", headers=user_hdr)
+            assert r_live.status_code == 200
+            live = r_live.json()
+            assert live["active_job"] is not None
+            assert live["recent_jobs"]
+            desk = live["desks"]["bookshelf_nook"]
+            assert desk["state"] == "DONE"
+            assert desk["preview"] is not None
+            assert note in json.dumps(desk["preview"])
+
+            r_watch = client.post(
+                "/api/comp/desks/bookshelf_nook/watch",
+                headers=user_hdr,
+                json={"watching": True},
+            )
+            assert r_watch.status_code == 200
+            assert r_watch.json()["desk"]["state"] == "DONE"
+            assert r_watch.json()["desk"]["preview"] is not None
+
+            # Profile switch clears state and isolates profile B.
+            app.state.live_desks.clear()
+            r_after = client.get("/api/comp/desks/live", headers=user_hdr)
+            assert r_after.status_code == 200
+            assert r_after.json()["recent_jobs"] == []
+            assert r_after.json()["desks"]["bookshelf_nook"]["state"] == "IDLE"
+    finally:
+        DirectRouter._local_choice = orig_choice

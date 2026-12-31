@@ -251,8 +251,12 @@ def build_artifact_preview(path: Path) -> dict[str, Any]:
             "summary": f"Output ready ({len(raw):,} bytes)"}
 
 
-def _norm_gen(gen: Any) -> Any:
-    return tuple(gen) if isinstance(gen, list) else gen
+def _profile_gen(gen: Any) -> Any:
+    """Normalize generation tokens so _action_snapshot() tuples (profile_gen, stop_gen)
+    compare cleanly against _snapshot_profile() bare profile_gen ints."""
+    if isinstance(gen, (tuple, list)):
+        return gen[0] if gen else None
+    return gen
 
 
 def _blank_desk(aid: str) -> dict[str, Any]:
@@ -328,7 +332,7 @@ class LiveDeskRegistry:
     def _matches(self, entry: dict[str, Any], profile_id: str | None, generation: Any) -> bool:
         if entry.get("profile_id") != profile_id:
             return False
-        if generation is not None and _norm_gen(entry.get("generation")) != _norm_gen(generation):
+        if generation is not None and _profile_gen(entry.get("generation")) != _profile_gen(generation):
             return False
         return True
 
@@ -401,7 +405,7 @@ class LiveDeskRegistry:
         generation: Any = None,
     ) -> dict[str, Any]:
         now = time.time()
-        norm_gen = _norm_gen(generation)
+        norm_gen = _profile_gen(generation)
         with self._lock:
             job = {
                 "task_id": task_id,

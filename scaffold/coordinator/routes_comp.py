@@ -397,23 +397,39 @@ def build_router(ctx: dict[str, Any]) -> APIRouter:
             def _try_resolve_local(candidate: str, *, allow_slang: bool = True) -> dict[str, Any] | None:
                 from .code_memory import known_symbol
                 from .operation_intent import resolve_request
-                from .sequential_planner import is_compound_request, plan_sequential, recognize_f18_studio
+                from .sequential_planner import is_compound_request, looks_multi_clause, plan_sequential, recognize_f18_studio
 
                 found = None
-                if not custom and is_compound_request(candidate):
+                if not custom and looks_multi_clause(candidate):
                     found = plan_sequential(candidate, body, get_planner().router, data_class=body.get("data_class") or "P0")
-                if found is None and not custom:
+                    if found is not None:
+                        return found
+                    if allow_slang:
+                        norm_cand, was_slang = normalize_slang(candidate)
+                        if was_slang and norm_cand and looks_multi_clause(norm_cand):
+                            try:
+                                found = plan_sequential(norm_cand, body, get_planner().router, data_class=body.get("data_class") or "P0")
+                            except RequestHint:
+                                found = None
+                            if found is not None:
+                                return found
+                    # Fail closed: never drop unresolvable steps by falling through to a single-step resolver (M-2).
+                    return None
+                if not custom:
                     found = recognize_f18_studio(candidate)
                 if found is None:
                     found = resolve_request(candidate, body, code_match=lambda term: known_symbol(jobs, pid, term))
                 if found is None and allow_slang and not custom:
                     norm_cand, was_slang = normalize_slang(candidate)
                     if was_slang and norm_cand:
-                        try:
-                            if is_compound_request(norm_cand):
+                        if looks_multi_clause(norm_cand):
+                            try:
                                 found = plan_sequential(norm_cand, body, get_planner().router, data_class=body.get("data_class") or "P0")
-                            if found is None:
-                                found = recognize_f18_studio(norm_cand)
+                            except RequestHint:
+                                found = None
+                            return found
+                        try:
+                            found = recognize_f18_studio(norm_cand)
                             if found is None:
                                 found = resolve_request(norm_cand, body, code_match=lambda term: known_symbol(jobs, pid, term))
                         except (ActionError, RequestHint):
@@ -1197,7 +1213,6 @@ def build_router(ctx: dict[str, Any]) -> APIRouter:
                 detail="active profile or session changed after undo committed",
             )
         return res
-
 
     @router.post("/artifacts/{task_id}/annotate")
     async def annotate_artifact(request: Request, task_id: str):
