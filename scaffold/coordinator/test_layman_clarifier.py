@@ -267,7 +267,7 @@ def test_codex_round1_security_and_clarifier_regressions(client):
     assert r_pick.json()["desktop_picker_query"] == "Settings"
     assert r_pick.json()["clarification"] is None
 
-    # M4 (R2+R3+R4): contractions and separated exclusion phrases never select the rejected option.
+    # M4 (R2+R3+R4+R5): contractions and separated exclusion phrases never select the rejected option.
     for neg_reply in (
         "I didn't mean the controller",
         "I wouldn't pick the controller",
@@ -277,11 +277,19 @@ def test_codex_round1_security_and_clarifier_regressions(client):
         "Leave the sandbox out",
         "Rule Xbox controller settings out",
         "I ruled out the sandbox",
+        "I rejected Xbox controller settings",
+        "I excluded Xbox controller settings",
+        "Rule the Xbox controller settings on this PC out",
     ):
         r_m4 = client.post("/api/comp/intent/plan", headers=USER, json={"text": neg_reply, "clarification_context": c_ctx})
         assert r_m4.status_code == 200, (neg_reply, r_m4.text)
         assert r_m4.json()["status"] == "needs_input"
         assert r_m4.json().get("desktop_picker_query") is None, neg_reply
+
+    # Positive reply still resolves cleanly to desktop_picker_query.
+    r_pos = client.post("/api/comp/intent/plan", headers=USER, json={"text": "open Xbox controller settings", "clarification_context": c_ctx})
+    assert r_pos.status_code == 200, r_pos.text
+    assert r_pos.json().get("desktop_picker_query") == "Settings"
 
     # M5: explicit JSON null clarification_context rejects with 400 and never executes self-tuning commands.
     r_null = client.post("/api/comp/intent/plan", headers=USER, json={"text": "pause self tuning", "clarification_context": None})

@@ -48759,6 +48759,7 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 	var roleRegistry = createRoleRegistry();
 	var stopEventEpoch = 0;
 	var snapshotSeq = 0;
+	var appliedSnapshotSeq = 0;
 	var clearEpoch = 0;
 	var extractStopLatched = (snap) => {
 		if (!snap || typeof snap !== "object") return null;
@@ -48978,9 +48979,9 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 				stopEventEpoch++;
 				clearEpoch++;
 			} else {
-				const evOk = req.ev === stopEventEpoch;
-				const seqOk = req.seq == null || req.seq === snapshotSeq;
-				if (!evOk || !seqOk) return false;
+				if (req.ev !== stopEventEpoch) return false;
+				if (req.seq != null && req.seq <= appliedSnapshotSeq) return false;
+				if (req.seq != null) appliedSnapshotSeq = req.seq;
 				if (latched === true) clearEpoch++;
 			}
 		} else {

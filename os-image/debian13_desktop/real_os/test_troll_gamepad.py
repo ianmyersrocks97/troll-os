@@ -336,6 +336,48 @@ class TrollGamepadTests(unittest.TestCase):
         self.assertFalse(keys.tick(121.19))
         self.assertTrue(keys.tick(121.20))
 
+        # H2 (R5) Repro A: 50ms delayed press read, genuine 1.21s hold -> MUST fire STOP.
+        keys.forget("gp_rt_a")
+        keys.set_clock_monotonic("gp_rt_a", False)
+        self.assertFalse(
+            keys.feed(
+                "gp_rt_a",
+                ev(sk.EV_KEY, 708, 1, epoch + 100, 0) + ev(sk.EV_KEY, 711, 1, epoch + 100, 0),
+                now=100.05,
+            )
+        )
+        self.assertTrue(
+            keys.feed("gp_rt_a", ev(sk.EV_KEY, 711, 0, epoch + 101, 210_000), now=101.21)
+        )
+
+        # H2 (R5) Repro B: 100ms tap with 1.2s delayed release read -> MUST NOT fire STOP.
+        keys.forget("gp_rt_b")
+        keys.set_clock_monotonic("gp_rt_b", False)
+        self.assertFalse(
+            keys.feed(
+                "gp_rt_b",
+                ev(sk.EV_KEY, 708, 1, epoch + 200, 0) + ev(sk.EV_KEY, 711, 1, epoch + 200, 0),
+                now=200.00,
+            )
+        )
+        self.assertFalse(
+            keys.feed("gp_rt_b", ev(sk.EV_KEY, 711, 0, epoch + 200, 100_000), now=201.30)
+        )
+
+        # H2 (R5) mid-hold realtime rollback: press at rt=300/mono=300, release at rt=299.25/mono=301.25 -> MUST fire STOP.
+        keys.forget("gp_rt_c")
+        keys.set_clock_monotonic("gp_rt_c", False)
+        self.assertFalse(
+            keys.feed(
+                "gp_rt_c",
+                ev(sk.EV_KEY, 708, 1, epoch + 300, 0) + ev(sk.EV_KEY, 711, 1, epoch + 300, 0),
+                now=300.00,
+            )
+        )
+        self.assertTrue(
+            keys.feed("gp_rt_c", ev(sk.EV_KEY, 711, 0, epoch + 299, 250_000), now=301.25)
+        )
+
     def test_r3_clock_fallback_deferred_taps_monitor_and_safe_clarification(self):
         # H1 (R3): GamepadBridge normalizes realtime epoch timestamps when EVIOCSCLOCKID fails.
         stops = []
@@ -366,6 +408,54 @@ class TrollGamepadTests(unittest.TestCase):
         self.assertEqual(len(stops), 1)
         bridge.tick(111.20)
         self.assertEqual(len(stops), 2)
+
+        # H2 (R5) Repro A: 50ms delayed press read, genuine 1.21s hold -> MUST fire STOP.
+        bridge.set_clock_monotonic("gp_rt_a", False)
+        bridge.feed(
+            ev(tg.EV_KEY, 0x2C4, 1, epoch + 100, 0)
+            + ev(tg.EV_KEY, 0x2C7, 1, epoch + 100, 0)
+            + syn(epoch + 100, 0),
+            now=100.05,
+            device_id="gp_rt_a",
+        )
+        bridge.feed(
+            ev(tg.EV_KEY, 0x2C7, 0, epoch + 101, 210_000) + syn(epoch + 101, 210_000),
+            now=101.21,
+            device_id="gp_rt_a",
+        )
+        self.assertEqual(len(stops), 3)
+
+        # H2 (R5) Repro B: 100ms tap with 1.2s delayed release read -> MUST NOT fire STOP.
+        bridge.set_clock_monotonic("gp_rt_b", False)
+        bridge.feed(
+            ev(tg.EV_KEY, 0x2C4, 1, epoch + 200, 0)
+            + ev(tg.EV_KEY, 0x2C7, 1, epoch + 200, 0)
+            + syn(epoch + 200, 0),
+            now=200.00,
+            device_id="gp_rt_b",
+        )
+        bridge.feed(
+            ev(tg.EV_KEY, 0x2C7, 0, epoch + 200, 100_000) + syn(epoch + 200, 100_000),
+            now=201.30,
+            device_id="gp_rt_b",
+        )
+        self.assertEqual(len(stops), 3)
+
+        # H2 (R5) mid-hold realtime rollback: press at rt=300/mono=300, release at rt=299.25/mono=301.25 -> MUST fire STOP.
+        bridge.set_clock_monotonic("gp_rt_c", False)
+        bridge.feed(
+            ev(tg.EV_KEY, 0x2C4, 1, epoch + 300, 0)
+            + ev(tg.EV_KEY, 0x2C7, 1, epoch + 300, 0)
+            + syn(epoch + 300, 0),
+            now=300.00,
+            device_id="gp_rt_c",
+        )
+        bridge.feed(
+            ev(tg.EV_KEY, 0x2C7, 0, epoch + 299, 250_000) + syn(epoch + 299, 250_000),
+            now=301.25,
+            device_id="gp_rt_c",
+        )
+        self.assertEqual(len(stops), 4)
 
         # R3 New: deferred taps never survive STOP (pressed during STOP or pressed before STOP).
         events = []
@@ -404,18 +494,18 @@ class TrollGamepadTests(unittest.TestCase):
         b2.feed(ev(tg.EV_KEY, 0x2C7, 0) + SYN, now=3.1)
         self.assertEqual([e["action"] for e in events], ["toggle_gesture_bridge"])
 
-        # M3 (R4): StopStateMonitor starts fail-closed until first successful negative probe,
-        # and returns cached state immediately without blocking on hung disk.
+        # M3 (R4+R5): StopStateMonitor starts fail-closed until first successful negative probe,
+        # stays fail-closed on disk EIO errors, and returns cached state immediately without blocking.
         import threading
         release = threading.Event()
 
         def _gated_positive(path):
             if str(path).startswith("/run/"):
-                return False
+                raise FileNotFoundError(errno.ENOENT, "absent", str(path))
             release.wait(timeout=1.0)
-            return True
+            return None
 
-        with mock.patch.object(kiosk_contract.os.path, "lexists", _gated_positive):
+        with mock.patch.object(kiosk_contract.os, "lstat", _gated_positive):
             mon_pos = kiosk_contract.StopStateMonitor(hardware="/nonexistent/STOP", verify_wait=0.05, disk_wait=0.5, interval=0.1)
             mon_pos.start()
             try:
@@ -431,7 +521,10 @@ class TrollGamepadTests(unittest.TestCase):
                 release.set()
                 mon_pos.stop()
 
-        with mock.patch.object(kiosk_contract.os.path, "lexists", lambda _p: False):
+        def _absent(path):
+            raise FileNotFoundError(errno.ENOENT, "absent", str(path))
+
+        with mock.patch.object(kiosk_contract.os, "lstat", _absent):
             mon_neg = kiosk_contract.StopStateMonitor(hardware="/nonexistent/STOP", verify_wait=0.05, disk_wait=0.1, interval=0.1)
             mon_neg.start()
             try:
@@ -443,13 +536,13 @@ class TrollGamepadTests(unittest.TestCase):
             finally:
                 mon_neg.stop()
 
-        def _slow_lexists(path):
+        def _slow_lstat(path):
             if str(path).startswith("/run/"):
-                return False
+                raise FileNotFoundError(errno.ENOENT, "absent", str(path))
             time.sleep(0.35)
-            return False
+            raise FileNotFoundError(errno.ENOENT, "absent", str(path))
 
-        with mock.patch.object(kiosk_contract.os.path, "lexists", _slow_lexists):
+        with mock.patch.object(kiosk_contract.os, "lstat", _slow_lstat):
             mon = kiosk_contract.StopStateMonitor(hardware="/nonexistent/STOP", verify_wait=0.04, disk_wait=0.08, interval=0.1)
             mon.start()
             try:
@@ -463,6 +556,21 @@ class TrollGamepadTests(unittest.TestCase):
                 self.assertFalse(verified)
             finally:
                 mon.stop()
+
+        def _eio_lstat(path):
+            if str(path).startswith("/run/"):
+                raise FileNotFoundError(errno.ENOENT, "absent", str(path))
+            raise OSError(errno.EIO, "disk i/o error", str(path))
+
+        with mock.patch.object(kiosk_contract.os, "lstat", _eio_lstat):
+            mon_eio = kiosk_contract.StopStateMonitor(hardware="/nonexistent/STOP", verify_wait=0.04, disk_wait=0.08, interval=0.08)
+            mon_eio.start()
+            try:
+                time.sleep(0.25)
+                self.assertTrue(mon_eio.is_stopped())
+                self.assertFalse(mon_eio.is_verified())
+            finally:
+                mon_eio.stop()
 
         # L1 (R3): _safe_clarification validates optional question, missing_fields, and bool flags.
         import kiosk_intent

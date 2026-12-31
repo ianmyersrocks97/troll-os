@@ -49,7 +49,7 @@ const coordinator=createCoordinatorClient()
 const genieRunner=createIntentRunner(coordinator,navigate,state)
 const speech=attachSpeech(coordinator,genieRunner)
 const roleRegistry=createRoleRegistry()
-let stopEventEpoch=0,snapshotSeq=0,clearEpoch=0
+let stopEventEpoch=0,snapshotSeq=0,appliedSnapshotSeq=0,clearEpoch=0
 const extractStopLatched=snap=>{
   if(!snap||typeof snap!=='object')return null
   if(typeof snap.control_state?.stop_latched==='boolean')return snap.control_state.stop_latched
@@ -208,9 +208,9 @@ function applyStopState(latched,req=null){
       if(req.ev!==stopEventEpoch||req.clear!==clearEpoch)return false
       stopEventEpoch++;clearEpoch++
     }else{
-      const evOk=req.ev===stopEventEpoch
-      const seqOk=req.seq==null||req.seq===snapshotSeq
-      if(!evOk||!seqOk)return false
+      if(req.ev!==stopEventEpoch)return false
+      if(req.seq!=null&&req.seq<=appliedSnapshotSeq)return false
+      if(req.seq!=null)appliedSnapshotSeq=req.seq
       if(latched===true)clearEpoch++
     }
   }else{

@@ -253,7 +253,9 @@ test('H1/H2/R4: client jobs.js, controls.js, genesis main.mjs/places.mjs/intent-
   const runnerSrc = readFileSync(resolve(import.meta.dirname, '../../scaffold/interface/genesis/intent-runner.mjs'), 'utf8')
   const coordSrc = readFileSync(resolve(import.meta.dirname, '../../scaffold/interface/genesis/coordinator-client.mjs'), 'utf8')
 
+  assert.match(jobsSrc, /let stopEventEpoch = 0, snapshotSeq = 0, appliedSnapshotSeq = 0/)
   assert.match(jobsSrc, /const req = \{seq: \+\+snapshotSeq, ev: stopEventEpoch\}/)
+  assert.match(jobsSrc, /if \(req\.seq != null && req\.seq <= appliedSnapshotSeq\) return false/)
   assert.match(jobsSrc, /getRequestToken: \(\) => \(\{seq: \+\+snapshotSeq, ev: stopEventEpoch\}\)/)
   assert.match(jobsSrc, /applyStop\(extractStopLatched\(e\)\)/)
   assert.match(worldMainSrc, /unifiedInput\.tick\(inputDtMs\)/)
@@ -263,7 +265,8 @@ test('H1/H2/R4: client jobs.js, controls.js, genesis main.mjs/places.mjs/intent-
   assert.match(controlsSrc, /if\(\/\^F1\[3-6\]\$\/\.test\(e\.code\)\) return/)
   assert.match(genesisMainSrc, /unifiedInput\.tick\(dtMs\)/)
   assert.match(genesisMainSrc, /gamepaddisconnected/)
-  assert.match(genesisMainSrc, /let stopEventEpoch=0,snapshotSeq=0,clearEpoch=0/)
+  assert.match(genesisMainSrc, /let stopEventEpoch=0,snapshotSeq=0,appliedSnapshotSeq=0,clearEpoch=0/)
+  assert.match(genesisMainSrc, /if\(req\.seq!=null&&req\.seq<=appliedSnapshotSeq\)return false/)
   assert.match(genesisMainSrc, /if\(latched===true\)clearEpoch\+\+/)
   assert.match(genesisMainSrc, /getStopEpoch:\(\)=>\(\{kind:'clear',ev:stopEventEpoch,clear:clearEpoch\}\)/)
   assert.match(genesisMainSrc, /getRequestToken:\(\)=>\(\{seq:\+\+snapshotSeq,ev:stopEventEpoch\}\)/)
@@ -276,4 +279,92 @@ test('H1/H2/R4: client jobs.js, controls.js, genesis main.mjs/places.mjs/intent-
   assert.match(runnerSrc, /button\('Start over',\(\)=>\{reset\(\);\$\('command'\)\.value='';\$\('command'\)\.focus\(\)\}\)/)
   assert.match(coordSrc, /clarification_context:clarificationContext/)
   assert.match(coordSrc, /const requestToken = getRequestToken\?\.\(\) \?\? null/)
+})
+
+test('H1 (R5): createJobs applies startup STOP snapshot when poll #2 fails, ignores stale reverse-order snapshot, and drops pending poll across stopAll', async () => {
+  const {createJobs} = await import('../src/world/jobs.js')
+  const prevDoc = globalThis.document
+  const prevLoc = globalThis.location
+  const prevWorker = globalThis.Worker
+  const prevWin = globalThis.window
+
+  class FakeWorker {
+    postMessage() {}
+    terminate() {}
+  }
+
+  const flush = () => new Promise(r => setTimeout(r, 20))
+
+  async function runScenario(fn) {
+    const target = new EventTarget()
+    const snapshotCalls = []
+    const stopStates = []
+    const doc = Object.assign(target, {
+      documentElement: {
+        getAttribute: name => (name === 'data-hg-kiosk' ? '1' : null),
+      },
+      querySelector: () => null,
+    })
+    doc.addEventListener('hg-kiosk-call', ev => {
+      const msg = JSON.parse(ev.detail)
+      const reply = payload => doc.dispatchEvent(new CustomEvent('hg-kiosk-reply', {detail: JSON.stringify({id: msg.id, ...payload})}))
+      if (msg.path === '/api/snapshot') {
+        snapshotCalls.push({reply})
+        return
+      }
+      reply({ok: true, result: {tasks: []}})
+    })
+
+    globalThis.document = doc
+    globalThis.location = {protocol: 'file:', hostname: ''}
+    globalThis.Worker = FakeWorker
+    globalThis.window = {__HG_KIOSK__: true}
+
+    const jobs = await createJobs({
+      store: {get: async () => null, put: async () => {}},
+      workerSource: '',
+      onEvent: () => {},
+      onLive: () => {},
+      onStopState: v => stopStates.push(v),
+    })
+    try {
+      await fn({jobs, snapshotCalls, stopStates, flush})
+    } finally {
+      jobs.dispose()
+      globalThis.document = prevDoc
+      globalThis.location = prevLoc
+      globalThis.Worker = prevWorker
+      globalThis.window = prevWin
+    }
+  }
+
+  // 1. Startup snapshot #1 resolves true while kiosk poll #2 fails/disconnects.
+  await runScenario(async ({snapshotCalls, stopStates, flush}) => {
+    assert.ok(snapshotCalls.length >= 2)
+    snapshotCalls[1].reply({ok: false, error: 'disconnect'})
+    snapshotCalls[0].reply({ok: true, result: {control_state: {stop_latched: true}}})
+    await flush()
+    assert.deepEqual(stopStates, [true])
+  })
+
+  // 2. Reverse-order completion: snapshot #2 (true) before snapshot #1 (false).
+  await runScenario(async ({snapshotCalls, stopStates, flush}) => {
+    assert.ok(snapshotCalls.length >= 2)
+    snapshotCalls[1].reply({ok: true, result: {control_state: {stop_latched: true}}})
+    await flush()
+    snapshotCalls[0].reply({ok: true, result: {control_state: {stop_latched: false}}})
+    await flush()
+    assert.equal(stopStates[0], true)
+    assert.equal(stopStates.includes(false), false)
+  })
+
+  // 3. Pending poll invalidated when stopAll() fires before poll resolves.
+  await runScenario(async ({jobs, snapshotCalls, stopStates, flush}) => {
+    assert.ok(snapshotCalls.length >= 2)
+    jobs.stopAll()
+    snapshotCalls[1].reply({ok: true, result: {control_state: {stop_latched: false}}})
+    snapshotCalls[0].reply({ok: true, result: {control_state: {stop_latched: false}}})
+    await flush()
+    assert.deepEqual(stopStates, [])
+  })
 })

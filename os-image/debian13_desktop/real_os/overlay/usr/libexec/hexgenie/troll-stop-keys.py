@@ -94,6 +94,8 @@ class Keys:
         self.kb_dropping = set()
         self.last_us = {}
         self.monotonic_clock = {}
+        self.clock_offset_us = {}
+        self.last_raw_us = {}
 
     def set_clock_monotonic(self, who, ok):
         self.monotonic_clock[who] = bool(ok)
@@ -102,11 +104,25 @@ class Keys:
         raw_ts = [sec * _US + usec for sec, usec, _k, _c, _v in events if sec or usec]
         is_mono = self.monotonic_clock.get(who, True)
         needs_norm = bool(raw_ts) and ((not is_mono) or (max(raw_ts) >= _EPOCH_US and fallback_us < _EPOCH_US))
-        if needs_norm:
-            max_raw = max(raw_ts)
+        if not needs_norm:
+            return [(sec * _US + usec) if (sec or usec) else fallback_us for sec, usec, _k, _c, _v in events]
+        min_raw, max_raw = min(raw_ts), max(raw_ts)
+        off = self.clock_offset_us.get(who)
+        last_raw = self.last_raw_us.get(who)
+        hold_active = who in self.gp_since
+        if off is None:
             off = fallback_us - max_raw
-            return [(sec * _US + usec + off) if (sec or usec) else fallback_us for sec, usec, _k, _c, _v in events]
-        return [(sec * _US + usec) if (sec or usec) else fallback_us for sec, usec, _k, _c, _v in events]
+        else:
+            mapped_max = max_raw + off
+            if last_raw is not None and min_raw < last_raw:
+                off = fallback_us - max_raw
+            elif mapped_max > fallback_us + 500_000:
+                off = fallback_us - max_raw
+            elif not hold_active and (mapped_max < fallback_us - 100_000 or mapped_max > fallback_us):
+                off = fallback_us - max_raw
+        self.clock_offset_us[who] = off
+        self.last_raw_us[who] = max_raw
+        return [(sec * _US + usec + off) if (sec or usec) else fallback_us for sec, usec, _k, _c, _v in events]
 
     def _tick_us(self, now_us):
         pressed = False
@@ -188,6 +204,8 @@ class Keys:
         self.gp_dropping.discard(who)
         self.kb_dropping.discard(who)
         self.last_us.pop(who, None)
+        self.clock_offset_us.pop(who, None)
+        self.last_raw_us.pop(who, None)
 
     def forget(self, who):
         self._clear_state(who)

@@ -137,7 +137,7 @@ export async function createJobs({store, workerSource, onEvent, onLive, onStopSt
       link(true)
     } catch { if (seq === latest) { clearPrivate(); link(false) } }
   }
-  let stopEventEpoch = 0, snapshotSeq = 0
+  let stopEventEpoch = 0, snapshotSeq = 0, appliedSnapshotSeq = 0
   const extractStopLatched = snap => {
     if (!snap || typeof snap !== 'object') return null
     if (typeof snap.control_state?.stop_latched === 'boolean') return snap.control_state.stop_latched
@@ -147,7 +147,9 @@ export async function createJobs({store, workerSource, onEvent, onLive, onStopSt
   const applyStop = (latched, req = null) => {
     if (typeof latched !== 'boolean') return false
     if (req !== null) {
-      if (req.ev !== stopEventEpoch || (req.seq != null && req.seq !== snapshotSeq)) return false
+      if (req.ev !== stopEventEpoch) return false
+      if (req.seq != null && req.seq <= appliedSnapshotSeq) return false
+      if (req.seq != null) appliedSnapshotSeq = req.seq
     } else {
       stopEventEpoch++
     }

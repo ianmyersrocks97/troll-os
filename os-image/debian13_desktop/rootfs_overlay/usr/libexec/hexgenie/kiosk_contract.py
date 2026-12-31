@@ -118,6 +118,31 @@ def stop_verified(hardware=HARDWARE_STOP, wait=0.2):
     return _there_verified(disk, wait=wait)
 
 
+def _probe_path_strict(path):
+    """Return True if path exists, False if genuinely absent, or None on I/O or permission error."""
+    try:
+        os.lstat(path)
+        return True
+    except (FileNotFoundError, NotADirectoryError):
+        return False
+    except OSError:
+        return None
+
+
+def _probe_paths_strict(paths):
+    """Return (fail_closed, verified): verified is True iff a mark was seen; fail_closed stays True on error."""
+    saw_error = False
+    for path in paths:
+        state = _probe_path_strict(path)
+        if state is True:
+            return True, True
+        if state is None:
+            saw_error = True
+    if saw_error:
+        return True, False
+    return False, False
+
+
 class StopStateMonitor:
     """Single background disk-STOP monitor so poll loops never block on slow disks.
 
@@ -142,7 +167,7 @@ class StopStateMonitor:
         self._disk_verified = False
 
     def _memory_marked(self):
-        return any(os.path.lexists(p) for p in self._memory)
+        return _probe_paths_strict(self._memory)
 
     def _set_disk_state(self, *, fail_closed, verified):
         with self._lock:
@@ -157,20 +182,17 @@ class StopStateMonitor:
 
             def _run():
                 try:
-                    result.append(any(os.path.lexists(p) for p in paths))
+                    result.append(_probe_paths_strict(paths))
                 except OSError:
-                    result.append(None)
+                    result.append((True, False))
 
             self._probe_thread = threading.Thread(target=_run, daemon=True, name="troll-stop-disk-probe")
             self._probe_thread.start()
 
         self._probe_thread.join(self._verify_wait)
         if not self._probe_thread.is_alive():
-            val = self._probe_result[0] if self._probe_result else None
-            if val is None:
-                self._set_disk_state(fail_closed=True, verified=False)
-            else:
-                self._set_disk_state(fail_closed=bool(val), verified=bool(val))
+            fail_closed, verified = self._probe_result[0] if self._probe_result else (True, False)
+            self._set_disk_state(fail_closed=fail_closed, verified=verified)
             return
 
         # Slow disk past verify_wait: never claim verified ack while probe is hung.
@@ -182,11 +204,8 @@ class StopStateMonitor:
         if self._probe_thread.is_alive():
             self._set_disk_state(fail_closed=True, verified=False)
         else:
-            val = self._probe_result[0] if self._probe_result else None
-            if val is None:
-                self._set_disk_state(fail_closed=True, verified=False)
-            else:
-                self._set_disk_state(fail_closed=bool(val), verified=bool(val))
+            fail_closed, verified = self._probe_result[0] if self._probe_result else (True, False)
+            self._set_disk_state(fail_closed=fail_closed, verified=verified)
 
     def _loop(self):
         while not self._stop.is_set():
@@ -207,13 +226,15 @@ class StopStateMonitor:
         self._wake.set()
 
     def is_stopped(self):
-        if self._memory_marked():
+        mem_fail_closed, _mem_verified = _probe_paths_strict(self._memory)
+        if mem_fail_closed:
             return True
         with self._lock:
             return self._disk_fail_closed
 
     def is_verified(self):
-        if self._memory_marked():
+        _mem_fail_closed, mem_verified = _probe_paths_strict(self._memory)
+        if mem_verified:
             return True
         self._wake.set()
         with self._lock:

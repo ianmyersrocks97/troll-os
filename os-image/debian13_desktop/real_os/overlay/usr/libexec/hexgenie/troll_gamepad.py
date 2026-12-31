@@ -183,6 +183,8 @@ class _DeviceState:
     pending_frame: list[tuple[int, int, int, int, bool]] = field(default_factory=list)
     last_us: int | None = None
     monotonic_clock: bool = True
+    clock_offset_us: int | None = None
+    last_raw_us: int | None = None
 
     def reset(self, *, dropping: bool = False) -> None:
         self.held.clear()
@@ -199,6 +201,8 @@ class _DeviceState:
         self.p3_hold_fired = False
         self.chord_used.clear()
         self.pending_frame.clear()
+        self.clock_offset_us = None
+        self.last_raw_us = None
 
 
 class GamepadBridge:
@@ -316,11 +320,28 @@ class GamepadBridge:
         needs_norm = bool(raw_ts) and (
             (not dev.monotonic_clock) or (max(raw_ts) >= _EPOCH_US and fallback_us < _EPOCH_US)
         )
-        if needs_norm:
-            max_raw = max(raw_ts)
+        if not needs_norm:
+            return [(sec * _US + usec) if (sec or usec) else fallback_us for sec, usec, _k, _c, _v in events]
+        min_raw, max_raw = min(raw_ts), max(raw_ts)
+        off = dev.clock_offset_us
+        hold_active = (
+            dev.stop_since_us is not None
+            or dev.p3_since_us is not None
+            or bool(dev.pending_frame)
+        )
+        if off is None:
             off = fallback_us - max_raw
-            return [(sec * _US + usec + off) if (sec or usec) else fallback_us for sec, usec, _k, _c, _v in events]
-        return [(sec * _US + usec) if (sec or usec) else fallback_us for sec, usec, _k, _c, _v in events]
+        else:
+            mapped_max = max_raw + off
+            if dev.last_raw_us is not None and min_raw < dev.last_raw_us:
+                off = fallback_us - max_raw
+            elif mapped_max > fallback_us + 500_000:
+                off = fallback_us - max_raw
+            elif not hold_active and (mapped_max < fallback_us - 100_000 or mapped_max > fallback_us):
+                off = fallback_us - max_raw
+        dev.clock_offset_us = off
+        dev.last_raw_us = max_raw
+        return [(sec * _US + usec + off) if (sec or usec) else fallback_us for sec, usec, _k, _c, _v in events]
 
     def set_stopped(self, flag: bool) -> bool:
         self.stopped = bool(flag)
