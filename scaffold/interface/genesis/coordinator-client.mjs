@@ -652,9 +652,13 @@ export function createCoordinatorClient({doc = globalThis.document, loc = global
       }
     },
 
-    connectEvents(onEvent, {onError, reconnectMs = 0} = {}) {
+    connectEvents(onEvent, {onError, reconnectMs = 0, getRequestToken = null} = {}) {
       if (kiosk) {
-        return pollKiosk(kiosk, async () => ({type: 'snapshot', snapshot: await kiosk.req('/api/snapshot')}), onEvent, {onError, reconnectMs})
+        return pollKiosk(kiosk, async () => {
+          const requestToken = getRequestToken?.() ?? null
+          const snapshot = await kiosk.req('/api/snapshot')
+          return {type: 'snapshot', snapshot, requestToken}
+        }, onEvent, {onError, reconnectMs})
       }
       if (!meta) return () => {}
       const fn = fetchImpl ?? globalThis.fetch

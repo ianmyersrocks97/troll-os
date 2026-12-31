@@ -167,7 +167,7 @@ export async function createJobs({store, workerSource, onEvent, onLive, onStopSt
         epoch++; clearPrivate(); api.stream.length = 0; onLive(live)
       }
       api.stream.push(JSON.stringify(e).slice(0, 600)); if (api.stream.length > EVENTS) api.stream.shift()
-      if (e?.type === 'snapshot') syncStop(e.snapshot)
+      if (e?.type === 'snapshot') syncStop(e.snapshot, e.requestToken ?? null)
       if (['ready', 'intent_tasks_changed', 'profile_changed', 'stop'].includes(e?.type)) list()
       if (e?.type === 'ready') fetchStop()
       if (e?.type === 'task' && e.task && !privateTask(e.task)) hear(e.task)
@@ -176,7 +176,7 @@ export async function createJobs({store, workerSource, onEvent, onLive, onStopSt
         if (e?.type === 'stop') api.stopAll()
       }
       if (e?.type === 'override' && e.kind === 'clear_stop') applyStop(extractStopLatched(e))
-    }, {reconnectMs: 3000, onError: () => link(false)})
+    }, {reconnectMs: 3000, getRequestToken: () => ({seq: ++snapshotSeq, ev: stopEventEpoch}), onError: () => link(false)})
   }
   const mustHive = j => { if (!client.isLive()) throw Error('HIVE is not connected'); return j.hiveId }
   const api = {

@@ -180,10 +180,9 @@ class _DeviceState:
     p3_since_us: int | None = None
     p3_hold_fired: bool = False
     chord_used: set[str] = field(default_factory=set)
-    pending_frame: list[tuple[int, int, int, int]] = field(default_factory=list)
+    pending_frame: list[tuple[int, int, int, int, bool]] = field(default_factory=list)
     last_us: int | None = None
     monotonic_clock: bool = True
-    clock_offset_us: int | None = None
 
     def reset(self, *, dropping: bool = False) -> None:
         self.held.clear()
@@ -306,7 +305,6 @@ class GamepadBridge:
     def set_clock_monotonic(self, device_id: str, ok: bool) -> None:
         dev = self._dev(device_id)
         dev.monotonic_clock = bool(ok)
-        dev.clock_offset_us = None
 
     def _normalize_batch_us(
         self,
@@ -320,10 +318,7 @@ class GamepadBridge:
         )
         if needs_norm:
             max_raw = max(raw_ts)
-            off = dev.clock_offset_us
-            if off is None or max_raw + off > fallback_us + 250_000 or max_raw + off < fallback_us - 60 * _US:
-                off = fallback_us - max_raw
-                dev.clock_offset_us = off
+            off = fallback_us - max_raw
             return [(sec * _US + usec + off) if (sec or usec) else fallback_us for sec, usec, _k, _c, _v in events]
         return [(sec * _US + usec) if (sec or usec) else fallback_us for sec, usec, _k, _c, _v in events]
 
@@ -332,10 +327,16 @@ class GamepadBridge:
         if self.stopped:
             for dev in self._devices.values():
                 dev.voice_held = False
+                dev.precision_held = False
                 dev.valid_down.clear()
                 dev.p3_since_us = None
                 dev.p3_hold_fired = False
                 dev.grabbing = False
+                if dev.pending_frame:
+                    dev.pending_frame = [
+                        (ts, kind, code, value, False)
+                        for ts, kind, code, value, _allow in dev.pending_frame
+                    ]
         return self.stopped
 
     def _request_stop(self, device_id: str, dev: _DeviceState, reason: str) -> dict:
@@ -412,34 +413,34 @@ class GamepadBridge:
         self,
         device_id: str,
         dev: _DeviceState,
-        frame: list[tuple[int, int, int, int]],
+        frame: list[tuple[int, int, int, int, bool]],
         frame_us: int,
     ) -> list[dict]:
         out: list[dict] = []
         key_events = [
-            (code, value)
-            for _us, kind, code, value in frame
+            (code, value, allow)
+            for _us, kind, code, value, allow in frame
             if kind == EV_KEY and code in KEY_TO_BUTTON and value != 2
         ]
-        abs_events = [(code, value) for _us, kind, code, value in frame if kind == EV_ABS]
+        abs_events = [(code, value) for _us, kind, code, value, allow in frame if kind == EV_ABS and allow]
 
         # 1. Check elapsed STOP hold BEFORE applying releases in this frame.
         prev_reason = _chord_reason(dev.held)
-        releasing_chord = any(value == 0 and KEY_TO_BUTTON[code] in CHORD_BUTTONS for code, value in key_events)
+        releasing_chord = any(value == 0 and KEY_TO_BUTTON[code] in CHORD_BUTTONS for code, value, _allow in key_events)
         if prev_reason is not None and releasing_chord and dev.stop_since_us is not None and not dev.stop_fired:
             if (frame_us - dev.stop_since_us) >= self.stop_hold_us:
                 out.append(self._request_stop(device_id, dev, prev_reason))
 
         # 2. Apply all key state transitions for the SYN_REPORT frame together so P1+P4 never starts PTT.
-        transitions: list[tuple[str, bool]] = []
-        for code, value in key_events:
+        transitions: list[tuple[str, bool, bool]] = []
+        for code, value, allow in key_events:
             name = KEY_TO_BUTTON[code]
             pressed = value == 1
             if pressed:
                 dev.held.add(name)
             else:
                 dev.held.discard(name)
-            transitions.append((name, pressed))
+            transitions.append((name, pressed, allow))
 
         curr_reason = _chord_reason(dev.held)
         if curr_reason is not None:
@@ -451,10 +452,10 @@ class GamepadBridge:
                     out.append(ev)
             dev.p3_since_us = None
             dev.p3_hold_fired = False
-            for name, pressed in transitions:
+            for name, pressed, allow in transitions:
                 if name == "P2":
-                    dev.precision_held = pressed
-                if pressed and not self.stopped:
+                    dev.precision_held = pressed and allow and not self.stopped
+                if pressed and allow and not self.stopped:
                     dev.valid_down.add(name)
                 else:
                     dev.valid_down.discard(name)
@@ -468,29 +469,32 @@ class GamepadBridge:
         dev.stop_fired = False
 
         # 3. Emit safe key actions (LB/RB/P4 emit on release ONLY after observed valid down and no chord use).
-        for name, pressed in transitions:
+        for name, pressed, allow in transitions:
+            can_arm = allow and not self.stopped
             if name == "P2":
-                dev.precision_held = pressed
-                if pressed and not self.stopped:
+                prev_prec = dev.precision_held
+                dev.precision_held = pressed and can_arm
+                if pressed and can_arm:
                     dev.valid_down.add(name)
                 else:
                     dev.valid_down.discard(name)
-                ev = self._emit(
-                    "edit_precision_hold",
-                    device_id,
-                    dev,
-                    phase="down" if pressed else "up",
-                    scale=self.precision_scale if pressed else 1.0,
-                )
-                if ev:
-                    out.append(ev)
+                if dev.precision_held != prev_prec:
+                    ev = self._emit(
+                        "edit_precision_hold",
+                        device_id,
+                        dev,
+                        phase="down" if dev.precision_held else "up",
+                        scale=self.precision_scale if dev.precision_held else 1.0,
+                    )
+                    if ev:
+                        out.append(ev)
             elif name == "P1":
                 if pressed:
-                    if not self.stopped:
+                    if can_arm:
                         dev.valid_down.add("P1")
                     if name in dev.chord_used:
                         continue
-                    if not self.stopped:
+                    if can_arm:
                         dev.voice_held = True
                         ev = self._emit("voice_ptt_hold", device_id, dev, phase="down")
                         if ev:
@@ -505,7 +509,7 @@ class GamepadBridge:
                             out.append(ev)
             elif name == "P3":
                 if pressed:
-                    if not self.stopped:
+                    if can_arm:
                         dev.valid_down.add("P3")
                         dev.p3_since_us = frame_us
                         dev.p3_hold_fired = False
@@ -520,7 +524,7 @@ class GamepadBridge:
                     dev.p3_hold_fired = False
             elif name in DEFERRED_TAP_BUTTONS:
                 if pressed:
-                    if not self.stopped:
+                    if can_arm:
                         dev.valid_down.add(name)
                     continue
                 had_down = name in dev.valid_down
@@ -535,7 +539,7 @@ class GamepadBridge:
                     ev = self._emit(BUTTON_TO_ACTION[name], device_id, dev, button=name, phase="tap")
                 if ev:
                     out.append(ev)
-            elif pressed and name in BUTTON_TO_ACTION:
+            elif pressed and can_arm and name in BUTTON_TO_ACTION:
                 action = BUTTON_TO_ACTION[name]
                 if action == "grab_edit":
                     dev.grabbing = True
@@ -637,7 +641,7 @@ class GamepadBridge:
                 continue
             if dev.dropping:
                 continue
-            dev.pending_frame.append((ev_us, kind, code, value))
+            dev.pending_frame.append((ev_us, kind, code, value, not self.stopped))
         out.extend(self._tick_us(fallback_us))
         return out
 

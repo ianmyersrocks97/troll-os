@@ -267,13 +267,16 @@ def test_codex_round1_security_and_clarifier_regressions(client):
     assert r_pick.json()["desktop_picker_query"] == "Settings"
     assert r_pick.json()["clarification"] is None
 
-    # M4 (R2+R3): contractions and exclusion phrases never select the rejected option.
+    # M4 (R2+R3+R4): contractions and separated exclusion phrases never select the rejected option.
     for neg_reply in (
         "I didn't mean the controller",
         "I wouldn't pick the controller",
         "Anything other than the controller",
         "I haven't chosen Xbox controller settings",
         "Avoid the sandbox",
+        "Leave the sandbox out",
+        "Rule Xbox controller settings out",
+        "I ruled out the sandbox",
     ):
         r_m4 = client.post("/api/comp/intent/plan", headers=USER, json={"text": neg_reply, "clarification_context": c_ctx})
         assert r_m4.status_code == 200, (neg_reply, r_m4.text)

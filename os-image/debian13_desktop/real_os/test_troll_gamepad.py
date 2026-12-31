@@ -328,6 +328,13 @@ class TrollGamepadTests(unittest.TestCase):
             keys.feed("gp_rt", ev(sk.EV_KEY, 708, 1, epoch + 10, 0) + ev(sk.EV_KEY, 711, 1, epoch + 10, 0), now=110.0)
         )
         self.assertTrue(keys.tick(111.20))
+        # M1 (R4): realtime clock rollback (mono +10s, rt +8s) must NOT trigger immediate STOP on chord down.
+        self.assertFalse(keys.feed("gp_rt", ev(sk.EV_KEY, 711, 0, epoch + 11, 0), now=112.0))
+        self.assertFalse(
+            keys.feed("gp_rt", ev(sk.EV_KEY, 708, 1, epoch + 18, 0) + ev(sk.EV_KEY, 711, 1, epoch + 18, 0), now=120.0)
+        )
+        self.assertFalse(keys.tick(121.19))
+        self.assertTrue(keys.tick(121.20))
 
     def test_r3_clock_fallback_deferred_taps_monitor_and_safe_clarification(self):
         # H1 (R3): GamepadBridge normalizes realtime epoch timestamps when EVIOCSCLOCKID fails.
@@ -347,6 +354,18 @@ class TrollGamepadTests(unittest.TestCase):
         self.assertEqual(stops, [])
         bridge.tick(101.20)
         self.assertEqual(len(stops), 1)
+        # M1 (R4): realtime clock rollback (mono +10s, rt +8s) must NOT bypass hold threshold.
+        bridge.feed(ev(tg.EV_KEY, 0x2C7, 0, epoch + 2, 0) + syn(epoch + 2, 0), now=102.0, device_id="gp_rt")
+        bridge.feed(
+            ev(tg.EV_KEY, 0x2C4, 1, epoch + 8, 0) + ev(tg.EV_KEY, 0x2C7, 1, epoch + 8, 0) + syn(epoch + 8, 0),
+            now=110.0,
+            device_id="gp_rt",
+        )
+        self.assertEqual(len(stops), 1)
+        bridge.tick(111.19)
+        self.assertEqual(len(stops), 1)
+        bridge.tick(111.20)
+        self.assertEqual(len(stops), 2)
 
         # R3 New: deferred taps never survive STOP (pressed during STOP or pressed before STOP).
         events = []
@@ -362,12 +381,68 @@ class TrollGamepadTests(unittest.TestCase):
         b2.set_stopped(False)
         b2.feed(ev(tg.EV_KEY, 0x2C7, 0) + SYN, now=2.1)
         self.assertEqual([e for e in events if e["action"] == "toggle_gesture_bridge"], [])
+        # M4 (R4): split evdev frames buffered before OR during STOP never fire after clear.
+        b2.feed(ev(tg.EV_KEY, 0x2C7, 1), now=2.5)
+        b2.set_stopped(True)
+        b2.set_stopped(False)
+        b2.feed(SYN + ev(tg.EV_KEY, 0x2C7, 0) + SYN, now=2.6)
+        self.assertEqual([e for e in events if e["action"] == "toggle_gesture_bridge"], [])
+        b2.set_stopped(True)
+        b2.feed(ev(tg.EV_KEY, 0x2C7, 1), now=2.7)
+        b2.set_stopped(False)
+        b2.feed(SYN + ev(tg.EV_KEY, 0x2C7, 0) + SYN, now=2.8)
+        self.assertEqual([e for e in events if e["action"] == "toggle_gesture_bridge"], [])
+        # Split-frame P2 buffered across STOP must not emit spurious edit_precision_hold.
+        b2.feed(ev(tg.EV_KEY, 0x2C5, 1), now=2.85)
+        b2.set_stopped(True)
+        b2.set_stopped(False)
+        b2.feed(SYN, now=2.9)
+        self.assertEqual([e for e in events if e["action"] == "edit_precision_hold"], [])
+        self.assertFalse(b2.precision_held)
         # Fresh press+release after STOP clears works normally.
         b2.feed(ev(tg.EV_KEY, 0x2C7, 1) + SYN, now=3.0)
         b2.feed(ev(tg.EV_KEY, 0x2C7, 0) + SYN, now=3.1)
         self.assertEqual([e["action"] for e in events], ["toggle_gesture_bridge"])
 
-        # M7 (R3): StopStateMonitor returns cached state immediately and never claims verified on hung disk.
+        # M3 (R4): StopStateMonitor starts fail-closed until first successful negative probe,
+        # and returns cached state immediately without blocking on hung disk.
+        import threading
+        release = threading.Event()
+
+        def _gated_positive(path):
+            if str(path).startswith("/run/"):
+                return False
+            release.wait(timeout=1.0)
+            return True
+
+        with mock.patch.object(kiosk_contract.os.path, "lexists", _gated_positive):
+            mon_pos = kiosk_contract.StopStateMonitor(hardware="/nonexistent/STOP", verify_wait=0.05, disk_wait=0.5, interval=0.1)
+            mon_pos.start()
+            try:
+                self.assertTrue(mon_pos.is_stopped())
+                self.assertFalse(mon_pos.is_verified())
+                release.set()
+                deadline = time.monotonic() + 0.5
+                while not mon_pos.is_verified() and time.monotonic() < deadline:
+                    time.sleep(0.02)
+                self.assertTrue(mon_pos.is_stopped())
+                self.assertTrue(mon_pos.is_verified())
+            finally:
+                release.set()
+                mon_pos.stop()
+
+        with mock.patch.object(kiosk_contract.os.path, "lexists", lambda _p: False):
+            mon_neg = kiosk_contract.StopStateMonitor(hardware="/nonexistent/STOP", verify_wait=0.05, disk_wait=0.1, interval=0.1)
+            mon_neg.start()
+            try:
+                deadline = time.monotonic() + 0.5
+                while mon_neg.is_stopped() and time.monotonic() < deadline:
+                    time.sleep(0.02)
+                self.assertFalse(mon_neg.is_stopped())
+                self.assertFalse(mon_neg.is_verified())
+            finally:
+                mon_neg.stop()
+
         def _slow_lexists(path):
             if str(path).startswith("/run/"):
                 return False

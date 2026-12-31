@@ -138,7 +138,7 @@ class StopStateMonitor:
         self._thread = None
         self._probe_thread = None
         self._probe_result = []
-        self._disk_fail_closed = False
+        self._disk_fail_closed = True
         self._disk_verified = False
 
     def _memory_marked(self):

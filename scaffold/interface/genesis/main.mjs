@@ -49,7 +49,7 @@ const coordinator=createCoordinatorClient()
 const genieRunner=createIntentRunner(coordinator,navigate,state)
 const speech=attachSpeech(coordinator,genieRunner)
 const roleRegistry=createRoleRegistry()
-let stopEventEpoch=0,snapshotSeq=0
+let stopEventEpoch=0,snapshotSeq=0,clearEpoch=0
 const extractStopLatched=snap=>{
   if(!snap||typeof snap!=='object')return null
   if(typeof snap.control_state?.stop_latched==='boolean')return snap.control_state.stop_latched
@@ -204,12 +204,17 @@ function mockPlay(id){
 function applyStopState(latched,req=null){
   if(typeof latched!=='boolean')return false
   if(req!==null){
-    const evOk=(typeof req==='number'?req:req.ev)===stopEventEpoch
-    const seqOk=typeof req==='number'||req.seq==null||req.seq===snapshotSeq
-    if(!evOk||!seqOk)return false
-    if(typeof req==='number')stopEventEpoch++
+    if(req.kind==='clear'){
+      if(req.ev!==stopEventEpoch||req.clear!==clearEpoch)return false
+      stopEventEpoch++;clearEpoch++
+    }else{
+      const evOk=req.ev===stopEventEpoch
+      const seqOk=req.seq==null||req.seq===snapshotSeq
+      if(!evOk||!seqOk)return false
+      if(latched===true)clearEpoch++
+    }
   }else{
-    stopEventEpoch++
+    stopEventEpoch++;clearEpoch++
   }
   unifiedInput.setStopped(latched)
   return true
@@ -533,11 +538,18 @@ function interact(){
     helper.ring.close()
     cmd.focus({preventScroll:true})
   })
+  addEventListener('keydown',e=>{
+    if(e.isComposing||!Object.hasOwn(PADDLE_KEY_FALLBACKS,e.code))return
+    e.preventDefault()
+    if(!e.repeat)unifiedInput.handleKey(e.code,true,0)
+  },true)
+  addEventListener('keyup',e=>{
+    if(!Object.hasOwn(PADDLE_KEY_FALLBACKS,e.code))return
+    unifiedInput.handleKey(e.code,false,0)
+  },true)
   document.addEventListener('keydown',e=>{
     if(e.isComposing||e.defaultPrevented)return
-    if(Object.hasOwn(PADDLE_KEY_FALLBACKS,e.code)){
-      e.preventDefault();if(!e.repeat)unifiedInput.handleKey(e.code,true,0);return
-    }
+    if(Object.hasOwn(PADDLE_KEY_FALLBACKS,e.code))return
     if((e.ctrlKey||e.metaKey)&&e.key===' '){
       e.preventDefault()
       helper.ring.close()
@@ -554,7 +566,7 @@ function interact(){
     if(e.key.length===1&&e.key!==' '){helper.ring.close();cmd.focus()}
   })
   document.addEventListener('keyup',e=>{
-    if(Object.hasOwn(PADDLE_KEY_FALLBACKS,e.code))unifiedInput.handleKey(e.code,false,0)
+    if(Object.hasOwn(PADDLE_KEY_FALLBACKS,e.code))return
   })
   window.addEventListener?.('blur',()=>unifiedInput.clearKeyboard())
   window.addEventListener?.('gamepaddisconnected',e=>unifiedInput.disconnectGamepad(e.gamepad?.index))
@@ -586,7 +598,7 @@ async function start(createRoom){
   refresh()
   engine=await createEngine(document.querySelector('canvas'),()=>state,text=>signal('rest',text),
     {clock:/^\d{1,9}$/.test(clockParam||'')?+clockParam:null,hold:hold.hooks})
-  panels=places({genieRunner,speech,stopLocal,onStopState:applyStopState,getStopEpoch:()=>stopEventEpoch,runRecipe:genieRunner.runRecipe,runIntent:genieRunner.runIntent,state,refresh,navigate,signal,home,engine,bus,library,saveShapes,recordings,mockPlay,mockStop,hold,photo,heart,coordinator,roleRegistry})
+  panels=places({genieRunner,speech,stopLocal,onStopState:applyStopState,getStopEpoch:()=>({kind:'clear',ev:stopEventEpoch,clear:clearEpoch}),runRecipe:genieRunner.runRecipe,runIntent:genieRunner.runIntent,state,refresh,navigate,signal,home,engine,bus,library,saveShapes,recordings,mockPlay,mockStop,hold,photo,heart,coordinator,roleRegistry})
   hold.bind({engine,state,refresh,navigate,signal,heart})
   photo.bind({engine,state,refresh,navigate,signal,hold,coordinator})
   if(createRoom){
@@ -645,7 +657,7 @@ async function start(createRoom){
       if(ev.type==='snapshot'){
         if(coordinator.isKiosk())connectAgUi()
         if(ev.snapshot?.roles)roleRegistry.sync(ev.snapshot.roles)
-        syncStopSnapshot(ev.snapshot)
+        syncStopSnapshot(ev.snapshot,ev.requestToken??null)
       }
       if(ev.type==='intent_tasks_changed'){
         photo.refreshLive?.()
@@ -681,7 +693,7 @@ async function start(createRoom){
       }else if(ev.type==='biological_state'||ev.type==='intent'||ev.type==='override'){
         if(state.page==='controls')navigate('controls',false)
       }
-    },{reconnectMs:1000})
+    },{reconnectMs:1000,getRequestToken:()=>({seq:++snapshotSeq,ev:stopEventEpoch})})
     window.addEventListener?.('pagehide',()=>{closeSse();aguiStream?.close()},{once:true})
   })
   window.addEventListener?.('pagehide',cancelInstall,{once:true})

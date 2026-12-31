@@ -1157,10 +1157,19 @@ async function start() {
   /** The guard key, or both fists over the shoulders. */
   function handsUp() { return guardKey || !!(raised() && Number.isFinite(body.shoulders) && body.hands.every(y => y > body.shoulders)) }
   addEventListener('keydown', e => {
+    if (!Object.hasOwn(PADDLE_KEY_FALLBACKS, e.code)) return
+    e.preventDefault()
+    if (!e.repeat) unifiedInput.handleKey(e.code, true, 0)
+  }, true)
+  addEventListener('keyup', e => {
+    if (!Object.hasOwn(PADDLE_KEY_FALLBACKS, e.code)) return
+    unifiedInput.handleKey(e.code, false, 0)
+  }, true)
+  addEventListener('keydown', e => {
+    if (Object.hasOwn(PADDLE_KEY_FALLBACKS, e.code)) return
     // Closing Effects returns keyboard focus to its launcher. Keep its
     // activation keys accessible without swallowing movement, use or punch.
     if (e.target === suiteControls?.host && (suiteControls.busy || e.code==='Space' || e.code==='Enter')) return
-    if (Object.hasOwn(PADDLE_KEY_FALLBACKS, e.code)) { e.preventDefault(); if (!e.repeat) unifiedInput.handleKey(e.code, true, 0); return }
     if (typing(e)) { if (e.key === 'Escape') e.target.blur(); return }
     if (e.ctrlKey || e.metaKey || e.altKey) return
     if ((e.code === 'Space' || e.code === 'Enter') && e.target.tagName === 'BUTTON') return
@@ -1214,7 +1223,7 @@ async function start() {
     if (k === 'KeyZ') tilt = -1; if (k === 'KeyX') tilt = 1
     player.keys.add(k); if (k === 'Space' || k.startsWith('Arrow')) e.preventDefault()
   })
-  addEventListener('keyup', e => { if (Object.hasOwn(PADDLE_KEY_FALLBACKS, e.code)) { unifiedInput.handleKey(e.code, false, 0); return } player.keys.delete(e.code); if (e.code === 'KeyF') guardKey = false; if (e.code === 'KeyE') hold.release(); if (e.code === 'KeyY') twist = 0; if (e.code === 'KeyZ' && tilt < 0 || e.code === 'KeyX' && tilt > 0) tilt = 0 })
+  addEventListener('keyup', e => { if (Object.hasOwn(PADDLE_KEY_FALLBACKS, e.code)) return; player.keys.delete(e.code); if (e.code === 'KeyF') guardKey = false; if (e.code === 'KeyE') hold.release(); if (e.code === 'KeyY') twist = 0; if (e.code === 'KeyZ' && tilt < 0 || e.code === 'KeyX' && tilt > 0) tilt = 0 })
   addEventListener('blur', () => { guardKey = heavy = false; thumb = {}; tilt = twist = 0; hold.release(); unifiedInput.clearKeyboard() })
   addEventListener('gamepaddisconnected', e => unifiedInput.disconnectGamepad(e.gamepad?.index))
   addEventListener('pointerup', e => { if (e.button === 2) heavy = false })

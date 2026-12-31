@@ -94,11 +94,9 @@ class Keys:
         self.kb_dropping = set()
         self.last_us = {}
         self.monotonic_clock = {}
-        self.clock_offset_us = {}
 
     def set_clock_monotonic(self, who, ok):
         self.monotonic_clock[who] = bool(ok)
-        self.clock_offset_us.pop(who, None)
 
     def _normalize_batch_us(self, who, events, fallback_us):
         raw_ts = [sec * _US + usec for sec, usec, _k, _c, _v in events if sec or usec]
@@ -106,10 +104,7 @@ class Keys:
         needs_norm = bool(raw_ts) and ((not is_mono) or (max(raw_ts) >= _EPOCH_US and fallback_us < _EPOCH_US))
         if needs_norm:
             max_raw = max(raw_ts)
-            off = self.clock_offset_us.get(who)
-            if off is None or max_raw + off > fallback_us + 250_000 or max_raw + off < fallback_us - 60 * _US:
-                off = fallback_us - max_raw
-                self.clock_offset_us[who] = off
+            off = fallback_us - max_raw
             return [(sec * _US + usec + off) if (sec or usec) else fallback_us for sec, usec, _k, _c, _v in events]
         return [(sec * _US + usec) if (sec or usec) else fallback_us for sec, usec, _k, _c, _v in events]
 
@@ -193,7 +188,6 @@ class Keys:
         self.gp_dropping.discard(who)
         self.kb_dropping.discard(who)
         self.last_us.pop(who, None)
-        self.clock_offset_us.pop(who, None)
 
     def forget(self, who):
         self._clear_state(who)

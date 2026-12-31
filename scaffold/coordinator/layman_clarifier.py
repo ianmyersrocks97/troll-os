@@ -60,6 +60,10 @@ _NEGATION_RE = re.compile(
     r"except|without|besides|exclude|excluding|reject|rejecting|skip|wrong|"
     r"avoid|avoiding|avoided|omit|omitting|ignore|ignoring|pass on|"
     r"stay away|keep away|steer clear|leave out|leaving out|rule out|ruling out|"
+    r"ruled out|left out|kept out|crossed (?:out|off)|counted out|opt(?:ed|ing)? out|"
+    r"drop(?:ping|ped)?|discard(?:ing|ed)?|ditch(?:ing|ed)?|nix|veto(?:ing|ed)?|"
+    r"refus(?:e|ing|ed)|declin(?:e|ing|ed)|against|"
+    r"(?:leave|leaving|left|rule|ruling|ruled|count|counting|counted|keep|keeping|kept|cut|cutting|cross|crossing|crossed|take|taking|took)\s+(?:\S+\s+){1,6}(?:out|off)|"
     r"hold off|not yet|undecided|anything else|something else|not sure|"
     r"other than|instead of|rather than|rather not|anything but|everything but)\b",
     re.I,

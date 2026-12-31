@@ -270,7 +270,7 @@ export function createIntentRunner(coordinator,navigate,state={}){
             if(!e.isTrusted||token!==epoch)return
             $('command').value=String(c.index)
             runIntent(String(c.index))
-          })),button('Start over',reset))
+          })),button('Start over',()=>{reset();$('command').value='';$('command').focus()}))
           show(p(String(text)),choices)
           return
         }

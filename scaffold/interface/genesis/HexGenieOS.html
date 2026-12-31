@@ -29174,7 +29174,11 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 							if (!e.isTrusted || token !== epoch) return;
 							$("command").value = String(c.index);
 							runIntent(String(c.index));
-						})), button("Start over", reset));
+						})), button("Start over", () => {
+							reset();
+							$("command").value = "";
+							$("command").focus();
+						}));
 						show(p(String(text)), choices);
 						return;
 					}
@@ -45523,11 +45527,15 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 					} catch {}
 				};
 			},
-			connectEvents(onEvent, { onError, reconnectMs = 0 } = {}) {
-				if (kiosk) return pollKiosk(kiosk, async () => ({
-					type: "snapshot",
-					snapshot: await kiosk.req("/api/snapshot")
-				}), onEvent, {
+			connectEvents(onEvent, { onError, reconnectMs = 0, getRequestToken = null } = {}) {
+				if (kiosk) return pollKiosk(kiosk, async () => {
+					const requestToken = getRequestToken?.() ?? null;
+					return {
+						type: "snapshot",
+						snapshot: await kiosk.req("/api/snapshot"),
+						requestToken
+					};
+				}, onEvent, {
 					onError,
 					reconnectMs
 				});
@@ -48751,6 +48759,7 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 	var roleRegistry = createRoleRegistry();
 	var stopEventEpoch = 0;
 	var snapshotSeq = 0;
+	var clearEpoch = 0;
 	var extractStopLatched = (snap) => {
 		if (!snap || typeof snap !== "object") return null;
 		if (typeof snap.control_state?.stop_latched === "boolean") return snap.control_state.stop_latched;
@@ -48964,11 +48973,20 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 	function applyStopState(latched, req = null) {
 		if (typeof latched !== "boolean") return false;
 		if (req !== null) {
-			const evOk = (typeof req === "number" ? req : req.ev) === stopEventEpoch;
-			const seqOk = typeof req === "number" || req.seq == null || req.seq === snapshotSeq;
-			if (!evOk || !seqOk) return false;
-			if (typeof req === "number") stopEventEpoch++;
-		} else stopEventEpoch++;
+			if (req.kind === "clear") {
+				if (req.ev !== stopEventEpoch || req.clear !== clearEpoch) return false;
+				stopEventEpoch++;
+				clearEpoch++;
+			} else {
+				const evOk = req.ev === stopEventEpoch;
+				const seqOk = req.seq == null || req.seq === snapshotSeq;
+				if (!evOk || !seqOk) return false;
+				if (latched === true) clearEpoch++;
+			}
+		} else {
+			stopEventEpoch++;
+			clearEpoch++;
+		}
 		unifiedInput.setStopped(latched);
 		return true;
 	}
@@ -49435,13 +49453,18 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 			helper.ring.close();
 			cmd.focus({ preventScroll: true });
 		});
+		addEventListener("keydown", (e) => {
+			if (e.isComposing || !Object.hasOwn(PADDLE_KEY_FALLBACKS, e.code)) return;
+			e.preventDefault();
+			if (!e.repeat) unifiedInput.handleKey(e.code, true, 0);
+		}, true);
+		addEventListener("keyup", (e) => {
+			if (!Object.hasOwn(PADDLE_KEY_FALLBACKS, e.code)) return;
+			unifiedInput.handleKey(e.code, false, 0);
+		}, true);
 		document.addEventListener("keydown", (e) => {
 			if (e.isComposing || e.defaultPrevented) return;
-			if (Object.hasOwn(PADDLE_KEY_FALLBACKS, e.code)) {
-				e.preventDefault();
-				if (!e.repeat) unifiedInput.handleKey(e.code, true, 0);
-				return;
-			}
+			if (Object.hasOwn(PADDLE_KEY_FALLBACKS, e.code)) return;
 			if ((e.ctrlKey || e.metaKey) && e.key === " ") {
 				e.preventDefault();
 				helper.ring.close();
@@ -49471,7 +49494,7 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 			}
 		});
 		document.addEventListener("keyup", (e) => {
-			if (Object.hasOwn(PADDLE_KEY_FALLBACKS, e.code)) unifiedInput.handleKey(e.code, false, 0);
+			if (Object.hasOwn(PADDLE_KEY_FALLBACKS, e.code)) return;
 		});
 		window.addEventListener?.("blur", () => unifiedInput.clearKeyboard());
 		window.addEventListener?.("gamepaddisconnected", (e) => unifiedInput.disconnectGamepad(e.gamepad?.index));
@@ -49571,7 +49594,11 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 			speech,
 			stopLocal,
 			onStopState: applyStopState,
-			getStopEpoch: () => stopEventEpoch,
+			getStopEpoch: () => ({
+				kind: "clear",
+				ev: stopEventEpoch,
+				clear: clearEpoch
+			}),
 			runRecipe: genieRunner.runRecipe,
 			runIntent: genieRunner.runIntent,
 			state,
@@ -49686,7 +49713,7 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 				if (ev.type === "snapshot") {
 					if (coordinator.isKiosk()) connectAgUi();
 					if (ev.snapshot?.roles) roleRegistry.sync(ev.snapshot.roles);
-					syncStopSnapshot(ev.snapshot);
+					syncStopSnapshot(ev.snapshot, ev.requestToken ?? null);
 				}
 				if (ev.type === "intent_tasks_changed") {
 					photo.refreshLive?.();
@@ -49727,7 +49754,13 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 				} else if (ev.type === "biological_state" || ev.type === "intent" || ev.type === "override") {
 					if (state.page === "controls") navigate("controls", false);
 				}
-			}, { reconnectMs: 1e3 });
+			}, {
+				reconnectMs: 1e3,
+				getRequestToken: () => ({
+					seq: ++snapshotSeq,
+					ev: stopEventEpoch
+				})
+			});
 			window.addEventListener?.("pagehide", () => {
 				closeSse();
 				aguiStream?.close();
