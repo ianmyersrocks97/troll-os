@@ -272,6 +272,7 @@ export function createCombatCamera({files, offlineFiles, onBody, onEnd, onHand})
           inFlight = null
           deadline(FRAME_MS, 'The camera stopped sending pictures.')
           if (!data.fresh) onHand?.(data.seen.hand.landmarks?.[0] ?? null, data.now)
+          if (mine !== run) return // onHand may stop the camera
           onBody?.(readBody(data.seen, data.aspect), data.now / 1000, data.fresh)
         }
         worker.onerror = e => { e.preventDefault(); fail(e.message || 'The camera models stopped') }
@@ -306,7 +307,7 @@ export function createCombatCamera({files, offlineFiles, onBody, onEnd, onHand})
         function tick(now) {
           if (mine !== run) return
           loop = requestAnimationFrame(tick)
-          if (inFlight !== null || video.readyState < 2 || now - last < gap) return
+          if (inFlight !== null || video.readyState < 2 || !video.videoWidth || now - last < gap) return // no size yet, or the camera is changing mode
           const frame = presented ? latest : video.getVideoPlaybackQuality?.().totalVideoFrames || video.currentTime
           if (frame === undefined || frame === sampled) return
           sampled = frame

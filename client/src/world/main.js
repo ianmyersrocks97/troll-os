@@ -255,7 +255,7 @@ async function start() {
     upload() { const i = el('input', {type: 'file', accept: '.json,application/json', onchange: async () => { try { const s = JSON.parse(await i.files[0].text()), test = createRoom(s); if (test.damaged || s?.version !== 1) throw 0; keeper.replace(s); panels.say('Your base is the one from the file.') } catch { panels.say('That file is not a base. Nothing was changed.') } }}); i.click() },
     async camera(on, fromSuite = false) {
       suiteCamera = on && fromSuite
-      if (!on) { cam.stop(); clearCameraInput(); panels.paint(); return }
+      if (!on) { cam.stop(); clearCameraInput(); cameraNote = 'The camera is off.'; panels.paint(); return }
       if (cameraOn) clearCameraInput()
       faceless = 0
       try { if (await cam.start()) { cameraOn = true; cameraNote = cam.head ? 'On. Hold an open palm for 0.6 s to centre your head.' : 'On: fists, guard and palm. ' + NO_FACE } } catch (e) { cameraOn = false; cameraNote = e.name === 'NotAllowedError' ? 'The browser was not allowed to use the camera.' : e.name === 'NotFoundError' ? 'There is no camera on this PC.' : e.message }
@@ -1312,8 +1312,12 @@ async function start() {
   $('thumbs').addEventListener('pointerdown', e => { const d = e.target.dataset.do; if (sky.on && ['use', 'place', 'jump'].includes(d)) { thumb[d] = true; addEventListener('pointerup', () => { thumb[d] = false }, {once: true}) } else if (d === 'guard') { guardKey = true; addEventListener('pointerup', () => { guardKey = false }, {once: true}) } else { if (d === 'use') addEventListener('pointerup', () => hold.release(), {once: true}); ({use, place: put, hit, jump: () => player.jump()})[d]?.() } })
   // Clicked with the mouse, a button must not keep the space bar. With the keyboard it stays where it is.
   addEventListener('click', e => { if (e.detail) e.target.closest?.('#bar button, #genie')?.blur() })
-  const stopCamera = () => { if (suiteCamera || cam.on || cam.pending) act.camera(false) }
-  document.addEventListener('visibilitychange', () => { if (document.hidden) { stopCamera(); unifiedInput.clearKeyboard(); unifiedInput.pollGamepad(null, 0) } })
+  const stopCamera = why => {
+    if (!suiteCamera && !cam.on && !cam.pending) return
+    act.camera(false)
+    if (why) { cameraNote = why; panels.say(why); panels.paint() }
+  }
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { stopCamera('The camera stopped because this page was hidden. Turn it on again to use it.'); unifiedInput.clearKeyboard(); unifiedInput.pollGamepad(null, 0) } })
   addEventListener('pagehide', e => {
     stopCamera()
     gore?.stop()

@@ -108,8 +108,13 @@ export function createEffects(T,renderer,{lean=false,depthRange=34,sun=[-.14,.32
   // wrapper across restore makes the next toggle delete stale GL handles.
   function loseContext() {
     releaseClouds()
-    releaseStage('stage0')
-    releaseStage('stage1')
+    for (const name of [...chain.keys()]) {
+      releaseStage(name)
+      if (uniforms[name]) uniforms[name].value = null
+    }
+    pixels.release()
+    gBuffer?.dispose()
+    gBuffer = uniforms.surfaces.value = uniforms.coordinates.value = uniforms.features.value = null
   }
   renderer.domElement?.addEventListener?.('webglcontextlost', loseContext)
   function trimStages(print) {
