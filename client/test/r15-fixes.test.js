@@ -94,3 +94,62 @@ test('R14-H1 & M6: jobs.js resyncs gpu_lease_active on ready and forwards profil
     globalThis.Worker = prevWorker
   }
 })
+
+test('R15-M4 & L2: failed desksLive keeps active GPU lease and late reply after clearLiveDesks is discarded', async () => {
+  const {readFileSync} = await import('node:fs')
+  const src = readFileSync(new URL('../src/world/main.js', import.meta.url), 'utf8')
+  const start = src.indexOf('let liveDesks = null')
+  const end = src.indexOf('function applyDeskBuildEvent(')
+  assert.ok(start >= 0 && end > start, 'could not locate live desk sync block in main.js')
+  const snippet = src.slice(start, end)
+
+  const makeHarness = (desksLive) => {
+    const fn = new Function('deps', `
+      let {gpuLeaseActive, manualHeadless, computeNote, stage, keeper, tierSurface, panels, perfGovernor, govWarmupUntil, hive, sectorLayout, propStage, diegeticChar, resolveArchetypeId, ARCHETYPE_MAP, CharacterState, RenderTier} = deps
+      ${snippet}
+      return {
+        clearLiveDesks,
+        syncLiveDesks,
+        getState: () => ({liveDesks, watchedDeskId, gpuLeaseActive, running: stage.running}),
+      }
+    `)
+    return fn({
+      gpuLeaseActive: true,
+      manualHeadless: false,
+      computeNote: '',
+      stage: {is2D: false, running: false, yield() { this.running = false }, resume: async () => { this.running = true; return true }},
+      keeper: {touched() {}},
+      tierSurface: {render() {}, setToolStatus() {}},
+      panels: {open: null, fresh() {}, say() {}, paint() {}},
+      perfGovernor: {getState: () => ({activeTier: '3d'}), resetSamples() {}},
+      govWarmupUntil: 0,
+      hive: {isLive: () => true, desksLive},
+      sectorLayout: {getState: () => ({slots: []})},
+      propStage: {setPropStatus() {}, getAnchorWorldPos: () => null},
+      diegeticChar: {bindJob() {}},
+      resolveArchetypeId: x => x,
+      ARCHETYPE_MAP: {},
+      CharacterState: {RUNNING: 'RUNNING', DONE: 'DONE', WAITING_FOR_USER: 'WAITING_FOR_USER', IDLE: 'IDLE'},
+      RenderTier: {TIER_3D: '3d'},
+    })
+  }
+
+  // M-4: rejected desksLive() clears liveDesks, NEVER drops active GPU lease or restarts 3D.
+  const hFail = makeHarness(async () => { throw new Error('403 guest') })
+  const resFail = await hFail.syncLiveDesks()
+  assert.equal(resFail, null)
+  assert.equal(hFail.getState().liveDesks, null)
+  assert.equal(hFail.getState().gpuLeaseActive, true)
+  assert.equal(hFail.getState().running, false)
+
+  // L-2: late reply started before clearLiveDesks() is discarded.
+  let resolveSlow = null
+  const hRace = makeHarness(() => new Promise(r => { resolveSlow = r }))
+  const pending = hRace.syncLiveDesks()
+  hRace.clearLiveDesks()
+  resolveSlow({ok: true, desks: {bookshelf_nook: {state: 'DONE'}}, gpu_lease_active: false})
+  const resRace = await pending
+  assert.equal(resRace, null)
+  assert.equal(hRace.getState().liveDesks, null)
+  assert.equal(hRace.getState().gpuLeaseActive, true)
+})

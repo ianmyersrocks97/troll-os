@@ -141,7 +141,21 @@ export function createPanels({act, jobs, get, genie, menus}) {
           }),
         ),
         s.lookId === 'ascii' && !s.is2D && el('label', {}, fine, ' Fine symbols at zero pattern mix'),
-        s.boxLooks && el('div.row', {}, ...s.boxLooks.map(([id,label])=>button(label,()=>act.boxLook(id)))),
+        s.boxLooks && !s.is2D && (() => {
+          const dofVal = Number.isFinite(s.dofStrength) ? s.dofStrength : 0
+          const dofOut = el('small', {}, `Depth of Field: ${Math.round(dofVal * 100)}%`)
+          return el('label.slider-row', {},
+            dofOut,
+            el('input', {
+              type: 'range', 'aria-label': 'Depth of field', min: '0', max: '1', step: '0.02', value: String(dofVal),
+              oninput: e => { const v = +e.target.value; dofOut.textContent = `Depth of Field: ${Math.round(v * 100)}%`; act.setDof?.(v) },
+            }),
+          )
+        })(),
+        s.boxLooks && el('div.row', {},
+          ...s.boxLooks.map(([id,label])=>button(label,()=>act.boxLook(id))),
+          s.cameraPerspective && button(s.cameraPerspective === 'third' ? 'Cam: 3rd Person' : 'Cam: 1st Person', () => { act.togglePerspective?.(); paint() }),
+        ),
       )
       return [m.title, tune, ...offer(m.groups)]
     },

@@ -10,6 +10,7 @@ export function createSuite({THREE:T,scene,camera,renderer,lean=false,depthRange
   reduced=false,move=null,onChange=()=>{},onStrike=()=>{}}) {
   const flags = Object.fromEntries(modules.map(k=>[k,false]))
   const effects = createEffects(T,renderer,{lean,depthRange,sun,glyphs})
+  if (reduced) effects.setFrameHints({reduced: true})
   const world = new T.Vector3(), from = new T.Vector3(), to = new T.Vector3()
   let wizard, motion, disposed = false, pause = 0, origin = null
   let frames = 3
@@ -94,6 +95,7 @@ export function createSuite({THREE:T,scene,camera,renderer,lean=false,depthRange
   }
   return {
     configure,update,render,withCamera,flashStep,afterStep,impact:reportImpact,effects,
+    setFrameHints(hints) { effects.setFrameHints(hints) },
     get frozen() { return pause>0 || effects.frozen },
     get enabled() { return {...flags} },
     get wizard() { return wizard },
@@ -102,7 +104,7 @@ export function createSuite({THREE:T,scene,camera,renderer,lean=false,depthRange
         wizard:wizard?.getState()??null}
     },
     landmarks(points,ms) { return wizard?.landmarks(points,ms)??false },
-    disable() { configure({...Object.fromEntries(modules.map(k=>[k,false])),mode:'standard'}) },
+    disable() { configure({...Object.fromEntries(modules.map(k=>[k,false])),mode:'standard',dofStrength:0}) },
     dispose() {
       if(disposed) return
       this.disable()

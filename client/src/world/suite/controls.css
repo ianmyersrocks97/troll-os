@@ -28,7 +28,9 @@ h2 {font-family:Georgia,serif;letter-spacing:.03em;font-weight:500;font-size:23p
 .modes button {min-height:39px;padding:5px 6px;background:#1d303d;border-color:#e3ede22e;font-size:12px;font-weight:600}
 .modes button:hover {background:#263e4b}
 .modes button[aria-pressed=true] {color:#ffe6b5;background:#3b3229;border-color:#e2ac5d;box-shadow:inset 0 -2px #e2ac5d}
-.modes button:last-child {grid-column:1/-1}
+.perspective-row {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:6px 0 8px}
+.perspective-row button {min-height:36px;padding:5px 8px;background:#1d303d;border-color:#e3ede22e;font-size:12px;font-weight:600}
+.perspective-row button[aria-pressed=true] {color:#ffe6b5;background:#3b3229;border-color:#e2ac5d;box-shadow:inset 0 -2px #e2ac5d}
 .eyebrow {font-size:10px;letter-spacing:.17em;color:var(--gold);font-weight:700;margin:13px 0 5px;border-top:1px solid var(--line);padding-top:12px}
 .switch {height:34px;position:relative;cursor:pointer;border-radius:5px}
 .switch input {position:absolute;opacity:0;inset:0;margin:0;width:100%;height:100%;cursor:pointer}

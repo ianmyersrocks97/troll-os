@@ -31,8 +31,34 @@ export function wearHands({THREE, gltf, slots, mats}) {
     // The thin lines light up in the colour of the sign. alpha 2.5: printed already (ink.mjs).
     const glow = new THREE.MeshBasicMaterial(); glow.color = slot.sigilMat.color
     glow.onBeforeCompile = p => { p.fragmentShader = p.fragmentShader.replace('#include <dithering_fragment>', 'gl_FragColor.a=2.5;') }
-    const sleeve = slot.rig.forearm; sleeve.visible = true
-    shell.traverse(o => { if (o.isMesh) { o.frustumCulled = false; o.material = mats[o.material.name] ?? glow } })
+    // Always-floating disconnected hands: never attach a forearm sleeve AND strip any forearm triangles behind the wrist.
+    const sleeve = slot.rig.forearm
+    if (sleeve) sleeve.visible = false
+    shell.traverse(o => {
+      if (!o.isMesh) return
+      o.frustumCulled = false
+      o.material = mats[o.material.name] ?? glow
+      // Clip any forearm vertices behind the wrist plane (x < -0.020 in Handcraft hand space) so the hand floats cleanly detached.
+      const geom = o.geometry, pos = geom?.attributes?.position
+      if (pos) {
+        if (geom.index) {
+          const idx = geom.index.array, keep = []
+          for (let i = 0; i < idx.length; i += 3) {
+            const a = idx[i], b = idx[i + 1], c = idx[i + 2]
+            if (pos.getX(a) >= -0.020 && pos.getX(b) >= -0.020 && pos.getX(c) >= -0.020) keep.push(a, b, c)
+          }
+          if (keep.length && keep.length < idx.length) geom.setIndex(keep)
+        } else {
+          // Non-indexed fallback: collapse behind-wrist triangles cleanly
+          for (let i = 0; i < pos.count; i += 3) {
+            if (pos.getX(i) < -0.020 || pos.getX(i + 1) < -0.020 || pos.getX(i + 2) < -0.020) {
+              pos.setXYZ(i, 0, 0, 0); pos.setXYZ(i + 1, 0, 0, 0); pos.setXYZ(i + 2, 0, 0, 0)
+            }
+          }
+          pos.needsUpdate = true
+        }
+      }
+    })
 
     const joints = [], tracks = name => clips[`${name}_${l}`]
     for (const [f, name] of FINGERS.entries()) for (const k of [1, 2, 3]) {
@@ -112,6 +138,20 @@ export function wearHands({THREE, gltf, slots, mats}) {
           j.bone.quaternion.slerp(q, ease)
         }
         palm.quaternion.setFromAxisAngle(Z, -s * bend)
+      },
+      /** Direct per-finger articulation from live user hand motion-control tracking (MediaPipe / WebXR / mocap). */
+      applyMotion(dt, {fingerCurls, fingerJoints, fingerSpreads} = {}, weight = 1) {
+        if (!Array.isArray(fingerCurls) || weight <= 0.001) return
+        const ease = 1 - Math.exp(-dt * 28)
+        for (const j of joints) {
+          const jointCurl = fingerJoints?.[j.f]?.[j.k - 1] ?? fingerCurls[j.f] ?? 0.2
+          q.copy(j.bind).slerp(j.fist, Math.min(1, Math.max(0, jointCurl)))
+          if (j.k === 1 && j.f && Array.isArray(fingerSpreads)) {
+            const spread = fingerSpreads[j.f] ?? 0
+            q.premultiply(turn.setFromAxisAngle(Z, spread * .24))
+          }
+          j.bone.quaternion.slerp(q, Math.min(1, ease * weight + (weight >= 0.99 ? 0 : 0)))
+        }
       },
       /** pose: a sign's freeze frame. idle: nothing is being signed or hit. lag: how far the view is turning. */
       update(dt, pose, idle, lag) {

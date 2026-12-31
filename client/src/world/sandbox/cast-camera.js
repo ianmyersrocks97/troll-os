@@ -7,9 +7,10 @@ const SHOT = {1: {out: .16, hold: .85, back: .3}, 2: {out: .4, hold: 1.8, back: 
 const smooth = k => { k = Math.min(1, Math.max(0, k)); return k * k * (3 - 2 * k) }
 const mix = (a, b, k) => ({x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k, z: a.z + (b.z - a.z) * k})
 
-/** clear(from, to): how far, 0..1, the way is free. */
-export function createCastCamera({clear = () => 1}) {
+/** clear(from, to): how far, 0..1, the way is free. pullbackScale: >1 pulls action shots farther back and frames the cast center. */
+export function createCastCamera({clear = () => 1, pullbackScale = 1}) {
   let now = null, t = 0, rest = 0, from = null
+  const scale = Number.isFinite(pullbackScale) && pullbackScale > 0 ? pullbackScale : 1
   const start = (tier, more) => { if (now && now.tier >= tier) return false; from = now ? {k: now.k} : null; now = {tier, k: from?.k ?? 0, ...more}; t = 0; return true }
   /** Out from anchor to where the picture is best, shortened before a wall. */
   const boom = (anchor, to) => { const d = Math.hypot(to.x - anchor.x, to.y - anchor.y, to.z - anchor.z) || 1, free = clear(anchor, to); return free >= 1 ? to : mix(anchor, to, Math.max(.05, free - .25 / d)) }
@@ -33,15 +34,19 @@ export function createCastCamera({clear = () => 1}) {
       const behind = (b, u, side) => ({x: eye.x - f.x * b + r.x * side, y: eye.y + u, z: eye.z - f.z * b + r.z * side})
       const ahead = {x: eye.x + look.x * 14, y: eye.y + look.y * 14, z: eye.z + look.z * 14}
       let pos, to = ahead, time = 1, fov = 66
-      if (now.tier === TIER.SHOULDER) { pos = boom(eye, behind(2.5, .42, .75)); time = t < .12 ? .85 : 1 }
-      else if (now.tier === TIER.SKY) {
+      if (now.tier === TIER.SHOULDER) {
+        pos = boom(eye, behind(2.5 * scale, .42 * scale, .75 * (scale > 1.05 ? .55 : 1)))
+        if (scale > 1.05 && now.at) to = mix(ahead, mix(eye, now.at, .55), .65)
+        time = t < .12 ? .85 : 1
+        fov = scale > 1.05 ? 74 : 66
+      } else if (now.tier === TIER.SKY) {
         // First back, so that he is seen casting; then up over it, looking 65 to 75 degrees down, and slowly along.
-        const mid = {x: eye.x + (now.at.x - eye.x) * .72, y: Math.max(now.at.y, eye.y - 1.6), z: eye.z + (now.at.z - eye.z) * .72}, d = Math.hypot(now.at.x - eye.x, now.at.z - eye.z), high = Math.min(34, Math.max(15, d * .95)), u = smooth((t - s.out) / 1)
-        const drift = (t - s.out) * 1.7 * now.side, top = boom({...mid, y: mid.y + 2}, {x: mid.x - f.x * high * .38 + r.x * drift, y: mid.y + high, z: mid.z - f.z * high * .38 + r.z * drift}), low = boom(eye, behind(4.4, 1.5, .9))
-        pos = mix(low, top, u); pos.y += Math.sin(u * Math.PI) * 2; to = mix(ahead, mid, smooth(u * 1.5)); time = .3; fov = 62
+        const mid = {x: eye.x + (now.at.x - eye.x) * .72, y: Math.max(now.at.y, eye.y - 1.6), z: eye.z + (now.at.z - eye.z) * .72}, d = Math.hypot(now.at.x - eye.x, now.at.z - eye.z), high = Math.min(46, Math.max(15 * scale, d * .95 * scale)), u = smooth((t - s.out) / 1)
+        const drift = (t - s.out) * 1.7 * now.side, top = boom({...mid, y: mid.y + 2}, {x: mid.x - f.x * high * .38 + r.x * drift, y: mid.y + high, z: mid.z - f.z * high * .38 + r.z * drift}), low = boom(eye, behind(4.4 * scale, 1.5 * scale, .9))
+        pos = mix(low, top, u); pos.y += Math.sin(u * Math.PI) * 2; to = mix(ahead, mid, smooth(u * 1.5)); time = .3; fov = scale > 1.05 ? 68 : 62
       } else {
         // Low, three quarters round it, the thing itself large against the sky.
-        const c = {x: now.foe.x, y: now.foe.y, z: now.foe.z}, from = now.from ??= Math.atan2(eye.x - c.x, eye.z - c.z), far = 1.9 + now.tall * .95
+        const c = {x: now.foe.x, y: now.foe.y, z: now.foe.z}, from = now.from ??= Math.atan2(eye.x - c.x, eye.z - c.z), far = (1.9 + now.tall * .95) * (1 + (scale - 1) * .45)
         const spot = (w, at) => { const a = from + w.side * (.55 + at * .42); return {x: c.x + Math.sin(a) * far, y: c.y + now.tall * w.up, z: c.z + Math.cos(a) * far} }
         // Where nothing stands before it: low if that goes, higher if not, and stays with that choice.
         now.way ??= [-.22, .35, 1.3].flatMap(up => [now.side, -now.side].map(side => ({up, side}))).map(w => ({...w, free: Math.min(clear(c, spot(w, 0)), clear(c, spot(w, .8)), clear(c, spot(w, 1.6))) - Math.max(0, w.up) * .12})).reduce((a, b) => b.free > a.free + .01 ? b : a)

@@ -6,6 +6,7 @@
 // - Time-Stone rings and factor symbols use solid geometry in the hand overlay.
 import {blowPose, guardOf, counter, CONTACT} from './arm-moves.js'
 import {SIGN_CATALOG} from '../../input/handSigns.js'
+import {createHandMotionMapper} from '../../input/handMotionMapper.js'
 import {createMyr5Material} from './myr5-shading.js'
 import {wearHands} from './player-hands.js'
 
@@ -322,27 +323,35 @@ function protectHand(root) {
   })
 }
 
-/** Builds one sculpted untextured articulated first-person hand + forearm (5 multi-joint fingers, zero textures). */
+/** Builds one sculpted untextured always-floating articulated hand (5 multi-joint fingers, zero forearm/sleeve, motion-ready). */
 function buildArticulatedHand(THREE, sideSign, mats, trackGeo) {
   const root = new THREE.Group()
   root.name = sideSign < 0 ? 'fp-hand-left' : 'fp-hand-right'
+  root.userData.floatingHand = true
+  root.userData.disconnected = true
 
   const wrist = new THREE.Group()
   root.add(wrist)
 
-  // Sculpted matte forearm sleeve & metallic gauntlet bracer
-  const forearm = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(0.092, 0.058, 0.9, 10)), mats.sleeve)
-  forearm.rotation.x = Math.PI / 2
-  forearm.position.set(0, -0.02, 0.52)
+  // Invisible stub kept only for backwards-compatible property shape; hands are always floating and never connected to an arm.
+  const forearm = new THREE.Group()
+  forearm.name = 'floating-wrist-anchor'
+  forearm.visible = false
   wrist.add(forearm)
 
-  const cuff = new THREE.Mesh(trackGeo(new THREE.TorusGeometry(0.062, 0.012, 8, 16)), mats.metal)
-  cuff.position.set(0, -0.01, 0.085)
+  // Clean rounded wrist cap & floating arcane cuff ring (no sleeve or forearm extending off-screen)
+  const wristCap = new THREE.Mesh(trackGeo(new THREE.SphereGeometry(0.052, 12, 8)), mats.sleeve)
+  wristCap.scale.set(1.08, 0.56, 0.72)
+  wristCap.position.set(0, -0.006, 0.068)
+  wrist.add(wristCap)
+
+  const cuff = new THREE.Mesh(trackGeo(new THREE.TorusGeometry(0.058, 0.009, 8, 18)), mats.metal)
+  cuff.position.set(0, -0.006, 0.072)
   wrist.add(cuff)
 
-  // Subtle glowing arcane wrist ring (pulses on 120 ms confirmation pop!)
+  // Subtle glowing arcane wrist ring (pulses on 120 ms confirmation pop & active motion tracking!)
   const sigilRing = new THREE.Mesh(trackGeo(new THREE.TorusGeometry(0.068, 0.0055, 6, 20)), mats.sigil)
-  sigilRing.position.set(0, -0.01, 0.072)
+  sigilRing.position.set(0, -0.006, 0.062)
   wrist.add(sigilRing)
 
   // Sculpted untextured palm & knuckle ridge
@@ -432,8 +441,8 @@ export function createFirstPersonViewmodel({THREE, fov = 60, aspect = 16 / 9} = 
     protectHand(rig.root)
     scene.add(rig.root)
 
-    // Skyrim-style bottom-left / bottom-right anchors
-    const anchor = {x: sideSign * 0.36, y: -0.29, z: -0.62}
+    // Floating bottom-left / bottom-right anchors lifted cleanly above the bottom edge so detached wrists are clearly floating
+    const anchor = {x: sideSign * 0.34, y: -0.20, z: -0.66}
     return {
       side,
       sideSign,
@@ -452,6 +461,8 @@ export function createFirstPersonViewmodel({THREE, fov = 60, aspect = 16 / 9} = 
   }
 
   const slots = {left: makeSlot('left'), right: makeSlot('right')}
+  const motion = createHandMotionMapper(THREE)
+  const procPos = new THREE.Vector3(), procQuat = new THREE.Quaternion(), procEuler = new THREE.Euler()
   const lag = {yaw: 0, pitch: 0, roll: 0}
   let time = 0
   let walkCycle = 0
@@ -493,20 +504,55 @@ export function createFirstPersonViewmodel({THREE, fov = 60, aspect = 16 / 9} = 
     scene,
     camera,
     slots,
+    motion,
+    floating: true,
     get visible() { return visible },
     set visible(v) { visible = Boolean(v) },
     /** Off while the camera looks at him from outside. The overlay itself stays, for the picture's depth is made with it. */
     set hands(on) { slots.left.rig.root.visible = slots.right.rig.root.visible = on }, get hands() { return slots.left.rig.root.visible },
 
-    /** Real hands (player-hands.js) over the built ones, as soon as their pack is read. */
+    /** Feeds MediaPipe 21-landmark hand data directly into the floating hands' motion-control mapper. */
+    setMotionLandmarks(handLandmarks, now) { return motion.setLandmarks(handLandmarks, now) },
+    /** Feeds external 6-DoF XR / mocap controller poses directly into a floating hand. */
+    setExternalHandPose(side, pose, now) { return motion.setExternalPose(side, pose, now) },
+    clearMotion(side = null) { motion.clear(side) },
+
+    /** Returns live local floating transforms & finger states for both hands so 3rd-person floating hands mirror 1st-person 1:1. */
+    getFloatingState() {
+      const snap = side => {
+        const s = slots[side], ch = motion.hands[side]
+        const spec = SIGN_CATALOG[s.signId] ?? SIGN_CATALOG.idle_open
+        return {
+          side,
+          position: {x: s.rig.root.position.x, y: s.rig.root.position.y, z: s.rig.root.position.z},
+          quaternion: {x: s.rig.root.quaternion.x, y: s.rig.root.quaternion.y, z: s.rig.root.quaternion.z, w: s.rig.root.quaternion.w},
+          wristRotation: {x: s.rig.wrist.rotation.x, y: s.rig.wrist.rotation.y, z: s.rig.wrist.rotation.z},
+          signId: s.signId,
+          fingerCurls: ch.weight > 0.05 ? [...ch.fingerCurls] : [...(spec.pose_freeze_frame?.finger_curl_mask ?? [0.2, 0.2, 0.2, 0.2, 0.2])],
+          ringCount: s.rings.sequence.length,
+          ringColor: '#' + s.sigilMat.color.getHexString(),
+          motionActive: ch.active && ch.weight > 0.05,
+          motionWeight: ch.weight,
+          punching: s.punchT >= 0,
+        }
+      }
+      return {floating: true, left: snap('left'), right: snap('right')}
+    },
+
+    /** Real hands (player-hands.js) over the built ones, as soon as their pack is read — always floating, never attached to forearms. */
     wear(gltf) {
       const plate = createMyr5Material(THREE, {primary: '#d8a98a', finish: 'satin', roughness: .62, metalness: .05, keyStrength: .55, clarity: false, asciiMaterial: 'character'})
       const joint = createMyr5Material(THREE, {primary: '#cf9a80', finish: 'satin', roughness: .62, metalness: .05, keyStrength: .55, clarity: false, asciiMaterial: 'character'})
       trackMat(plate); trackMat(joint)
       wearHands({THREE, gltf, slots, mats: {plate, joint, metal: metalMat}})
       for (const slot of Object.values(slots)) protectHand(slot.rig.root)
-      const sleeve = trackGeo(new THREE.CylinderGeometry(.088, .044, .84, 14))
-      for (const s of [slots.left, slots.right]) { s.rig.forearm.geometry = sleeve; s.rig.forearm.position.set(0, 0, .6); s.anchor.y = -.245; s.rig.root.scale.setScalar(1.1) }
+      for (const s of [slots.left, slots.right]) {
+        if (s.rig.forearm) s.rig.forearm.visible = false
+        s.anchor.x = s.sideSign * 0.35
+        s.anchor.y = -.185
+        s.anchor.z = -.68
+        s.rig.root.scale.setScalar(1.06)
+      }
     },
 
     resize(newAspect) {
@@ -573,9 +619,10 @@ export function createFirstPersonViewmodel({THREE, fov = 60, aspect = 16 / 9} = 
       }
     },
 
-    /** Updates zero-VRAM procedural sway, walk bob, damped head-lean/turn lag, punches, guard & Time-Stone rings. */
-    update(dt, {walkSpeed = 0, yawDelta = 0, pitchDelta = 0, headLean = null, guarding = false, flying = null, strafe = 0} = {}) {
+    /** Updates zero-VRAM procedural floating sway, walk bob, damped head-lean/turn lag, punches, guard, Time-Stone rings & live motion-control mapping. */
+    update(dt, {walkSpeed = 0, yawDelta = 0, pitchDelta = 0, headLean = null, guarding = false, flying = null, strafe = 0, motionNow = undefined} = {}) {
       if (!visible) { for (const s of [slots.left, slots.right]) { s.punchT = -1; s.at = null; const land = s.onContact; s.onContact = null; land?.() } return }
+      motion.update(dt, motionNow)
       held = Math.max(0, held - dt); readyT = Math.max(0, readyT - dt)
       readyBlend += ((flying !== null || readyT > 0 ? 1 : 0) - readyBlend) * Math.min(1, dt * (flying !== null || readyT > 0 ? 14 : 4))
       tilt += (strafe - tilt) * Math.min(1, dt * 7)                       // the hands lean against the way he goes
@@ -644,22 +691,57 @@ export function createFirstPersonViewmodel({THREE, fov = 60, aspect = 16 / 9} = 
         const ringLift = slot.rings.sequence.length > 0 ? 0.055 : 0
         const ringInward = slot.rings.sequence.length > 0 ? -s * 0.045 : 0
 
-        slot.rig.root.position.set(
+        // Gentle zero-gravity hover bob emphasizing disconnected floating hands
+        const floatBob = Math.sin(time * 2.1 + slot.phaseOffset) * 0.011
+        procPos.set(
           slot.anchor.x + swayX + lag.yaw + punchX + gX + ringInward,
-          slot.anchor.y + swayY + lag.pitch + popY + punchY + gY + ringLift,
+          slot.anchor.y + swayY + floatBob + lag.pitch + popY + punchY + gY + ringLift,
           slot.anchor.z + swayZ + popZ - castThrust * 0.18 + punchZ + gZ
         )
-        slot.rig.root.rotation.set(
+        procEuler.set(
           0.16 + lag.pitch * 1.6 + punchRx + castThrust * 0.22,
           -s * 0.22 + lag.yaw * 1.4 + punchRy,
           s * 0.10 + lag.roll + punchRz - s * 0.35 * guardBlend + s * up.rz * ready - tilt * .16
         )
+        procQuat.setFromEuler(procEuler)
 
-        if (!slot.hold?.(slot, dt)) slot.fingers?.update(dt, (slot.punchT >= 0 || guardBlend > .45 || readyBlend > .45 ? SIGN_CATALOG.fist_guard : spec).pose_freeze_frame,
-          slot.signId === 'idle_open' && slot.punchT < 0 && guardBlend < .45 && readyBlend < .45, lag)
+        // Blend seamlessly into live user motion-control pose when tracked (unless punching/holding)
+        const ch = motion.hands[slot.side]
+        const trackW = (slot.punchT < 0 && !slot.hold && ch.weight > 0.004) ? ch.weight : 0
+        if (trackW > 0) {
+          slot.rig.root.position.copy(procPos).lerp(ch.position, trackW)
+          slot.rig.root.quaternion.copy(procQuat).slerp(ch.quaternion, trackW)
+          // Articulate built fallback fingers directly from user finger joints when tracked
+          for (const f of slot.rig.fingers) {
+            const j = ch.fingerJoints[f.index]
+            const c1 = j?.[0] ?? ch.fingerCurls[f.index] ?? 0.2
+            const c2 = j?.[1] ?? ch.fingerCurls[f.index] ?? 0.2
+            const sp = ch.fingerSpreads[f.index] ?? 0
+            if (f.isThumb) {
+              f.mcp.rotation.set(-0.22 - c1 * 0.72, s * (0.36 - c1 * 0.58), s * (0.32 + c1 * 0.34))
+              f.pip.rotation.set(-c2 * 0.95, 0, 0)
+            } else {
+              f.mcp.rotation.set(-c1 * 1.42, sp * 0.24 * s, 0)
+              f.pip.rotation.set(-c2 * 1.38, 0, 0)
+            }
+          }
+          slot.rig.wrist.rotation.set(0, 0, 0)
+        } else {
+          slot.rig.root.position.copy(procPos)
+          slot.rig.root.quaternion.copy(procQuat)
+        }
 
-        // Wrist sigil glow flare on confirmation pop
-        slot.rig.sigilRing.scale.setScalar(1 + popCurve * 0.35 + castThrust * 0.25)
+        if (!slot.hold?.(slot, dt)) {
+          if (trackW > 0.05 && slot.fingers?.applyMotion) {
+            slot.fingers.applyMotion(dt, ch, trackW)
+          } else {
+            slot.fingers?.update(dt, (slot.punchT >= 0 || guardBlend > .45 || readyBlend > .45 ? SIGN_CATALOG.fist_guard : spec).pose_freeze_frame,
+              slot.signId === 'idle_open' && slot.punchT < 0 && guardBlend < .45 && readyBlend < .45, lag)
+          }
+        }
+
+        // Wrist sigil glow flare on confirmation pop or active motion tracking
+        slot.rig.sigilRing.scale.setScalar(1 + popCurve * 0.35 + castThrust * 0.25 + trackW * 0.14)
 
         // Update Doctor Strange Time-Stone concentric spell rings!
         slot.rings.update(dt, time, slot.full)
