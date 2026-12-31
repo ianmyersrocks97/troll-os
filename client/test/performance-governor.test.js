@@ -62,7 +62,8 @@ test('probeHardwareCeiling classifies boot-time capabilities accurately', () => 
   assert.equal(probeHardwareCeiling({deviceMemoryGb: 2}).ceiling, RenderTier.TIER_2D)
   assert.equal(probeHardwareCeiling({vramTotalGb: 1}).ceiling, RenderTier.TIER_2D)
 
-  assert.equal(probeHardwareCeiling({lean: true}).ceiling, RenderTier.TIER_2_5D)
+  assert.equal(probeHardwareCeiling({lean: true}).ceiling, RenderTier.TIER_3D)
+  assert.equal(probeHardwareCeiling({lean: true}).reason, null)
   assert.equal(probeHardwareCeiling({batterySaver: true}).ceiling, RenderTier.TIER_2_5D)
   assert.equal(probeHardwareCeiling({deviceMemoryGb: 6}).ceiling, RenderTier.TIER_2_5D)
   assert.equal(probeHardwareCeiling({vramTotalGb: 2}).ceiling, RenderTier.TIER_2_5D)
@@ -179,7 +180,7 @@ test('single recovery resets pending step-down, and single drop resets pending s
 test('live telemetry never exceeds static boot ceiling and corrupt storage fails closed to AUTO', () => {
   const storage = memStorage({'troll-os-render-tier-v1': '{not-valid-json'})
   const gov = createPerformanceGovernor({
-    bootCapabilities: {webgl2: true, lean: true},
+    bootCapabilities: {webgl2: true, batterySaver: true},
     storage,
     stepUpMs: 1000,
     stepDownMs: 1000,
@@ -249,4 +250,80 @@ test('60-second low-spec integrated GPU stress test steps down 3D -> 2.5D -> 2D 
   assert.equal(gov.getState().isManualCapped, true)
   assert.match(gov.getState().capReason, /2D/)
   assert.ok(clock >= 60000)
+})
+
+test('transient >40ms spike does not latch 2D, step-down clears stale samples, and tick() recovers monotonically', () => {
+  const gov = createPerformanceGovernor({
+    bootCapabilities: {webgl2: true, deviceMemoryGb: 16, vramTotalGb: 8},
+    initialPreference: 'AUTO',
+    stepDownMs: 3000,
+    stepUpMs: 30000,
+  })
+
+  // Seed 4 frames at 22ms plus 1 spike of 65ms -> 5-frame avg is 30.6ms (TIER_2_5D).
+  // Follow with 25ms frames so avg stays around ~26ms (TIER_2_5D, NOT TIER_2D).
+  gov.recordFrame(22, 0)
+  gov.recordFrame(22, 100)
+  gov.recordFrame(22, 200)
+  gov.recordFrame(22, 300)
+  // First 5 frames include a momentary >40ms avg spike:
+  gov.recordFrame(120, 400)
+  assert.equal(gov.getState().hardwareCeiling, RenderTier.TIER_3D)
+  for (let t = 500; t <= 3600; t += 100) {
+    gov.recordFrame(25, t)
+  }
+  assert.equal(gov.getState().hardwareCeiling, RenderTier.TIER_2_5D)
+
+  // Now sustain 60ms frames until step-down commits -> drops to TIER_2D and clears stale samples (fps becomes null).
+  let dropAt = 4000
+  for (let t = 4000; t <= 12500; t += 100) {
+    dropAt = t
+    if (gov.recordFrame(60, t).hardwareCeiling === RenderTier.TIER_2D) break
+  }
+  assert.equal(gov.getState().hardwareCeiling, RenderTier.TIER_2D)
+  assert.equal(gov.getState().fps, null)
+  assert.equal(gov.getState().avgFrameMs, null)
+
+  // tick() without new frames recovers monotonically: 2D -> 2.5D -> 3D.
+  gov.tick(dropAt + 500)
+  gov.tick(dropAt + 30499)
+  assert.equal(gov.getState().hardwareCeiling, RenderTier.TIER_2D)
+  gov.tick(dropAt + 30500)
+  assert.equal(gov.getState().hardwareCeiling, RenderTier.TIER_2_5D)
+  gov.tick(dropAt + 30600)
+  gov.tick(dropAt + 60600)
+  assert.equal(gov.getState().hardwareCeiling, RenderTier.TIER_3D)
+})
+
+test('CRITICAL -> NORMAL steps 2D -> 2.5D -> 3D one tier at a time, and NaN/backward timestamps do not stall', () => {
+  const gov = createPerformanceGovernor({
+    bootCapabilities: {webgl2: true, deviceMemoryGb: 16, vramTotalGb: 8},
+    initialPreference: 'AUTO',
+    stepDownMs: 3000,
+    stepUpMs: 30000,
+  })
+  gov.updateTelemetry({vramGovernorMode: 'CRITICAL'}, 1000)
+  gov.updateTelemetry({vramGovernorMode: 'CRITICAL'}, 4100)
+  assert.equal(gov.getState().hardwareCeiling, RenderTier.TIER_2D)
+
+  // NaN timestamp is ignored safely.
+  gov.updateTelemetry({vramGovernorMode: 'NORMAL'}, Number.NaN)
+  assert.equal(gov.getState().hardwareCeiling, RenderTier.TIER_2D)
+
+  // Start recovery at 5000, then simulate backward clock jump to 2000 -> resets since to 2000 (never stalls).
+  gov.updateTelemetry({vramGovernorMode: 'NORMAL'}, 5000)
+  gov.updateTelemetry({vramGovernorMode: 'NORMAL'}, 2000)
+  gov.updateTelemetry({vramGovernorMode: 'NORMAL'}, 31999)
+  assert.equal(gov.getState().hardwareCeiling, RenderTier.TIER_2D)
+  gov.updateTelemetry({vramGovernorMode: 'NORMAL'}, 32000)
+  assert.equal(gov.getState().hardwareCeiling, RenderTier.TIER_2_5D)
+  gov.updateTelemetry({vramGovernorMode: 'NORMAL'}, 32100)
+  gov.updateTelemetry({vramGovernorMode: 'NORMAL'}, 62100)
+  assert.equal(gov.getState().hardwareCeiling, RenderTier.TIER_3D)
+
+  // Backward timestamp in recordFrame does not crash or stall.
+  gov.recordFrame(16, 63000)
+  gov.recordFrame(16, Number.NaN)
+  gov.recordFrame(16, 62500)
+  assert.equal(gov.getState().hardwareCeiling, RenderTier.TIER_3D)
 })

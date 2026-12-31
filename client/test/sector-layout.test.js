@@ -135,3 +135,53 @@ test('store mutations persist and support 1-click Local Undo plus bringToLife an
   const reloaded = createSectorLayoutStore({storage})
   assert.equal(reloaded.getState().theme, 'arcane')
 })
+
+test('corrupt saved sector_id/out-of-range slots fall back safely, import undo restores sector, and empty sector persists', () => {
+  const corruptStorage = memStorage()
+  corruptStorage.setItem('troll-os-sector-layout-v1', JSON.stringify({
+    activeSector: 'finance_hub',
+    sectors: {
+      living_hub: {
+        sector_id: 'constructor',
+        theme: 'arcane',
+        slots: [{slot_index: 0, tool_id: 'family_calendar', archetype_id: 'wall_board', accent_color: '#4A90E2', custom_label: 'Bad'}],
+      },
+      finance_hub: {
+        sector_id: 'finance_hub',
+        theme: 'arcane',
+        slots: [{slot_index: 7, tool_id: 'family_calendar', archetype_id: 'wall_board', accent_color: '#4A90E2', custom_label: 'OOB'}],
+      },
+    },
+  }))
+  const recovered = createSectorLayoutStore({storage: corruptStorage})
+  assert.equal(recovered.getState().sector_id, 'finance_hub')
+  assert.ok(recovered.getState().slots.every(s => s.slot_index < 4))
+  assert.equal(recovered.getState().anchors.length, 4)
+  recovered.selectSector('living_hub')
+  assert.equal(recovered.getState().sector_id, 'living_hub')
+  assert.equal(recovered.getState().anchors.length, 6)
+
+  // Undo of importManifest restores previous active sector AND target sector contents.
+  const store = createSectorLayoutStore({storage: memStorage()})
+  store.selectSector('living_hub')
+  store.importManifest({
+    sector_id: 'media_studio',
+    theme: 'steampunk',
+    slots: [{slot_index: 0, tool_id: 'photo_viewer', archetype_id: 'light_table', accent_color: '#FF9F68', custom_label: 'Imported'}],
+  })
+  assert.equal(store.getState().sector_id, 'media_studio')
+  assert.equal(store.getState().theme, 'steampunk')
+  assert.equal(store.undo(), true)
+  assert.equal(store.getState().sector_id, 'living_hub')
+  store.selectSector('media_studio')
+  assert.equal(store.getState().theme, 'arcane')
+
+  // Clearing all slots persists empty across reload.
+  const emptyStorage = memStorage()
+  const emptyStore = createSectorLayoutStore({initialSector: 'finance_hub', storage: emptyStorage})
+  for (let i = 0; i < 4; i++) emptyStore.clearSlot(i)
+  assert.equal(emptyStore.getState().slots.length, 0)
+  const reloadedEmpty = createSectorLayoutStore({storage: emptyStorage})
+  assert.equal(reloadedEmpty.getState().sector_id, 'finance_hub')
+  assert.equal(reloadedEmpty.getState().slots.length, 0)
+})

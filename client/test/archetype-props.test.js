@@ -106,6 +106,11 @@ test('all 10 core archetypes build with tint materials, hitbox metadata, skinnin
     built.applySkin({accentColor: '#FF5500', label: 'Renamed', status: 'RUNNING'})
     assert.equal(built.getStatus(), 'RUNNING')
     assert.equal(built.meta.custom_label, 'Renamed')
+    // Subsequent status-only update preserves renamed label and updated tint.
+    built.applySkin({status: 'WAITING_FOR_USER'})
+    assert.equal(built.getStatus(), 'WAITING_FOR_USER')
+    assert.equal(built.meta.custom_label, 'Renamed')
+    assert.equal(built.group.userData.tintMaterials[0].color.v, '#FF5500')
     built.dispose()
   }
   assert.ok(THREE.stats.geoDisposed >= 10)

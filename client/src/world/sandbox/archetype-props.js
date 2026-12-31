@@ -198,6 +198,7 @@ export function buildArchetypeProp({THREE, slot, status = 'IDLE', lean = false, 
   const arch = ARCHETYPE_MAP[archId]
   const accentColor = HEX_COLOR_RE.test(slot?.accent_color ?? '') ? slot.accent_color.toUpperCase() : arch.defaultAccent
   const label = typeof slot?.custom_label === 'string' && slot.custom_label.trim() ? slot.custom_label.trim() : arch.label
+  let curAccent = accentColor
   let curStatus = Object.hasOwn(STATUS_EMISSIVE, status) ? status : 'IDLE'
 
   const group = new THREE.Group()
@@ -239,8 +240,9 @@ export function buildArchetypeProp({THREE, slot, status = 'IDLE', lean = false, 
   group.userData.archetypeId = archId
 
   function applySkin({accentColor: nextAccent, label: nextLabel, status: nextStatus} = {}) {
-    const color = HEX_COLOR_RE.test(nextAccent ?? '') ? nextAccent.toUpperCase() : accentColor
-    const safeLabel = typeof nextLabel === 'string' && nextLabel.trim() ? nextLabel.trim() : label
+    const color = HEX_COLOR_RE.test(nextAccent ?? '') ? nextAccent.toUpperCase() : curAccent
+    const safeLabel = typeof nextLabel === 'string' && nextLabel.trim() ? nextLabel.trim() : meta.custom_label
+    curAccent = color
     if (nextStatus && Object.hasOwn(STATUS_EMISSIVE, nextStatus)) curStatus = nextStatus
     for (const mat of tintMaterials) {
       mat.color?.set?.(color)

@@ -8,7 +8,7 @@ import {ARCHETYPE_MAP, SECTOR_PRESETS, resolveArchetypeId} from './sector-layout
 const PROFILE_RE = /^[a-z0-9_-]{2,40}$/
 const PKG_ID_RE = /^[A-Za-z0-9][A-Za-z0-9._-]{1,95}$/
 const SKILL_ID_RE = /^[a-z0-9_]{2,64}$/
-const CONTROL_CHAR_RE = /[\x00-\x1f\x7f-\x9f]/
+const CONTROL_CHAR_RE = /[\x00-\x1f\x7f-\x9f\ufeff]/
 const VALID_SOURCES = new Set(['flatpak', 'podman', 'distrobox', 'oci'])
 const VALID_SCOPES = new Set(['broad', 'specific'])
 const KNOWN_SECTORS = new Set(Object.keys(SECTOR_PRESETS))
@@ -89,6 +89,7 @@ export const ALLOWLISTED_PACKAGES = Object.freeze([
   }),
 ])
 
+const ALLOWLIST_BY_ID = new Map(ALLOWLISTED_PACKAGES.map(p => [p.id, p]))
 const KITCHEN_KEYWORDS = new Set(['recipe', 'recipes', 'kitchen', 'cook', 'cooking', 'meal', 'meals', 'grocery', 'timer'])
 
 export function acknowledgeIntroAction(actionName, now = () => globalThis.performance?.now?.() ?? Date.now()) {
@@ -109,7 +110,8 @@ function cleanPlain(value, maxLen, field) {
     throw new Error(`Invalid ${field}.`)
   }
   const clean = value.replace(/\s+/g, ' ').trim()
-  if (clean.length < 1 || clean.length > maxLen) {
+  const codePointLen = [...clean].length
+  if (codePointLen < 1 || codePointLen > maxLen) {
     throw new Error(`${field} must be 1 to ${maxLen} characters.`)
   }
   return clean
@@ -155,7 +157,11 @@ export function validateFocusManifest(raw) {
   const packages = raw.packages_to_pull.map(pkg => {
     if (!pkg || typeof pkg !== 'object' || Array.isArray(pkg)) throw new Error('Each package entry must be an object.')
     if (typeof pkg.id !== 'string' || !PKG_ID_RE.test(pkg.id)) throw new Error(`Invalid package id: ${String(pkg.id)}`)
-    if (!VALID_SOURCES.has(pkg.source)) throw new Error(`Unsupported package source: ${String(pkg.source)}`)
+    const allowlisted = ALLOWLIST_BY_ID.get(pkg.id)
+    if (!allowlisted) throw new Error(`Package is not in allowlist: ${pkg.id}`)
+    if (!VALID_SOURCES.has(pkg.source) || pkg.source !== allowlisted.source) {
+      throw new Error(`Unsupported package source: ${String(pkg.source)}`)
+    }
     if (typeof pkg.assigned_sector !== 'string' || !KNOWN_SECTORS.has(pkg.assigned_sector)) {
       throw new Error(`Unknown assigned_sector: ${String(pkg.assigned_sector)}`)
     }
@@ -219,7 +225,7 @@ export function compileFocusManifest(userIntent, {profileId = 'home_primary', fo
 
   if (promoted.size === 0) promoted.add('living_hub')
   const promotedList = [...promoted]
-  const hibernatedList = [...KNOWN_SECTORS].filter(s => !promoted.has(s))
+  const hibernatedList = [...KNOWN_SECTORS].filter(s => !promoted.has(s)).sort()
 
   return validateFocusManifest({
     manifest_version: '1.0',
@@ -246,6 +252,29 @@ export function createFocusRefocusManager({
   let pendingTier2Packages = []
   const undoStack = []
 
+  function sanitizeSavedUndoEntry(entry) {
+    if (!entry || typeof entry !== 'object' || Array.isArray(entry)) return null
+    try {
+      const savedManifest = entry.activeManifest === null ? null : validateFocusManifest(entry.activeManifest)
+      const prevSector = typeof entry.prevSector === 'string' && KNOWN_SECTORS.has(entry.prevSector) ? entry.prevSector : 'living_hub'
+      const savedPromoted = Array.isArray(entry.promotedSectors) && entry.promotedSectors.every(s => typeof s === 'string' && KNOWN_SECTORS.has(s)) && entry.promotedSectors.length >= 1
+        ? [...entry.promotedSectors]
+        : ['living_hub']
+      const savedHibernated = Array.isArray(entry.hibernatedSectors) && entry.hibernatedSectors.every(s => typeof s === 'string' && KNOWN_SECTORS.has(s) && !savedPromoted.includes(s))
+        ? [...entry.hibernatedSectors]
+        : []
+      const savedSkills = Array.isArray(entry.pinnedSkills) && entry.pinnedSkills.every(s => typeof s === 'string' && SKILL_ID_RE.test(s))
+        ? [...entry.pinnedSkills]
+        : []
+      const savedPkgs = Array.isArray(entry.pendingTier2Packages)
+        ? entry.pendingTier2Packages.filter(p => p && typeof p === 'object' && ALLOWLIST_BY_ID.has(p.id) && p.source === ALLOWLIST_BY_ID.get(p.id).source && KNOWN_SECTORS.has(p.assigned_sector) && Object.hasOwn(ARCHETYPE_MAP, p.archetype_prop)).map(p => ({id: p.id, source: p.source, assigned_sector: p.assigned_sector, archetype_prop: p.archetype_prop}))
+        : []
+      return {activeManifest: savedManifest, promotedSectors: savedPromoted, hibernatedSectors: savedHibernated, pinnedSkills: savedSkills, pendingTier2Packages: savedPkgs, prevSector}
+    } catch {
+      return null
+    }
+  }
+
   if (storage && typeof storage.getItem === 'function') {
     try {
       const saved = JSON.parse(storage.getItem(storageKey))
@@ -257,6 +286,12 @@ export function createFocusRefocusManager({
         pinnedSkills = clean.trolley_pinned_skills
         pendingTier2Packages = clean.packages_to_pull
       }
+      if (Array.isArray(saved?.undoStack)) {
+        for (const item of saved.undoStack.slice(-20)) {
+          const cleanEntry = sanitizeSavedUndoEntry(item)
+          if (cleanEntry) undoStack.push(cleanEntry)
+        }
+      }
     } catch {
       // Fail closed to default intro state.
     }
@@ -265,7 +300,7 @@ export function createFocusRefocusManager({
   function persist() {
     if (!storage || typeof storage.setItem !== 'function') return
     try {
-      storage.setItem(storageKey, JSON.stringify({activeManifest}))
+      storage.setItem(storageKey, JSON.stringify({activeManifest, undoStack: undoStack.slice(-20)}))
     } catch {
       // Session-only when storage is unavailable.
     }

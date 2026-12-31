@@ -9,6 +9,7 @@ export function attachStageLifecycle({
   frame,
   onLost,
   onLightPlace,
+  canStart = () => true,
   raf = (cb) => globalThis.requestAnimationFrame(cb),
   caf = (id) => globalThis.cancelAnimationFrame(id),
   now = () => globalThis.performance.now(),
@@ -30,6 +31,7 @@ export function attachStageLifecycle({
   let desiredTier = 'full'
   let userStill = false
   let pressureFreeze = false
+  let allowStart = typeof canStart === 'function' ? canStart : () => true
 
   function syncShadowAutoUpdate() {
     if (renderer.shadowMap) renderer.shadowMap.autoUpdate = !(userStill || pressureFreeze)
@@ -56,8 +58,11 @@ export function attachStageLifecycle({
     trackPlace(place) {
       if (place) places.add(place)
     },
+    setCanStart(fn) {
+      allowStart = typeof fn === 'function' ? fn : () => true
+    },
     start() {
-      if (running || wantOff || gl.isContextLost()) return false
+      if (running || wantOff || gl.isContextLost() || !allowStart()) return false
       running = true
       last = now()
       handle = raf(loop)

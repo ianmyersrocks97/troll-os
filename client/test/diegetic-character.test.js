@@ -55,3 +55,27 @@ test('character transitions IDLE -> RUNNING -> WAITING_FOR_USER -> DONE -> IDLE 
   assert.ok(Math.hypot(back.position.x, back.position.z) < 0.2)
   assert.deepEqual(seen, ['RUNNING', 'WAITING_FOR_USER', 'DONE', 'IDLE'])
 })
+
+test('WAITING_FOR_USER and DONE both walk to the slot when triggered from afar', () => {
+  const anchor = {x: 5, y: 0, z: 0, yaw: 0}
+  const waitChar = createDiegeticCharacter({homePos: {x: 0, y: 0, z: 0}, moveSpeed: 4, standOffset: 0.95})
+  waitChar.bindJob({toolId: 'family_calendar', slotIndex: 0, anchor, status: CharacterState.WAITING_FOR_USER})
+  for (let i = 0; i < 40; i++) waitChar.update(0.1, {cameraPos: {x: 5, y: 0, z: 10}})
+  const w = waitChar.getState()
+  assert.equal(w.arrived, true)
+  assert.equal(w.animationClip, 'beckoning')
+  assert.ok(Math.hypot(w.position.x - anchor.x, w.position.z - anchor.z) <= 1.05)
+
+  const doneChar = createDiegeticCharacter({homePos: {x: 0, y: 0, z: 0}, moveSpeed: 4, standOffset: 0.95, doneDurationSec: 1.0})
+  doneChar.bindJob({toolId: 'family_calendar', slotIndex: 0, anchor, status: CharacterState.DONE})
+  // Still walking after 0.5s: must remain DONE and not consume celebration timer before arrival.
+  for (let i = 0; i < 5; i++) doneChar.update(0.1)
+  assert.equal(doneChar.getState().state, CharacterState.DONE)
+  assert.equal(doneChar.getState().arrived, false)
+  // Arrive (~1.27s total) then confirm DONE while celebrating before 1.0s expires.
+  for (let i = 0; i < 10; i++) doneChar.update(0.1)
+  assert.equal(doneChar.getState().state, CharacterState.DONE)
+  assert.equal(doneChar.getState().arrived, true)
+  for (let i = 0; i < 12; i++) doneChar.update(0.1)
+  assert.equal(doneChar.getState().state, CharacterState.IDLE)
+})

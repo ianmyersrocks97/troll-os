@@ -205,6 +205,8 @@ export async function createStage({canvas, onFrame, onLost}) {
   return {renderer, camera, post, shared, lean, is2D: false, mode: 'webgl2', draw, resize,
     /** While the bodies are still loading, a slow picture says nothing about the card. */
     settle() { settled = true },
+    get settled() { return settled },
+    setCanStart(fn) { lifecycle.setCanStart(fn) },
     /** A small light room for metal and glass, taken from a place's own sky. */
     light(place) { lifecycle.trackPlace(place); lightPlace(place) },
     show(scene) { view = scene; renderer.shadowMap.needsUpdate = true }, set titans(t) { titans = t; resize() },

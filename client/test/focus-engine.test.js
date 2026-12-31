@@ -33,20 +33,31 @@ test('compileFocusManifest matches Build Guide goals and validateFocusManifest r
     {...m, profile_id: 'bad profile; rm -rf'},
     {...m, focus_scope: 'global'},
     {...m, user_intent: 'bad\x00intent'},
+    {...m, user_intent: '\ufeffleading bom'},
+    {...m, user_intent: '😀'.repeat(281)},
     {...m, sectors_promoted: []},
     {...m, sectors_hibernated: [m.sectors_promoted[0]]},
     {...m, packages_to_pull: [{id: 'bad;id$(whoami)', source: 'flatpak', assigned_sector: 'finance_hub', archetype_prop: 'ledger_desk'}]},
+    {...m, packages_to_pull: [{id: 'com.evil.Miner', source: 'oci', assigned_sector: 'finance_hub', archetype_prop: 'ledger_desk'}]},
+    {...m, packages_to_pull: [{id: 'org.gnucash.GnuCash', source: 'oci', assigned_sector: 'finance_hub', archetype_prop: 'ledger_desk'}]},
     {...m, packages_to_pull: [{id: 'org.gnucash.GnuCash', source: 'curl_sh', assigned_sector: 'finance_hub', archetype_prop: 'ledger_desk'}]},
     {...m, trolley_pinned_skills: ['bad-skill!']},
   ]
   for (const bad of badCases) {
     assert.throws(() => validateFocusManifest(bad))
   }
+
+  // 280 emoji code points must pass (parity with Python len()), and hibernated list is sorted.
+  const emojiOk = validateFocusManifest({...m, user_intent: '😀'.repeat(280)})
+  assert.equal([...emojiOk.user_intent].length, 280)
+  assert.deepEqual(m.sectors_hibernated, [...m.sectors_hibernated].sort())
 })
 
-test('refocus manager enforces Charter A9 on Tier 2 and supports 1-click Undo on Tier 1', () => {
-  const layout = createSectorLayoutStore()
-  const mgr = createFocusRefocusManager({layoutStore: layout})
+test('refocus manager enforces Charter A9 on Tier 2 and persists 1-click Undo across reload', () => {
+  const mem = new Map()
+  const storage = {getItem: k => mem.get(k) ?? null, setItem: (k, v) => mem.set(k, String(v))}
+  const layout = createSectorLayoutStore({storage})
+  const mgr = createFocusRefocusManager({layoutStore: layout, storage})
   const preview = mgr.previewFocus('family budgeting and vacation photos')
   assert.equal(preview.tier2_gate.requires_approval, true)
   assert.equal(preview.tier2_gate.can_approve_by_voice, false)
@@ -63,8 +74,11 @@ test('refocus manager enforces Charter A9 on Tier 2 and supports 1-click Undo on
   assert.equal(layout.getState().sector_id, preview.manifest.sectors_promoted[0])
   assert.ok(mgr.getState().pendingTier2Packages.length >= 2)
 
-  assert.equal(mgr.undoRefocus(), true)
-  assert.equal(mgr.getState().activeManifest, null)
+  // Reloading manager preserves undo stack and restores previous focus cleanly.
+  const reloaded = createFocusRefocusManager({layoutStore: layout, storage})
+  assert.equal(reloaded.getState().canUndo, true)
+  assert.equal(reloaded.undoRefocus(), true)
+  assert.equal(reloaded.getState().activeManifest, null)
   assert.equal(layout.getState().sector_id, 'living_hub')
-  assert.equal(mgr.undoRefocus(), false)
+  assert.equal(reloaded.undoRefocus(), false)
 })

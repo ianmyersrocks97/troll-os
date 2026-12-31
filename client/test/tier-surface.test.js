@@ -166,3 +166,24 @@ test('customizer panel wires slot edits, 1-click Undo, and Bring to Life', () =>
   btlBtn.onclick()
   assert.equal(brought, 1)
 })
+
+test('autoCover=false keeps 2D canvas uncovered until overlay is opened manually', () => {
+  const doc = createMockDoc()
+  const root = createMockElement('section')
+  const gov = createPerformanceGovernor({bootCapabilities: {webgl2: false}})
+  const layout = createSectorLayoutStore()
+  const surface = createTierSurface({root, doc, governor: gov, layoutStore: layout, autoCover: false})
+
+  surface.render()
+  assert.equal(root.hidden, true)
+  assert.equal(surface.isOverlayOpen(), false)
+
+  surface.setOverlayOpen(true)
+  assert.equal(root.hidden, false)
+  assert.equal(root.getAttribute('data-tier'), '2d')
+  const backBtn = findAll(root, n => n.tagName === 'BUTTON' && n.children.includes('Back to 2D Canvas'))[0]
+  assert.ok(backBtn)
+  backBtn.onclick()
+  assert.equal(root.hidden, true)
+  assert.equal(surface.isOverlayOpen(), false)
+})

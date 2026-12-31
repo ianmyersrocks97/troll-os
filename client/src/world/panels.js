@@ -158,6 +158,7 @@ export function createPanels({act, jobs, get, genie, menus}) {
         focusEngine: s.focusEngine,
         onBringToLife: act.bringToLife,
         onExport: act.exportLayout,
+        onOpenCardDeck: s.openCardDeck ?? null,
         onSay: (m, ms) => api.say(m, ms),
       })
     },

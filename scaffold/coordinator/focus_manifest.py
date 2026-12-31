@@ -15,7 +15,7 @@ DATA_CLASS_MAX = "P0"
 _PROFILE_RE = re.compile(r"^[a-z0-9_-]{2,40}$")
 _PKG_ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{1,95}$")
 _SKILL_ID_RE = re.compile(r"^[a-z0-9_]{2,64}$")
-_CONTROL_CHAR_RE = re.compile(r"[\x00-\x1f\x7f-\x9f]")
+_CONTROL_CHAR_RE = re.compile(r"[\x00-\x1f\x7f-\x9f\ufeff]")
 
 VALID_SCOPES = frozenset({"broad", "specific"})
 VALID_SOURCES = frozenset({"flatpak", "podman", "distrobox", "oci"})
@@ -100,6 +100,7 @@ ALLOWLISTED_PACKAGES: tuple[dict[str, Any], ...] = (
     },
 )
 
+_ALLOWLIST_BY_ID: dict[str, dict[str, Any]] = {entry["id"]: entry for entry in ALLOWLISTED_PACKAGES}
 _KITCHEN_KEYWORDS = frozenset({"recipe", "recipes", "kitchen", "cook", "cooking", "meal", "meals", "grocery", "timer"})
 
 
@@ -122,7 +123,7 @@ def validate_focus_manifest(raw: Any) -> dict[str, Any]:
     if not isinstance(profile_id, str) or not _PROFILE_RE.fullmatch(profile_id):
         raise ValueError("Invalid profile_id.")
     scope = raw.get("focus_scope")
-    if scope not in VALID_SCOPES:
+    if not isinstance(scope, str) or scope not in VALID_SCOPES:
         raise ValueError("focus_scope must be broad or specific.")
     user_intent = _clean_plain(raw.get("user_intent"), 280, "user_intent")
 
@@ -158,8 +159,11 @@ def validate_focus_manifest(raw: Any) -> dict[str, Any]:
         pkg_id = pkg.get("id")
         if not isinstance(pkg_id, str) or not _PKG_ID_RE.fullmatch(pkg_id):
             raise ValueError(f"Invalid package id: {pkg_id!r}")
+        allowlisted = _ALLOWLIST_BY_ID.get(pkg_id)
+        if allowlisted is None:
+            raise ValueError(f"Package is not in allowlist: {pkg_id!r}")
         source = pkg.get("source")
-        if source not in VALID_SOURCES:
+        if not isinstance(source, str) or source not in VALID_SOURCES or source != allowlisted["source"]:
             raise ValueError(f"Unsupported package source: {source!r}")
         assigned = pkg.get("assigned_sector")
         if not isinstance(assigned, str) or assigned not in KNOWN_SECTORS:
@@ -234,6 +238,10 @@ def compile_focus_manifest(
         promoted.append("living_hub")
     hibernated = sorted(KNOWN_SECTORS - set(promoted))
 
+    if not isinstance(profile_id, str):
+        raise ValueError("Invalid profile_id.")
+    if not isinstance(focus_scope, str):
+        raise ValueError("focus_scope must be broad or specific.")
     return validate_focus_manifest({
         "manifest_version": "1.0",
         "profile_id": profile_id if _PROFILE_RE.fullmatch(profile_id) else "home_primary",

@@ -274,7 +274,7 @@ function normalizeSlotEntry(raw, {allowFallbackArchetype = false} = {}) {
   }
 }
 
-export function validateSectorLayout(raw, {allowFallbackArchetype = false} = {}) {
+export function validateSectorLayout(raw, {allowFallbackArchetype = false, allowEmpty = false} = {}) {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
     throw new Error('Sector layout manifest must be an object.')
   }
@@ -284,8 +284,9 @@ export function validateSectorLayout(raw, {allowFallbackArchetype = false} = {})
   if (typeof raw.theme !== 'string' || !Object.hasOwn(SECTOR_THEMES, raw.theme)) {
     throw new Error(`Unknown sector theme: ${String(raw.theme)}`)
   }
-  if (!Array.isArray(raw.slots) || raw.slots.length < 1 || raw.slots.length > 8) {
-    throw new Error('slots must be an array with 1 to 8 entries.')
+  const minSlots = allowEmpty ? 0 : 1
+  if (!Array.isArray(raw.slots) || raw.slots.length < minSlots || raw.slots.length > 8) {
+    throw new Error(`slots must be an array with ${minSlots} to 8 entries.`)
   }
 
   const seen = new Set()
@@ -349,11 +350,13 @@ function readPersisted(storage, key) {
     for (const [id, data] of Object.entries(parsed.sectors)) {
       if (!Object.hasOwn(SECTOR_PRESETS, id)) continue
       try {
-        const clean = validateSectorLayout(data, {allowFallbackArchetype: true})
+        const clean = validateSectorLayout(data, {allowFallbackArchetype: true, allowEmpty: true})
+        const maxSlots = SECTOR_PRESETS[id].slot_count
+        if (clean.sector_id !== id || clean.slots.some(s => s.slot_index >= maxSlots)) continue
         sectors[id] = {
-          sector_id: clean.sector_id,
+          sector_id: id,
           theme: clean.theme,
-          slot_count: SECTOR_PRESETS[id].slot_count,
+          slot_count: maxSlots,
           slots: clean.slots,
         }
       } catch {
@@ -401,13 +404,12 @@ export function createSectorLayoutStore({
   }
 
   function pushUndo() {
-    undoStack.push({activeSector, snapshot: cloneSnapshot(current())})
+    undoStack.push({prevActiveSector: activeSector, targetSector: activeSector, snapshot: cloneSnapshot(current())})
     if (undoStack.length > maxUndo) undoStack.shift()
   }
 
   function anchorsFor(sectorId, slotCount) {
-    const preset = SECTOR_PRESETS[sectorId]
-    if (preset) return preset.anchors.map(a => ({...a}))
+    if (Object.hasOwn(SECTOR_PRESETS, sectorId)) return SECTOR_PRESETS[sectorId].anchors.map(a => ({...a}))
     return defaultAnchors(slotCount)
   }
 
@@ -424,7 +426,7 @@ export function createSectorLayoutStore({
     const cur = current()
     return {
       sector_id: cur.sector_id,
-      label: SECTOR_PRESETS[cur.sector_id]?.label ?? cur.sector_id,
+      label: Object.hasOwn(SECTOR_PRESETS, cur.sector_id) ? SECTOR_PRESETS[cur.sector_id].label : cur.sector_id,
       theme: cur.theme,
       slot_count: cur.slot_count,
       slots: cur.slots.map(s => ({...s})),
@@ -549,9 +551,13 @@ export function createSectorLayoutStore({
     if (clean.slots.some(s => s.slot_index >= slotCount)) {
       throw new Error(`Imported manifest exceeds slot count (${slotCount}) for ${clean.sector_id}.`)
     }
-    activeSector = clean.sector_id
-    pushUndo()
-    sectors.set(activeSector, {
+    const prevActive = activeSector
+    const targetId = clean.sector_id
+    const prevTargetSnap = cloneSnapshot(sectors.get(targetId))
+    undoStack.push({prevActiveSector: prevActive, targetSector: targetId, snapshot: prevTargetSnap})
+    if (undoStack.length > maxUndo) undoStack.shift()
+    activeSector = targetId
+    sectors.set(targetId, {
       sector_id: clean.sector_id,
       theme: clean.theme,
       slot_count: slotCount,
@@ -563,8 +569,8 @@ export function createSectorLayoutStore({
   function undo() {
     const prev = undoStack.pop()
     if (!prev) return false
-    activeSector = prev.activeSector
-    sectors.set(prev.activeSector, cloneSnapshot(prev.snapshot))
+    activeSector = prev.prevActiveSector
+    sectors.set(prev.targetSector, cloneSnapshot(prev.snapshot))
     persist()
     onChange?.(getState())
     return true

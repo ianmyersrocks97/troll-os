@@ -105,12 +105,14 @@ export function createTierSurface({
   doc = globalThis.document,
   governor,
   layoutStore,
+  autoCover = true,
   onBringToLife,
   onOpenTool,
   onCustomize,
   onSay,
 } = {}) {
   const toolStatus = new Map()
+  let manualOpen = false
 
   function getStatus(toolId) {
     const raw = toolStatus.get(toolId)
@@ -171,7 +173,7 @@ export function createTierSurface({
   function render() {
     if (!root || !doc) return null
     const gov = governor.getState()
-    if (gov.activeTier === RenderTier.TIER_3D) {
+    if (gov.activeTier === RenderTier.TIER_3D || (!autoCover && !manualOpen)) {
       root.hidden = true
       root.removeAttribute?.('data-tier')
       return gov
@@ -218,6 +220,7 @@ export function createTierSurface({
         {},
         sectorSel,
         makeEl(doc, 'button', {type: 'button', onclick: () => onCustomize?.()}, 'Customize 2D Grid'),
+        !autoCover && manualOpen ? makeEl(doc, 'button', {type: 'button', onclick: () => { manualOpen = false; render() }}, 'Back to 2D Canvas') : null,
         makeEl(doc, 'button.main', {type: 'button', onclick: () => onBringToLife?.()}, 'Bring to Life')
       ),
       buildTierControls({doc, governor, onSay, compact: true})
@@ -244,7 +247,12 @@ export function createTierSurface({
     return gov
   }
 
-  return {render, setToolStatus, getStatus}
+  function setOverlayOpen(open) {
+    manualOpen = Boolean(open)
+    return render()
+  }
+
+  return {render, setToolStatus, getStatus, setOverlayOpen, isOverlayOpen: () => manualOpen}
 }
 
 export function renderCustomizerPanel({
@@ -253,6 +261,7 @@ export function renderCustomizerPanel({
   focusEngine = null,
   onBringToLife,
   onExport,
+  onOpenCardDeck = null,
   onSay,
   doc = globalThis.document,
 }) {
@@ -420,7 +429,8 @@ export function renderCustomizerPanel({
       layout.canUndo ? `Undo (${layout.undoDepth})` : 'Undo'
     ),
     makeEl(doc, 'button', {type: 'button', onclick: () => layoutStore.resetSector()}, 'Reset Sector'),
-    makeEl(doc, 'button', {type: 'button', onclick: () => onExport?.(layoutStore.emitManifest())}, 'Export JSON')
+    makeEl(doc, 'button', {type: 'button', onclick: () => onExport?.(layoutStore.emitManifest())}, 'Export JSON'),
+    onOpenCardDeck ? makeEl(doc, 'button', {type: 'button', onclick: () => onOpenCardDeck()}, 'Open Card Deck') : null
   )
 
   const focusNodes = []

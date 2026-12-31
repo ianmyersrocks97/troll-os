@@ -126,9 +126,6 @@ export function probeHardwareCeiling({
   if (batterySaver) {
     return {ceiling: RenderTier.TIER_2_5D, reason: '2.5D card mode is capped while battery saver is active.'}
   }
-  if (lean) {
-    return {ceiling: RenderTier.TIER_2_5D, reason: '2.5D card mode is capped on this low-power graphics profile.'}
-  }
   if (Number.isFinite(deviceMemoryGb) && deviceMemoryGb < 8) {
     return {ceiling: RenderTier.TIER_2_5D, reason: '2.5D card mode is capped for steady responsiveness under 8 GB RAM.'}
   }
@@ -283,6 +280,9 @@ export function createPerformanceGovernor({
   }
 
   function evaluateTransition(ts, {hasEnoughFrames, forceTelemetry = false}) {
+    if (!Number.isFinite(ts)) return computeState()
+    if (pending && ts < pending.since) pending.since = ts
+
     const {ceiling: candidate, reason: candidateReason} = computeCandidate({hasEnoughFrames, forceTelemetry})
     if (candidate === hardwareCeiling) {
       pending = null
@@ -292,31 +292,67 @@ export function createPerformanceGovernor({
     const direction = candidate < hardwareCeiling ? 'down' : 'up'
     const waitMs = direction === 'down' ? stepDownMs : stepUpMs
 
-    if (!pending || pending.direction !== direction || (direction === 'up' && candidate < pending.target)) {
-      pending = {target: candidate, reason: candidateReason, direction, since: ts}
-    } else if (direction === 'down') {
-      if (candidate < pending.target) {
+    if (direction === 'down') {
+      if (!pending || pending.direction !== 'down') {
+        pending = {target: candidate, rawCandidate: candidate, reason: candidateReason, direction: 'down', since: ts}
+      } else {
+        // Commit the current candidate when hysteresis expires rather than latching an isolated worse spike.
         pending.target = candidate
+        pending.rawCandidate = candidate
         pending.reason = candidateReason
       }
-    } else if (candidate === pending.target) {
-      pending.reason = candidateReason
+    } else {
+      const stepTarget = Math.min(candidate, hardwareCeiling + 1)
+      const stepReason = stepTarget === staticCeiling ? staticReason : defaultCapReason(stepTarget)
+      if (!pending || pending.direction !== 'up' || candidate < pending.rawCandidate) {
+        pending = {target: stepTarget, rawCandidate: candidate, reason: stepReason, direction: 'up', since: ts}
+      } else {
+        pending.rawCandidate = candidate
+        pending.target = stepTarget
+        pending.reason = stepReason
+      }
     }
 
     if (ts - pending.since >= waitMs) {
       const prev = computeState()
+      const wasDown = pending.direction === 'down'
       hardwareCeiling = pending.target
       ceilingReason = pending.reason
       pending = null
+      if (wasDown) {
+        // Clear pre-pause slow samples so stale frames cannot block step-up recovery.
+        samples.length = 0
+        avgFrameMs = null
+        fps = null
+      }
       return emitIfChanged(prev)
     }
 
     return computeState()
   }
 
+  function resetSamples() {
+    samples.length = 0
+    avgFrameMs = null
+    fps = null
+    pending = null
+  }
+
+  function tick(ts = now()) {
+    if (!Number.isFinite(ts)) return computeState()
+    return evaluateTransition(ts, {hasEnoughFrames: samples.length >= 5, forceTelemetry: false})
+  }
+
   function recordFrame(frameTimeMs, ts = now()) {
-    if (!Number.isFinite(frameTimeMs) || frameTimeMs <= 0) return computeState()
+    if (!Number.isFinite(frameTimeMs) || frameTimeMs <= 0 || !Number.isFinite(ts)) return computeState()
     const clampedMs = Math.min(2000, Math.max(1, frameTimeMs))
+    if (samples.length && ts < samples[samples.length - 1].ts) {
+      if (samples[samples.length - 1].ts - ts > windowMs) {
+        samples.length = 0
+      } else {
+        while (samples.length && samples[samples.length - 1].ts > ts) samples.pop()
+      }
+    }
     samples.push({ts, ms: clampedMs})
     const cutoff = ts - windowMs
     while (samples.length && samples[0].ts < cutoff) samples.shift()
@@ -331,7 +367,7 @@ export function createPerformanceGovernor({
   }
 
   function updateTelemetry(partial = {}, ts = now()) {
-    if (!partial || typeof partial !== 'object') return computeState()
+    if (!partial || typeof partial !== 'object' || !Number.isFinite(ts)) return computeState()
     if (Object.hasOwn(partial, 'vramGovernorMode')) telemetry.vramGovernorMode = partial.vramGovernorMode ?? null
     if (Object.hasOwn(partial, 'vramPct')) telemetry.vramPct = Number.isFinite(partial.vramPct) ? partial.vramPct : null
     if (Object.hasOwn(partial, 'ramPressure')) telemetry.ramPressure = partial.ramPressure ?? null
@@ -374,6 +410,8 @@ export function createPerformanceGovernor({
     updateTelemetry,
     setUserPreference,
     canSelectTier,
+    resetSamples,
+    tick,
     getState,
   }
 }

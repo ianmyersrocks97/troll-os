@@ -101,25 +101,11 @@ export function createDiegeticCharacter({
     const step = Number.isFinite(dt) && dt > 0 ? Math.min(0.25, dt) : 0
     phase += step * (state === CharacterState.RUNNING ? 3.2 : state === CharacterState.WAITING_FOR_USER ? 4.0 : 1.8)
 
-    if (state === CharacterState.DONE) {
-      doneRemaining -= step
-      if (doneRemaining <= 0) {
-        activeToolId = null
-        activeSlotIndex = null
-        lookAnchor = null
-        targetPos = {x: homePos.x, y: homePos.y ?? 0, z: homePos.z}
-        setState(CharacterState.IDLE)
-      }
-    }
-
     const dx = targetPos.x - position.x
     const dz = targetPos.z - position.z
     const dist = Math.hypot(dx, dz)
 
-    if (state === CharacterState.WAITING_FOR_USER || state === CharacterState.DONE) {
-      moving = false
-      arrived = dist < 0.15
-    } else if (dist > 0.05) {
+    if (dist > 0.05) {
       const move = Math.min(dist, moveSpeed * step)
       position = {
         x: position.x + (dx / dist) * move,
@@ -135,7 +121,18 @@ export function createDiegeticCharacter({
       arrived = true
     }
 
-    if (state === CharacterState.WAITING_FOR_USER && cameraPos && Number.isFinite(cameraPos.x) && Number.isFinite(cameraPos.z)) {
+    if (state === CharacterState.DONE && arrived) {
+      doneRemaining -= step
+      if (doneRemaining <= 0) {
+        activeToolId = null
+        activeSlotIndex = null
+        lookAnchor = null
+        targetPos = {x: homePos.x, y: homePos.y ?? 0, z: homePos.z}
+        setState(CharacterState.IDLE)
+      }
+    }
+
+    if (state === CharacterState.WAITING_FOR_USER && arrived && cameraPos && Number.isFinite(cameraPos.x) && Number.isFinite(cameraPos.z)) {
       const desired = Math.atan2(cameraPos.x - position.x, cameraPos.z - position.z)
       yaw += shortestAngleDiff(yaw, desired) * Math.min(1, step * 10 || 1)
     } else if (state === CharacterState.RUNNING && arrived && lookAnchor) {
