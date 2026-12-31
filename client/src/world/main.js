@@ -28,6 +28,9 @@ import {createCastCamera, tierFor} from './sandbox/cast-camera.js'
 import {HITSTOP} from './sandbox/arm-moves.js'
 import {createHoldables, PLACES} from './sandbox/holdables.js'
 import {placeToys, toyGeometry} from './sandbox/toys.js'
+import {RenderTier, TIER_NAMES, createPerformanceGovernor} from './sandbox/performance-governor.js'
+import {createSectorLayoutStore} from './sandbox/sector-layout.js'
+import {createTierSurface} from './sandbox/tier-surface.js'
 import {createRoom, BLOCKS, METERS} from './room.js'
 import {createJobs, checkOrder, isOpen} from './jobs.js'
 import {createKeeper} from './keeper.js'
@@ -55,7 +58,7 @@ async function start() {
   const canvas = $('view')
   const {camera, lean} = stage, store = await openStore(globalThis.indexedDB, 'hexgenie-world'), sound = createSound(), acoustics = createRoomAcoustics()
   acoustics.on = sound.on
-  let panels = null, genie = null, meter = '', computeNote = 'Full 3D active. GPU changes only happen when you press a button here.', level = 'tree', T = null, mode = null, handle = null, warp = 0, last = null, shot = null, block = 0, hearts = STARS, hurtAt = 0, pulse = 0, strikeAt = 0, bossArmed = true, tags = [], tagT = 0, readT = 0, realmFocusT = 0, cameraOn = false, cameraNote = 'Your head leans and circles, your fists strike. No picture leaves this page.', body = null, bodyAt = 0, faceless = 0, quake = 0
+  let panels = null, genie = null, meter = '', computeNote = 'Full 3D active. GPU changes only happen when you press a button here.', level = 'tree', T = null, mode = null, handle = null, warp = 0, last = null, shot = null, block = 0, hearts = STARS, hurtAt = 0, pulse = 0, strikeAt = 0, bossArmed = true, tags = [], tagT = 0, readT = 0, realmFocusT = 0, cameraOn = false, cameraNote = 'Your head leans and circles, your fists strike. No picture leaves this page.', body = null, bodyAt = 0, faceless = 0, quake = 0, manualHeadless = false, lastCapWarned = null
   const undo = [], diffs = [], commands = [], blurbs = new Map()
 
   // ---------------------------------------------------------------- the room and where it is kept
@@ -299,6 +302,7 @@ async function start() {
     stopAll() { unifiedInput?.setStopped?.(true); jobs.stopAll(); jobs.stopHive().then(() => panels.say('Everything open was stopped.'), e => panels.say('This page’s jobs were stopped. HIVE did not answer: ' + e.message)) },
     async computeTier(next) {
       if (next === 'headless') {
+        manualHeadless = true
         keeper.touched()
         const released = stage.yield()
         if (stage.is2D) {
@@ -312,15 +316,34 @@ async function start() {
         }
         panels.say(computeNote, 6000)
       } else if (next === 'still') {
+        manualHeadless = false
         const ok = await stage.setTier('still')
         computeNote = ok ? 'Freeze 3D (Still): shadows paused; saved world unchanged. Note: shadow freeze alone does not free VRAM.' : 'Still waiting for graphics context restore.'
         panels.say(computeNote, 4500)
       } else {
+        manualHeadless = false
         const ok = await stage.setTier('full')
         computeNote = ok ? 'Full 3D active. Saved world unchanged.' : 'Still waiting for graphics context restore.'
         panels.say(computeNote, 3200)
       }
       if (panels?.open === 'menu') panels.paint()
+    },
+    bringToLife() {
+      const {manifest, anchors} = sectorLayout.bringToLife()
+      const next = perfGovernor.setUserPreference('AUTO')
+      const msg = `${sectorLayout.getState().label} materialized with ${anchors.length} tool${anchors.length === 1 ? '' : 's'} at ${TIER_NAMES[next.activeTier]} tier.`
+      panels?.say(msg, 4500)
+      if (next.activeTier === RenderTier.TIER_3D && panels?.open === 'sandbox') panels.close(true)
+      else tierSurface.render()
+      return {manifest, anchors, tier: next}
+    },
+    exportLayout(manifest) {
+      const blob = new Blob([JSON.stringify(manifest, null, 2)], {type: 'application/json'})
+      const url = URL.createObjectURL(blob)
+      const a = Object.assign(document.createElement('a'), {href: url, download: `${manifest.sector_id}_layout.json`})
+      document.body.append(a); a.click(); a.remove()
+      setTimeout(() => URL.revokeObjectURL(url), 1000)
+      panels?.say(`Exported ${manifest.sector_id}_layout.json.`, 3200)
     },
   }
   const menus = createBlobMenuRegistry({act, open: name => panels.show(name), get: () => ({
@@ -355,7 +378,54 @@ async function start() {
     stages = await hive.showStages().then(r => r.stages, () => [])
     if (JSON.stringify(stages) !== was && panels.open === 'zones') panels.paint()
   }
-  panels = createPanels({act, jobs, genie, menus, get: () => ({stages, meter, theme, lookId, lookName: activeLookName(), lookAmt, lookSize, boxLooks:level==='base' && suite ? boxLooks : null, structuralMix, fineSymbols, is2D: Boolean(stage.is2D), computeTier: stage.tier ?? 'full', computeNote, zoneState: id => tree?.getZoneState(id), realmBackdrop: () => realm?.getBackdropInfo(), realmRoom: () => realm?.getRoomInfo?.(), last, diffs, commands, saved: keeper.note, camera: cameraOn, cameraNote, sound: sound.on, built: taken(), wing: planOf({cmd: 'order.room'}, taken())?.title, meters: METERS.map(m => [m, METER[m][0]]), closed: GODS.filter(g => !room.lists.temples.some(t => t.god === g) && !jobs.list.some(j => j.order?.god === g && (isOpen(j) || j.state === 'failed')))})})
+  const perfGovernor = createPerformanceGovernor({
+    bootCapabilities: {
+      webgl2: !stage.is2D,
+      lean: Boolean(stage.lean),
+      deviceMemoryGb: Number.isFinite(globalThis.navigator?.deviceMemory) ? globalThis.navigator.deviceMemory : null,
+    },
+    storage: globalThis.localStorage,
+    onChange: syncVisualTier,
+  })
+  const sectorLayout = createSectorLayoutStore({
+    storage: globalThis.localStorage,
+    onChange: () => {
+      tierSurface?.render()
+      if (panels?.open === 'sandbox') panels.paint()
+    },
+  })
+  let tierSurface = null
+  function openSandboxTool(slot) {
+    panels?.show('sandbox')
+    panels?.say(`${slot.custom_label}: ready in ${sectorLayout.getState().label} (no action started).`, 3600)
+  }
+  function syncVisualTier(st) {
+    tierSurface?.render()
+    if (!stage.is2D) {
+      if (st.activeTier === RenderTier.TIER_3D) {
+        if (!manualHeadless && !stage.running && !stage.contextLost) stage.start()
+      } else if (stage.running) {
+        stage.pause()
+      }
+    }
+    if (st.isManualCapped && st.capReason && st.capReason !== lastCapWarned) {
+      lastCapWarned = st.capReason
+      panels?.say(st.capReason, 5000)
+    } else if (!st.isManualCapped) {
+      lastCapWarned = null
+    }
+    if (panels?.open === 'sandbox' || panels?.open === 'menu') panels.paint()
+  }
+  tierSurface = createTierSurface({
+    root: $('sandbox-surface'),
+    governor: perfGovernor,
+    layoutStore: sectorLayout,
+    onBringToLife: () => act.bringToLife(),
+    onOpenTool: openSandboxTool,
+    onCustomize: () => panels?.show('sandbox'),
+    onSay: (m, ms) => panels?.say(m, ms),
+  })
+  panels = createPanels({act, jobs, genie, menus, get: () => ({stages, meter, theme, lookId, lookName: activeLookName(), lookAmt, lookSize, boxLooks:level==='base' && suite ? boxLooks : null, structuralMix, fineSymbols, is2D: Boolean(stage.is2D), computeTier: stage.tier ?? 'full', computeNote, perfGovernor, layoutStore: sectorLayout, zoneState: id => tree?.getZoneState(id), realmBackdrop: () => realm?.getBackdropInfo(), realmRoom: () => realm?.getRoomInfo?.(), last, diffs, commands, saved: keeper.note, camera: cameraOn, cameraNote, sound: sound.on, built: taken(), wing: planOf({cmd: 'order.room'}, taken())?.title, meters: METERS.map(m => [m, METER[m][0]]), closed: GODS.filter(g => !room.lists.temples.some(t => t.god === g) && !jobs.list.some(j => j.order?.god === g && (isOpen(j) || j.state === 'failed')))})})
 
   // ---------------------------------------------------------------- places
   const savedLook = readSavedLook(globalThis.localStorage)
@@ -823,6 +893,7 @@ async function start() {
     const now = govern(T?.gpu.vram_governor_mode ?? null), g = T?.gpu
     meter = g?.vram_total_gb ? `GPU ${g.vram_used_gb.toFixed(1)} / ${g.vram_total_gb.toFixed(1)} GB${g.temp_c === null ? '' : ` · ${g.temp_c} °C`}${now && now !== 'NORMAL' ? ' · ' + now : ''}` : link.possible ? 'No reading from this PC' : 'Opened as a file: no readings'
     base?.crates(T ? T.storage.vault_crates_filled : null)
+    perfGovernor.updateTelemetry({vramGovernorMode: now, vramPct: Number.isFinite(pct()) ? pct() : null})
     if (now === mode) return
     const was = mode; mode = now
     stage.freeze(now === 'CRITICAL')
@@ -1405,6 +1476,7 @@ async function start() {
     if ((tagT -= dt) < 0) { tagT = .12; tags = names(working, open); if (here) $('hint').textContent = player.on ? hint().replace(/^[ER]  /, k => touch ? '' : k) : '' ; const boss = foes.boss; panels.fight(here && sky.on ? skyBoard() : here && stance === 'COMBAT' ? {name: boss?.hp > 0 ? 'Socket Kraken' : foes.mobs.size ? 'Glitch' : 'On guard', hp: boss?.hp > 0 ? boss.hp / 12 : null, hearts, pace} : null); if (stance !== 'COMBAT' && !sky.on) hearts = STARS }
     show(stage.is2D ? [] : tags, camera)
     if ((readT -= dt) < 0) { readT = .5; if (here) base.read(reading); if (!T) tide(); link.bots(base.crew.busy()) }
+    if (handle && stage.running && !document.hidden) perfGovernor.recordFrame(dt * 1000)
   }
   const FAR = new THREE.Vector3(1e4, 0, 1e4)
   function names(working, open) {
@@ -1452,11 +1524,11 @@ async function start() {
     base.lamps = () => hold.lamps
   }
   await jobs.restore()
-  if (globalThis.location.hash.includes('dev')) globalThis.dev = {setPantheonStyle: genie.setStyle, suite, suiteControls, gore, hold, see: (raw, t, fresh, aspect) => seeBody(readBody(raw, aspect), t, fresh), film, sky, setFlight, stage, room, jobs, tree, realm, base, player, aimBlock, foes, panels, genie, menus, act, keeper, gate, clock, head, link, handSigns, unifiedInput, go, strike, punch: punchAction, weaveSpellSign, setBuildMode, setTheme, setLook, cycleLook, focusZone, castSpell: castCurrentSpell, teleport: teleportSpot, setSpellMode, setPrint, setBiome, cycleBiome, setTimeOfDay, syncPostAscii, addHeat: (n, r) => { const t = base.gtaMonsters.addHeat(n, r || 'dev', player.p); paintWorldBar(); return t }, spawnMonster: (k) => base.gtaMonsters.spawn(k, player.p), clearHeat: () => { base.gtaMonsters.reset(); paintWorldBar() }, feed: d => { T = last = d; tide() }, get level() { return level }, get mode() { return mode }, get tags() { return tags }, get theme() { return theme }, get worldAscii() { return worldAsciiOn }, get spellMode() { return spellMode }, get buildMode() { return buildMode }, get biomeId() { return base.biomeId }, get isNight() { return base.isNight }, get wantedStars() { return base.gtaMonsters.stars }, get wantedHeat() { return base.gtaMonsters.heat }}
+  if (globalThis.location.hash.includes('dev')) globalThis.dev = {setPantheonStyle: genie.setStyle, suite, suiteControls, gore, hold, perfGovernor, sectorLayout, tierSurface, see: (raw, t, fresh, aspect) => seeBody(readBody(raw, aspect), t, fresh), film, sky, setFlight, stage, room, jobs, tree, realm, base, player, aimBlock, foes, panels, genie, menus, act, keeper, gate, clock, head, link, handSigns, unifiedInput, go, strike, punch: punchAction, weaveSpellSign, setBuildMode, setTheme, setLook, cycleLook, focusZone, castSpell: castCurrentSpell, teleport: teleportSpot, setSpellMode, setPrint, setBiome, cycleBiome, setTimeOfDay, syncPostAscii, addHeat: (n, r) => { const t = base.gtaMonsters.addHeat(n, r || 'dev', player.p); paintWorldBar(); return t }, spawnMonster: (k) => base.gtaMonsters.spawn(k, player.p), clearHeat: () => { base.gtaMonsters.reset(); paintWorldBar() }, feed: d => { T = last = d; tide() }, get level() { return level }, get mode() { return mode }, get tags() { return tags }, get theme() { return theme }, get worldAscii() { return worldAsciiOn }, get spellMode() { return spellMode }, get buildMode() { return buildMode }, get biomeId() { return base.biomeId }, get isNight() { return base.isNight }, get wantedStars() { return base.gtaMonsters.stars }, get wantedHeat() { return base.gtaMonsters.heat }}
   if (hive.isLive()) { askStages(); setInterval(askStages, 30_000) }
   const startInBox = new URLSearchParams(globalThis.location.search).get('sandbox')==='1'
   if (pantheonWorld) onWorldStyle(pantheonWorld)
-  handle = 1; keeper.begin(); go(startInBox ? 'base' : 'tree'); warp = 0; tide(); stage.start()
+  handle = 1; keeper.begin(); go(startInBox ? 'base' : 'tree'); warp = 0; tide(); tierSurface.render(); if (perfGovernor.getState().activeTier === RenderTier.TIER_3D) stage.start()
   if (stage.is2D) panels.say('WebGL2 is unavailable here. Showing 2D view; click gods or job cards, and press M or click me for everything else.', 7000)
   if (broken) panels.say(`Your saved base was damaged. ${state ? 'This is the copy from this browser' : 'This is a fresh one'}; the damaged file is kept as ${broken}.`, 12_000)
   $('cover').classList.add('gone'); setTimeout(() => $('cover').remove(), 900)

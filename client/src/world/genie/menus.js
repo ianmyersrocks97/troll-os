@@ -9,6 +9,7 @@ export function createBlobMenuRegistry({act, get, open, genie}) {
       {id: 'travel', label: 'Travel', key: 'G', hint: 'Tree, realms, base, city', quip: 'Road trip! I call the front. I am the front.', items: () => [...flat('travel'), {id: 'zones', label: 'All zones', hint: 'The whole tree, place by place', quip: 'So many doors. I fit through all of them.', run: () => open('zones')}]},
       {id: 'world', label: 'World', hint: 'Biome, sun, Wanted, build', quip: 'Seven biomes. I packed for none of them.', items: () => flat('world')},
       {id: 'shop', label: 'Workshop', key: 'B', hint: 'Chairs, rooms, temples', quip: 'I will hold the hammer. Emotionally.', run: () => open('shop')},
+      {id: 'sandbox', label: 'Sandbox', hint: '2D grid, cards & visual tier', quip: 'Arrange the room flat, then wake it up.', run: () => open('sandbox')},
       {id: 'arcane', label: 'Arcane', key: 'V', hint: 'The look of everything', quip: 'Makeover time. Not me. I am perfect.', items: arcane},
       {id: 'wire', label: 'Wire', key: 'L', hint: 'Logs, events, commands', quip: 'My diary. Mostly numbers.', run: () => open('wire')},
       {id: 'settings', label: 'Settings', hint: 'Save, sound, camera, keys', quip: 'Knobs! I love knobs.', run: () => open('menu')},

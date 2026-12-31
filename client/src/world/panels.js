@@ -6,6 +6,7 @@ import {STRATA, ZONES, ZONE_BY_ID, getConnectionsForZone, stagesOf} from './zone
 import {THEMES, THEME_IDS} from './themes.js'
 import {BLOCKS} from './room.js'
 import {isOpen} from './jobs.js'
+import {buildTierControls, renderCustomizerPanel} from './sandbox/tier-surface.js'
 
 export const $ = id => document.getElementById(id)
 /** el('button.main', {onclick}, 'text', child…): text is always text, never markup. */
@@ -146,6 +147,19 @@ export function createPanels({act, jobs, get, genie, menus}) {
         el('h3', {}, 'Instruments'), el('p', {}, 'Live readings to stand in your base. None is there until you put it there.'), el('div.row', {}, ...have.meters.map(([m, name]) => button(name, () => act.meter(m)))),
         el('h3', {}, 'In the queue'), list(jobs.list.filter(j => j.source === 'forge' && (isOpen(j) || j.state === 'failed')), 'Nothing is being built.')]
     },
+    sandbox() {
+      const s = get()
+      if (!s.layoutStore || !s.perfGovernor) {
+        return ['Sandbox', el('p', {}, 'Sandbox layout controls are unavailable in this view.')]
+      }
+      return renderCustomizerPanel({
+        layoutStore: s.layoutStore,
+        governor: s.perfGovernor,
+        onBringToLife: act.bringToLife,
+        onExport: act.exportLayout,
+        onSay: (m, ms) => api.say(m, ms),
+      })
+    },
     zones() {
       const z = state.zone ? ZONE_BY_ID[state.zone] : null
       const stratumOf = tier => STRATA.find(s => s.id === tier)
@@ -254,6 +268,7 @@ export function createPanels({act, jobs, get, genie, menus}) {
           button('Freeze 3D (Still)', () => act.computeTier?.('still'), {main: s.computeTier === 'still'}),
           button('Release GPU (Headless)', () => act.computeTier?.('headless'), {main: s.computeTier === 'headless'})),
         s.computeNote && el('p', {}, s.computeNote),
+        ...(s.perfGovernor ? [el('h3', {}, 'Visual Tier (Hybrid Governor)'), buildTierControls({doc: document, governor: s.perfGovernor, onSay: (m, ms) => api.say(m, ms), compact: true})] : []),
         el('h3', {}, 'Lean and fight with the camera'), flip(s.camera, 'Use the webcam', s.cameraNote, act.camera), flip(s.sound, 'Sound', null, act.sound), ...offer(menus.page('chat').groups),
         el('h3', {}, 'Keys'), keys(['T N H', 'Tree, realm, my base'], ['M', 'Me. Open and close'], ['G V P', 'Travel and zones, switch theme, symbols or engraved'], ['[ ] \\', 'Cycle all 27 art filters, or A/B clean vs filter'], ['K J', 'In your base: next biome, sun or moon'], ['Tab Q C', 'Punch or spells, cast, punch'], ['W A S D', 'Walk. Shift runs, Space jumps'], ['Mouse', 'Look. Left breaks or strikes, right places'], ['1 to 0', 'Choose a block, or turn the wheel'], ['E', 'Use what you look at'], ['R', 'Take away furniture or a pin'], ['U', 'Undo'], ['Z X', 'Lean left, lean right'], ['F', 'Hold to guard. After 0.3 s you are in a fight'], ['B L', 'Workshop, wire'], ['Esc', 'Close me, mouse back']),
         el('h3', {}, 'Fights'), el('p', {}, 'In a fight, time runs only as fast as you do. Hold an open palm to the camera for 0.6 s to set where your head rests. Turn your head more than 10° to circle what you are locked on.'),
