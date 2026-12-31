@@ -12,7 +12,7 @@
 import {createFaceTexture, faceForRoomEmotion} from '../ascii-face.mjs'
 import {computeBodyPose3D, createMorph3DState, deformPoint3D, homeForm, repertoire, setMorph3D, smooth, stepMorph3D} from '../genie/morph3d.mjs'
 import {entityStyle, MORPH_ENTITIES} from '../genie/pantheon-styles.mjs'
-import {createStyleRippleState} from '../genie/style-ripple.mjs'
+import {createStyleRippleState, RIPPLE_MOTIFS} from '../genie/style-ripple.mjs'
 import {POINT_COUNT} from '../genie/model3d-sampler.mjs'
 
 export const CLOUD_SWIRL = 28
@@ -120,7 +120,7 @@ export function createGenieCloud(THREE, {lean = false, entityStyle: initialStyle
   const zAxis = new THREE.Vector3(0, 0, 1)
   const violet = new THREE.Color('#b79aff')
   const white = new THREE.Color('#fdf6ff')
-  const flash = new THREE.Color('#ffffff')
+  const glows = RIPPLE_MOTIFS.map(m => new THREE.Color(m.glow))
   const tint = new THREE.Color()
   const moteColor = new THREE.Color()
   const rows = rowPool(), morph = createMorph3DState(), pose = {}, input = {}, q = {}
@@ -197,7 +197,9 @@ export function createGenieCloud(THREE, {lean = false, entityStyle: initialStyle
       }
       clock = time
       if (!ripple.active) coat.fill(coatNow)
-      const front = ripple.active ? ripple.radius / ripple.maxRadius * reach : Infinity
+      const front = ripple.active ? ripple.inRadius / ripple.maxRadius * reach : Infinity
+      // The wave of the old style runs ahead: it only lights the motes, in its own colour, and has left him before the new one is through.
+      const ahead = ripple.active && ripple.outRadius < ripple.maxRadius ? ripple.outRadius / ripple.maxRadius * reach : Infinity
       // ponytail: one mesh has one geometry, so blocks and wires change for all motes at once, when the wave has passed half of
       // him. A second InstancedMesh would let them change one by one.
       if (!dressed && front > reach * .5) {
@@ -265,7 +267,8 @@ export function createGenieCloud(THREE, {lean = false, entityStyle: initialStyle
         pos.set(ax + x, Math.max(.06, ay + y), az + z)
         matrix.compose(pos, quat.setFromAxisAngle(zAxis, tilt), scale.set(sx, sy, sz))
         motes.setMatrixAt(i, matrix)
-        if (Math.abs(away - front) < FRONT) moteColor.copy(flash)
+        if (Math.abs(away - front) < FRONT) moteColor.copy(glows[ripple.toMotif.index])
+        else if (Math.abs(away - ahead) < FRONT) moteColor.copy(glows[ripple.fromMotif.index])
         else if (palette) {
           const index = style.rgbSplit ? 3 + i % 2 : style.blockGrid ? 1 + i % 4 : Math.min(5, Math.floor(heat * 6))
           moteColor.copy(palette[index])

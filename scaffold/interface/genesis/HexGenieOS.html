@@ -5028,7 +5028,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 	}
 	var p = (s, cls = "") => el("p", { className: cls }, s);
 	var row = (...kids) => el("div", { className: "row" }, ...kids);
-	var line = (...kids) => el("div", { className: "line" }, ...kids);
+	var line$1 = (...kids) => el("div", { className: "line" }, ...kids);
 	var h = (s) => el("h3", {}, s);
 	var say = (text) => {
 		$("notice").textContent = text;
@@ -11600,7 +11600,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		};
 	}
 	/** One move. `won` is true ONLY when this very move merged two tier-11 tiles into tier >= WIN_TIER. */
-	function move$3(game, dir, rnd = Math.random) {
+	function move$4(game, dir, rnd = Math.random) {
 		if (game.over) return {
 			game,
 			changed: false,
@@ -11675,7 +11675,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		}
 		function go(direction) {
 			if (done || !place.sure) return;
-			const next = move$3(game, direction);
+			const next = move$4(game, direction);
 			if (!next.changed) return;
 			place.touch();
 			game = next.game;
@@ -16637,14 +16637,14 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 			if (confirming !== key) {
 				const b = keyed(button("Remove", () => askRemove(key)), "rm:" + x.id + ":" + item);
 				b.setAttribute("aria-describedby", nameId);
-				return [line(name, b)];
+				return [line$1(name, b)];
 			}
 			const last = x.kept.length === 1;
 			const lines = [];
 			if (isSample(x)) lines.push(...planText(restorePlan([item], state.look, before)));
 			else lines.push("Nothing on your desk changes. This file lists names only.");
 			lines.push(last ? "It is the last kept item, so the whole pack is removed with it. " + (isSample(x) ? "You can create the local pack again." : "You can add the file again from your own copy.") : "Still kept: " + x.kept.filter((k) => k !== item).map(itemName).join(" · ") + ".", trackNote, undoNote);
-			return [line(name), confirmBox({
+			return [line$1(name), confirmBox({
 				label: "Confirm removing " + itemName(item),
 				title: "Remove " + itemName(item) + " from this pack?",
 				lines,
@@ -26173,7 +26173,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 			});
 			const invite = button(group.invite_active ? "Replace invite" : "Invite a member", () => act("invite", { circle_id }, "Share this code in person. It will only be shown once."));
 			const revoke = button("Revoke invite", () => act("revoke", { circle_id }, "Invite revoked."));
-			return details("Manage members", row(invite, ...group.invite_active ? [revoke] : []), ...group.members.map((member) => line(handle(member), button("Remove member", () => {
+			return details("Manage members", row(invite, ...group.invite_active ? [revoke] : []), ...group.members.map((member) => line$1(handle(member), button("Remove member", () => {
 				if (globalThis.confirm("Remove " + handle(member) + " and their shares here?")) act("remove", {
 					circle_id,
 					member
@@ -26404,7 +26404,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 			const toggle = (value, on, off, yes, no) => button(value ? yes : no, () => act(value ? on : off, { item_id }));
 			const where = details("Choose private circles", ...model.circles.map((g) => {
 				const circle_id = g.circle_id, shared = item.circles.includes(circle_id);
-				return line(g.name, button(shared ? "Unshare" : "Share here", () => act(shared ? "unshare" : "extend", {
+				return line$1(g.name, button(shared ? "Unshare" : "Share here", () => act(shared ? "unshare" : "extend", {
 					circle_id,
 					item_id
 				})));
@@ -29662,7 +29662,7 @@ if(bone)jg+=uRidgeAmp*sin((position.xy-q)*uRidgeFreq);
 vNormal=normalize(normalMatrix*(objectNormal-vec3(jg,0.0)));
 #endif
 `;
-	var T = TRAIL$1;
+	var T$1 = TRAIL$1;
 	var B = BONE;
 	var FRAGMENT = `
 float boneM=smoothstep(${F$1(B.mask[0])},${F$1(B.mask[1])},vDepthF),boneC=smoothstep(${F$1(B.core[0])},${F$1(B.core[1])},vDepthF),knuckle=smoothstep(${F$1(B.knuckle[0])},${F$1(B.knuckle[1])},vDepthF);
@@ -29672,23 +29672,23 @@ diffuseColor.rgb=mix(diffuseColor.rgb,bc,boneM*${F$1(B.tint)});roughnessFactor=m
 float fr=1.0-clamp(normal.z,0.0,1.0);totalEmissiveRadiance+=boneM*(${V3(B.coreRGB)}*${F$1(B.knuckleGlow)}*knuckle+${V3(B.rimLightRGB)}*${F$1(B.rimLight)}*fr*fr*(1.0-boneC));}
 if(uTrailN>0&&vPlanar.x>=uTrailBounds.x&&vPlanar.x<=uTrailBounds.z&&vPlanar.y>=uTrailBounds.y&&vPlanar.y<=uTrailBounds.w){
  float asp=uFaceSize.y/uFaceSize.x,best=1e9,bd=1.0,ba=1e9;vec2 P=vec2(vPlanar.x,vPlanar.y*asp),dir=vec2(0.0);
- for(int i=0;i<${T.cap};i++){if(i>=uTrailN)break;vec4 b=uTrail[i],a=b.w>0.5?uTrail[i-int(b.w+0.5)]:b;
-  if(uTime-max(a.z,b.z)>${F$1(T.life)})continue;
+ for(int i=0;i<${T$1.cap};i++){if(i>=uTrailN)break;vec4 b=uTrail[i],a=b.w>0.5?uTrail[i-int(b.w+0.5)]:b;
+  if(uTime-max(a.z,b.z)>${F$1(T$1.life)})continue;
   vec2 A=vec2(a.x,a.y*asp),ab=vec2(b.x,b.y*asp)-A,ap=P-A;float h=clamp(dot(ap,ab)/max(dot(ab,ab),1e-10),0.0,1.0);
-  vec2 off=ap-ab*h;float d=length(off),age=max(uTime-mix(a.z,b.z,h),0.0),e=d-${F$1(T.width / 2)}*pow(max(0.0,1.0-age/${F$1(T.close)}),${F$1(T.ease)});
+  vec2 off=ap-ab*h;float d=length(off),age=max(uTime-mix(a.z,b.z,h),0.0),e=d-${F$1(T$1.width / 2)}*pow(max(0.0,1.0-age/${F$1(T$1.close)}),${F$1(T$1.ease)});
   if(e<best){best=e;bd=d;ba=age;dir=off/max(d,1e-6);}}
- float open=pow(max(0.0,1.0-ba/${F$1(T.close)}),${F$1(T.ease)}),hw=${F$1(T.width / 2)}*open,keep=(1.0-boneM)*(1.0-smoothstep(${F$1(T.close)},${F$1(T.life)},ba)),aa=fwidth(P.x);
+ float open=pow(max(0.0,1.0-ba/${F$1(T$1.close)}),${F$1(T$1.ease)}),hw=${F$1(T$1.width / 2)}*open,keep=(1.0-boneM)*(1.0-smoothstep(${F$1(T$1.close)},${F$1(T$1.life)},ba)),aa=fwidth(P.x);
  float inside=(1.0-smoothstep(hw-aa,hw+aa,bd))*smoothstep(0.0,0.15,open)*keep,dep=1.0-bd*bd/max(hw*hw,1e-10);
- float since=max(ba-${F$1(T.close)},0.0),amp=open>0.0?mix(${F$1(T.bulge)},1.0,open):${F$1(T.bulge)}*exp(-since*${F$1(T.wobbleDecay)})*mix(1.0,cos(since*${F$1(2 * Math.PI * T.wobbleHz)}),uWobble);
- float x=(bd-hw)/mix(${F$1(T.bulgeW)},${F$1(T.lip)},open),g=exp(-x*x),edge=(1.0-smoothstep(0.0,1.5*aa,abs(bd-hw)))*keep;
- vec2 tilt=(dir*(${F$1(T.lipTilt / .4289)}*amp*x*g)-dir*${F$1(T.wallTilt)}*inside*bd/max(hw,1e-5))*keep;
+ float since=max(ba-${F$1(T$1.close)},0.0),amp=open>0.0?mix(${F$1(T$1.bulge)},1.0,open):${F$1(T$1.bulge)}*exp(-since*${F$1(T$1.wobbleDecay)})*mix(1.0,cos(since*${F$1(2 * Math.PI * T$1.wobbleHz)}),uWobble);
+ float x=(bd-hw)/mix(${F$1(T$1.bulgeW)},${F$1(T$1.lip)},open),g=exp(-x*x),edge=(1.0-smoothstep(0.0,1.5*aa,abs(bd-hw)))*keep;
+ vec2 tilt=(dir*(${F$1(T$1.lipTilt / .4289)}*amp*x*g)-dir*${F$1(T$1.wallTilt)}*inside*bd/max(hw,1e-5))*keep;
  normal=normalize(normal+vec3(tilt.x,-tilt.y,0.0));
- float lit=max(0.0,dot(vec2(-dir.x,dir.y),vec2(${F$1(T.light[0])},${F$1(T.light[1])}))); // wall/lip whose inward normal faces the light
- diffuseColor.rgb=mix(diffuseColor.rgb,mix(mix(${V3(T.wallRGB)},${V3(T.deepRGB)},dep),uTrailTint,uTrailTintMix),inside*${F$1(T.interior)});
- totalEmissiveRadiance+=mix(${V3(T.litRGB)},uTrailTint,uTrailTintMix)*${F$1(T.litWall)}*lit*(1.0-dep)*inside*open;
- roughnessFactor=mix(mix(roughnessFactor,0.12,g*keep*open),${F$1(T.interiorRough)},inside);
- totalEmissiveRadiance+=mix(${V3(T.lipRGB)},uTrailTint,uTrailTintMix)*${F$1(T.lipGlow)}*g*keep*(1.0-inside)*abs(amp)+mix(${V3(T.edgeRGB)},uTrailTint,uTrailTintMix)*${F$1(T.edgeGlow)}*edge*(0.3+0.7*lit)*open;
- diffuseColor.rgb=mix(diffuseColor.rgb,mix(${V3(T.deepRGB)},uTrailTint,uTrailTintMix),${F$1(T.seamDark)}*(1.0-smoothstep(0.0,${F$1(T.seam)}+aa,bd))*(1.0-open)*keep);
+ float lit=max(0.0,dot(vec2(-dir.x,dir.y),vec2(${F$1(T$1.light[0])},${F$1(T$1.light[1])}))); // wall/lip whose inward normal faces the light
+ diffuseColor.rgb=mix(diffuseColor.rgb,mix(mix(${V3(T$1.wallRGB)},${V3(T$1.deepRGB)},dep),uTrailTint,uTrailTintMix),inside*${F$1(T$1.interior)});
+ totalEmissiveRadiance+=mix(${V3(T$1.litRGB)},uTrailTint,uTrailTintMix)*${F$1(T$1.litWall)}*lit*(1.0-dep)*inside*open;
+ roughnessFactor=mix(mix(roughnessFactor,0.12,g*keep*open),${F$1(T$1.interiorRough)},inside);
+ totalEmissiveRadiance+=mix(${V3(T$1.lipRGB)},uTrailTint,uTrailTintMix)*${F$1(T$1.lipGlow)}*g*keep*(1.0-inside)*abs(amp)+mix(${V3(T$1.edgeRGB)},uTrailTint,uTrailTintMix)*${F$1(T$1.edgeGlow)}*edge*(0.3+0.7*lit)*open;
+ diffuseColor.rgb=mix(diffuseColor.rgb,mix(${V3(T$1.deepRGB)},uTrailTint,uTrailTintMix),${F$1(T$1.seamDark)}*(1.0-smoothstep(0.0,${F$1(T$1.seam)}+aa,bd))*(1.0-open)*keep);
 }
 `;
 	var HOLD = {
@@ -29863,7 +29863,7 @@ if(uTrailN>0&&vPlanar.x>=uTrailBounds.x&&vPlanar.x<=uTrailBounds.z&&vPlanar.y>=u
 				doorP = 0;
 			},
 			update(h, calm, time) {
-				const { fw, fh, cx, cy } = sizes(), [fu, fv] = S$1.fin, boil = ease$4(clamp01$1(h - HOLD.boil)), dmax = Math.max(.6, ...bub.map((b) => Math.hypot(b.u - fu, (b.v - fv) * face.h / face.w))), keep = 1 - calm, Z = 3, k = fw / 300;
+				const { fw, fh, cx, cy } = sizes(), [fu, fv] = S$2.fin, boil = ease$4(clamp01$1(h - HOLD.boil)), dmax = Math.max(.6, ...bub.map((b) => Math.hypot(b.u - fu, (b.v - fv) * face.h / face.w))), keep = 1 - calm, Z = 3, k = fw / 300;
 				bub.forEach((b, i) => {
 					const [wx, wy] = toWorld(b.u, b.v), d = Math.hypot(b.u - fu, (b.v - fv) * face.h / face.w);
 					const c = h - (b.extra >= 0 ? HOLD.boil + b.extra : d < .5 ? d * 8 : 4 + (d - .5) / Math.max(.1, dmax - .5) * (HOLD.front - 4));
@@ -29915,7 +29915,7 @@ if(uTrailN>0&&vPlanar.x>=uTrailBounds.x&&vPlanar.x<=uTrailBounds.z&&vPlanar.y>=u
 			}
 		};
 	}
-	var S$1 = null;
+	var S$2 = null;
 	function computeHalfDepth(THREE, mesh) {
 		const box = new THREE.Box3(), parts = mesh.isMesh ? [mesh] : mesh.children;
 		for (const m of parts) {
@@ -29924,23 +29924,23 @@ if(uTrailN>0&&vPlanar.x>=uTrailBounds.x&&vPlanar.x<=uTrailBounds.z&&vPlanar.y>=u
 		}
 		return box.max.z;
 	}
-	var clock = () => S$1.epoch == null ? S$1.uniforms.uTime.value : performance.now() / 1e3 - S$1.epoch;
+	var clock = () => S$2.epoch == null ? S$2.uniforms.uTime.value : performance.now() / 1e3 - S$2.epoch;
 	function pushRipple(u, v, amp) {
-		if (S$1.reduced) return;
-		S$1.rippleVecs[S$1.nextSlot].set(u, v, clock(), amp);
-		S$1.nextSlot = (S$1.nextSlot + 1) % 6;
+		if (S$2.reduced) return;
+		S$2.rippleVecs[S$2.nextSlot].set(u, v, clock(), amp);
+		S$2.nextSlot = (S$2.nextSlot + 1) % 6;
 	}
 	function pushTrail(id, u, v, join) {
-		const prev = join ? S$1.heads.get(id) : null;
-		if (prev && Math.hypot(u - prev.u, (v - prev.v) * S$1.aspect) < TRAIL$1.step) return;
+		const prev = join ? S$2.heads.get(id) : null;
+		if (prev && Math.hypot(u - prev.u, (v - prev.v) * S$2.aspect) < TRAIL$1.step) return;
 		const p = {
 			u,
 			v,
 			t: clock(),
 			prev: prev || null
 		};
-		trailPush$1(S$1.trail, p);
-		S$1.heads.set(id, p);
+		trailPush$1(S$2.trail, p);
+		S$2.heads.set(id, p);
 	}
 	async function init$1({ THREE, mesh, material, uniforms, scene, face, toWorld, wake }) {
 		material.roughness = .28;
@@ -29970,7 +29970,7 @@ if(uTrailN>0&&vPlanar.x>=uTrailBounds.x&&vPlanar.x<=uTrailBounds.z&&vPlanar.y>=u
 		};
 		writeLinearTint(uniforms.uTrailTint.value, selectedTint$2 || "#ffffff");
 		uniforms.uTrailTintMix.value = selectedTint$2 ? 1 : 0;
-		S$1 = {
+		S$2 = {
 			uniforms,
 			toWorld,
 			faceW: face.w,
@@ -29993,33 +29993,33 @@ if(uTrailN>0&&vPlanar.x>=uTrailBounds.x&&vPlanar.x<=uTrailBounds.z&&vPlanar.y>=u
 				dispose() {}
 			}
 		};
-		trail3d = S$1;
+		trail3d = S$2;
 		globalThis.myr5JellyFF = (ms) => {
-			S$1 && secret({
+			S$2 && secret({
 				type: "skip",
 				ms
 			});
-			S$1?.wake();
+			S$2?.wake();
 		};
-		myr5JellyFF.held = () => S$1 && held(S$1.sec, performance.now()) / 1e3;
-		myr5JellyFF.door = () => S$1?.fx.doorP;
+		myr5JellyFF.held = () => S$2 && held(S$2.sec, performance.now()) / 1e3;
+		myr5JellyFF.door = () => S$2?.fx.doorP;
 	}
 	function press$1(id, u, v) {
-		const [x, y] = S$1.toWorld(u, v);
-		if (S$1.sec.id == null || S$1.sec.up != null) S$1.fin = [u, v];
+		const [x, y] = S$2.toWorld(u, v);
+		if (S$2.sec.id == null || S$2.sec.up != null) S$2.fin = [u, v];
 		secret({
 			type: "down",
 			id,
 			x,
 			y
 		});
-		S$1.lastSpawn.set(id, [u, v]);
-		pushRipple(u, v, S$1.faceW * TAP_AMP);
+		S$2.lastSpawn.set(id, [u, v]);
+		pushRipple(u, v, S$2.faceW * TAP_AMP);
 		pushTrail(id, u, v, false);
 	}
-	function move$2(id, u, v, pu, pv) {
+	function move$3(id, u, v, pu, pv) {
 		{
-			const [x, y] = S$1.toWorld(u, v);
+			const [x, y] = S$2.toWorld(u, v);
 			secret({
 				type: "move",
 				id,
@@ -30027,10 +30027,10 @@ if(uTrailN>0&&vPlanar.x>=uTrailBounds.x&&vPlanar.x<=uTrailBounds.z&&vPlanar.y>=u
 				y
 			});
 		}
-		const last = S$1.lastSpawn.get(id) || [pu, pv], [lx, ly] = S$1.toWorld(last[0], last[1]), [cx, cy] = S$1.toWorld(u, v);
+		const last = S$2.lastSpawn.get(id) || [pu, pv], [lx, ly] = S$2.toWorld(last[0], last[1]), [cx, cy] = S$2.toWorld(u, v);
 		if (Math.hypot(cx - lx, cy - ly) >= DRAG_STEP_PX) {
-			pushRipple(u, v, S$1.faceW * DRAG_AMP);
-			S$1.lastSpawn.set(id, [u, v]);
+			pushRipple(u, v, S$2.faceW * DRAG_AMP);
+			S$2.lastSpawn.set(id, [u, v]);
 		}
 		pushTrail(id, u, v, true);
 	}
@@ -30039,49 +30039,49 @@ if(uTrailN>0&&vPlanar.x>=uTrailBounds.x&&vPlanar.x<=uTrailBounds.z&&vPlanar.y>=u
 			type: "up",
 			id
 		});
-		pushRipple(u, v, S$1.faceW * RELEASE_AMP);
-		S$1.lastSpawn.delete(id);
+		pushRipple(u, v, S$2.faceW * RELEASE_AMP);
+		S$2.lastSpawn.delete(id);
 		pushTrail(id, u, v, true);
-		S$1.heads.delete(id);
+		S$2.heads.delete(id);
 	}
 	var secret = (ev) => {
-		S$1.sec = jellySecret(S$1.sec, ev, performance.now());
+		S$2.sec = jellySecret(S$2.sec, ev, performance.now());
 	};
-	var claims$1 = (id) => !!S$1 && S$1.sec.id === id && S$1.sec.up == null;
+	var claims$1 = (id) => !!S$2 && S$2.sec.id === id && S$2.sec.up == null;
 	function step$1(dt, frameNow) {
 		let active = false;
-		const ut = S$1.uniforms.uTime.value;
-		S$1.epoch = frameNow / 1e3 - ut;
+		const ut = S$2.uniforms.uTime.value;
+		S$2.epoch = frameNow / 1e3 - ut;
 		{
-			const was = S$1.sec.done, now = frameNow;
-			S$1.sec = jellySecret(S$1.sec, { type: "tick" }, now);
-			if (S$1.sec.done && !was) {
-				S$1.calmAt = now;
+			const was = S$2.sec.done, now = frameNow;
+			S$2.sec = jellySecret(S$2.sec, { type: "tick" }, now);
+			if (S$2.sec.done && !was) {
+				S$2.calmAt = now;
 				if (typeof window !== "undefined") window.dispatchEvent(new CustomEvent("myr5:portal-secret", { detail: { board: "jelly" } }));
 			}
-			const h = held(S$1.sec, now) / 1e3, calm = S$1.sec.done ? clamp01$1((now - S$1.calmAt) / 1500) : 0;
+			const h = held(S$2.sec, now) / 1e3, calm = S$2.sec.done ? clamp01$1((now - S$2.calmAt) / 1500) : 0;
 			if (h > 0) {
 				const gap = h > HOLD.boil ? 140 : 450;
-				if (now - S$1.fxLast > gap) {
-					S$1.fxLast = now;
+				if (now - S$2.fxLast > gap) {
+					S$2.fxLast = now;
 					const b = h > HOLD.boil, a = Math.random();
-					pushRipple(b ? .1 + .8 * a : S$1.fin[0] + (a - .5) * .2, b ? .1 + .8 * Math.random() : S$1.fin[1] + (Math.random() - .5) * .2, S$1.faceW * (b ? .03 : .015) * (1 - calm));
+					pushRipple(b ? .1 + .8 * a : S$2.fin[0] + (a - .5) * .2, b ? .1 + .8 * Math.random() : S$2.fin[1] + (Math.random() - .5) * .2, S$2.faceW * (b ? .03 : .015) * (1 - calm));
 				}
 			}
-			S$1.fx.update(h, calm, now / 1e3);
-			active = h > 0 && calm < 1 || !S$1.sec.done && S$1.fx.doorP > .01;
+			S$2.fx.update(h, calm, now / 1e3);
+			active = h > 0 && calm < 1 || !S$2.sec.done && S$2.fx.doorP > .01;
 		}
-		for (const r of S$1.rippleVecs) if (r.w > 0 && ut - r.z < RIPPLE_MAX_AGE) active = true;
-		trailExpire(S$1.trail, ut);
-		S$1.uniforms.uTrailN.value = trailPack(S$1.trail, S$1.uniforms.uTrail.value);
-		const margin = TRAIL$1.width / 2 + .01, b = trailBounds(S$1.trail, margin, margin / S$1.aspect);
-		S$1.uniforms.uTrailBounds.value.set(...b || [
+		for (const r of S$2.rippleVecs) if (r.w > 0 && ut - r.z < RIPPLE_MAX_AGE) active = true;
+		trailExpire(S$2.trail, ut);
+		S$2.uniforms.uTrailN.value = trailPack(S$2.trail, S$2.uniforms.uTrail.value);
+		const margin = TRAIL$1.width / 2 + .01, b = trailBounds(S$2.trail, margin, margin / S$2.aspect);
+		S$2.uniforms.uTrailBounds.value.set(...b || [
 			0,
 			0,
 			0,
 			0
 		]);
-		return active || S$1.trail.length > 0;
+		return active || S$2.trail.length > 0;
 	}
 	function setJellyTint(hex, selected = true) {
 		if (selected && !validTint$2(hex)) return;
@@ -30097,18 +30097,18 @@ if(uTrailN>0&&vPlanar.x>=uTrailBounds.x&&vPlanar.x<=uTrailBounds.z&&vPlanar.y>=u
 		}
 	}
 	function healSecret$1() {
-		if (!S$1) return;
-		S$1.sec = {};
-		S$1.calmAt = 0;
-		S$1.fx.reset();
-		S$1.fx.update(0, 0, performance.now() / 1e3);
-		S$1.wake?.();
+		if (!S$2) return;
+		S$2.sec = {};
+		S$2.calmAt = 0;
+		S$2.fx.reset();
+		S$2.fx.update(0, 0, performance.now() / 1e3);
+		S$2.wake?.();
 	}
 	function dispose$1() {
-		S$1?.fx.dispose();
+		S$2?.fx.dispose();
 		delete globalThis.myr5JellyFF;
-		if (S$1 === trail3d) trail3d = null;
-		S$1 = null;
+		if (S$2 === trail3d) trail3d = null;
+		S$2 = null;
 	}
 	var SLIT = {
 		lime: "rgb(150,240,70)",
@@ -30251,7 +30251,7 @@ if(uTrailN>0&&vPlanar.x>=uTrailBounds.x&&vPlanar.x<=uTrailBounds.z&&vPlanar.y>=u
 		fragment: FRAGMENT,
 		init: init$1,
 		press: press$1,
-		move: move$2,
+		move: move$3,
 		release: release$1,
 		claims: claims$1,
 		step: step$1,
@@ -36097,7 +36097,7 @@ if(uCrumble>0.0){
 		foam.visible = false;
 		foam.renderOrder = 4;
 		scene.add(foam);
-		S = {
+		S$1 = {
 			foam,
 			dropTex,
 			sec: {
@@ -36165,11 +36165,11 @@ if(uCrumble>0.0){
 		place(0, performance.now());
 	}
 	function setLilyColor(hex) {
-		if (!S) return;
-		S.lilyColor.set(hex);
-		for (let i = 0; i < S.lilies.length; i++) S.lilyMesh.setColorAt(i, S.lilyColor);
-		if (S.lilyMesh.instanceColor) S.lilyMesh.instanceColor.needsUpdate = true;
-		S.wake?.();
+		if (!S$1) return;
+		S$1.lilyColor.set(hex);
+		for (let i = 0; i < S$1.lilies.length; i++) S$1.lilyMesh.setColorAt(i, S$1.lilyColor);
+		if (S$1.lilyMesh.instanceColor) S$1.lilyMesh.instanceColor.needsUpdate = true;
+		S$1.wake?.();
 	}
 	function setTint(hex, selected = true) {
 		if (selected && !validTint(hex)) return;
@@ -36177,7 +36177,7 @@ if(uCrumble>0.0){
 		setLilyColor(selectedTint || POND.lily);
 	}
 	function place(dt, now) {
-		const { K, A, toWorld, pads, lilies, padMesh, lilyMesh, coreMesh, fishMesh, aFish, m, q, e, v, sc, slope, waves } = S;
+		const { K, A, toWorld, pads, lilies, padMesh, lilyMesh, coreMesh, fishMesh, aFish, m, q, e, v, sc, slope, waves } = S$1;
 		const { sx: px, sy: py, point } = pondScreenTransform(toWorld, A);
 		const put = (x, y, z, rx, ry, rz, s) => {
 			e.set(rx, ry, rz);
@@ -36200,9 +36200,9 @@ if(uCrumble>0.0){
 			}
 		});
 		padMesh.instanceMatrix.needsUpdate = lilyMesh.instanceMatrix.needsUpdate = coreMesh.instanceMatrix.needsUpdate = true;
-		const fish = S.fishS.fish, ph = S.fishS.phase, arr = aFish.array, bend = S.reduced ? 0 : K.bend;
-		if (ph === "big" && !S.bigSent) {
-			S.bigSent = 1;
+		const fish = S$1.fishS.fish, ph = S$1.fishS.phase, arr = aFish.array, bend = S$1.reduced ? 0 : K.bend;
+		if (ph === "big" && !S$1.bigSent) {
+			S$1.bigSent = 1;
 			dispatchEvent(new CustomEvent("myr5:vault-bump", { detail: { counter: "pond-fish" } }));
 		}
 		fish.forEach((f, i) => {
@@ -36211,7 +36211,7 @@ if(uCrumble>0.0){
 			arr[4 * i + 1] = K.koiAlpha;
 			arr[4 * i + 2] = bend;
 		});
-		const n = fish.length, idle = ph === "big" && S.sec.st === "idle" ? idlePhase(now - S.fishS.lastTouch, K) : null, b = S.an;
+		const n = fish.length, idle = ph === "big" && S$1.sec.st === "idle" ? idlePhase(now - S$1.fishS.lastTouch, K) : null, b = S$1.an;
 		arr[4 * n + 3] = arr[4 * n + 7] = 0;
 		arr[4 * n + 5] = 0;
 		if (b) {
@@ -36233,7 +36233,7 @@ if(uCrumble>0.0){
 			arr[4 * n + 5] = b.sAlpha;
 			arr[4 * n + 6] = bend * .7;
 		} else if (idle) {
-			const b = bigFishPose(S.bigSeed + idle.cycle, idle.t / K.bigMs, A, K.bigLen, S.big), fadeIn = Math.min(1, idle.t / 1500, (K.bigMs - idle.t) / 1500);
+			const b = bigFishPose(S$1.bigSeed + idle.cycle, idle.t / K.bigMs, A, K.bigLen, S$1.big), fadeIn = Math.min(1, idle.t / 1500, (K.bigMs - idle.t) / 1500);
 			fishMesh.setMatrixAt(n, put(b.x, b.y, .4, 0, 0, -b.a, K.bigLen * px));
 			arr[4 * n] = now / 1e3 * TAU$2 * .35;
 			arr[4 * n + 1] = .8 * Math.max(0, fadeIn) * (.92 + .08 * Math.sin(now / 300));
@@ -36243,8 +36243,8 @@ if(uCrumble>0.0){
 		fishMesh.instanceMatrix.needsUpdate = true;
 		aFish.needsUpdate = true;
 		const [ox, oy] = toWorld(0, 0), [, bottom] = toWorld(0, 1);
-		S.fishMat.uniforms.uFace.value.set(ox, -oy, px, oy - bottom);
-		S.fishMat.uniforms.uRefract.value = K.glass.bend * px * 2;
+		S$1.fishMat.uniforms.uFace.value.set(ox, -oy, px, oy - bottom);
+		S$1.fishMat.uniforms.uRefract.value = K.glass.bend * px * 2;
 	}
 	function stepPads(state, dt, t) {
 		const { K, A, pads, pointers, waves, slope } = state;
@@ -36277,47 +36277,47 @@ if(uCrumble>0.0){
 		}
 	}
 	function stepWater(t) {
-		const { K, waves, pointers } = S;
+		const { K, waves, pointers } = S$1;
 		for (const f of pointers.values()) {
-			disturb(waves, f.x, f.y / S.A, f.moved ? K.wave.drag : K.wave.hold * Math.sin(t * TAU$2 * K.wave.holdHz));
+			disturb(waves, f.x, f.y / S$1.A, f.moved ? K.wave.drag : K.wave.hold * Math.sin(t * TAU$2 * K.wave.holdHz));
 			f.moved = false;
 		}
 		const e = stepWaves(waves, K.wave.damping);
-		if (e > 1e-4 || S.dirty) {
-			const { cur, cols, rows } = waves, d = S.data, gain = K.wave.gain;
+		if (e > 1e-4 || S$1.dirty) {
+			const { cur, cols, rows } = waves, d = S$1.data, gain = K.wave.gain;
 			for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) {
 				const i = y * cols + x, l = cur[x > 0 ? i - 1 : i], r = cur[x < cols - 1 ? i + 1 : i], u = cur[y > 0 ? i - cols : i], dn = cur[y < rows - 1 ? i + cols : i], o = 4 * i;
 				d[o] = Math.max(0, Math.min(255, 128 + (r - l) * gain));
 				d[o + 1] = Math.max(0, Math.min(255, 128 + (dn - u) * gain));
 				d[o + 2] = Math.max(0, Math.min(255, 128 + cur[i] * gain));
 			}
-			S.waveTex.needsUpdate = true;
-			S.dirty = e > 1e-4;
+			S$1.waveTex.needsUpdate = true;
+			S$1.dirty = e > 1e-4;
 		}
 		return e > 1e-4;
 	}
 	function step(dt, now) {
-		if (!S) return false;
-		const t = now / 1e3, fin = S.lead;
-		S.fade += (S.fadeTo - S.fade) * Math.min(1, dt * 4);
-		S.fishMat.uniforms.uFade.value = S.fade;
-		if (fin) S.uniforms.uFinger.value.set(fin.x, fin.y / S.A, 1, 0);
-		else S.uniforms.uFinger.value.z = Math.max(0, S.uniforms.uFinger.value.z - dt * 2);
-		if (S.reduced) {
+		if (!S$1) return false;
+		const t = now / 1e3, fin = S$1.lead;
+		S$1.fade += (S$1.fadeTo - S$1.fade) * Math.min(1, dt * 4);
+		S$1.fishMat.uniforms.uFade.value = S$1.fade;
+		if (fin) S$1.uniforms.uFinger.value.set(fin.x, fin.y / S$1.A, 1, 0);
+		else S$1.uniforms.uFinger.value.z = Math.max(0, S$1.uniforms.uFinger.value.z - dt * 2);
+		if (S$1.reduced) {
 			secretStep(dt, now);
 			place(dt, now);
-			return Math.abs(S.fade - S.fadeTo) > .01 || S.sec.st !== "idle";
+			return Math.abs(S$1.fade - S$1.fadeTo) > .01 || S$1.sec.st !== "idle";
 		}
 		stepWater(t);
-		stepPads(S, dt, t);
-		stepFish(S.fishS, dt, now, S.K);
+		stepPads(S$1, dt, t);
+		stepFish(S$1.fishS, dt, now, S$1.K);
 		secretStep(dt, now);
 		place(dt, now);
 		return true;
 	}
 	function startSecret(now) {
-		const b = S.big, K = S.K;
-		S.an = {
+		const b = S$1.big, K = S$1.K;
+		S$1.an = {
 			x: b.x,
 			y: b.y,
 			a: b.a,
@@ -36337,30 +36337,30 @@ if(uCrumble>0.0){
 			sAlpha: K.bigAlpha * .8,
 			bt: 0
 		};
-		S.wake?.();
+		S$1.wake?.();
 	}
 	function startBored() {
-		S.an.bt = .001;
-		S.an.tgt = Math.hypot(S.an.x - .5, S.an.y - S.A / 2) > .05 ? Math.atan2(S.an.y - S.A / 2, S.an.x - .5) : S.an.a + Math.PI / 2;
-		S.wake?.();
+		S$1.an.bt = .001;
+		S$1.an.tgt = Math.hypot(S$1.an.x - .5, S$1.an.y - S$1.A / 2) > .05 ? Math.atan2(S$1.an.y - S$1.A / 2, S$1.an.x - .5) : S$1.an.a + Math.PI / 2;
+		S$1.wake?.();
 	}
 	function startSplash(now) {
 		const c = {
 			x: .5,
-			y: S.A / 2
+			y: S$1.A / 2
 		};
-		S.an = null;
-		S.sec = {
-			...S.sec,
+		S$1.an = null;
+		S$1.sec = {
+			...S$1.sec,
 			st: "done"
 		};
-		S.splashT = now;
-		S.splashFired = false;
-		S.ringN = 0;
-		S.drops = [];
+		S$1.splashT = now;
+		S$1.splashFired = false;
+		S$1.ringN = 0;
+		S$1.drops = [];
 		for (let i = 0; i < DROPS; i++) {
 			const ang = Math.random() * TAU$2, up = i % 2 === 0;
-			S.drops.push({
+			S$1.drops.push({
 				x: c.x + Math.cos(ang) * .03,
 				y: c.y + Math.sin(ang) * .02,
 				cx: Math.cos(ang),
@@ -36370,28 +36370,28 @@ if(uCrumble>0.0){
 				landed: false
 			});
 		}
-		for (const d of S.drops) d.life = 2 * d.vh / 6;
-		for (const p of S.pads) {
+		for (const d of S$1.drops) d.life = 2 * d.vh / 6;
+		for (const p of S$1.pads) {
 			const dx = p.x - c.x, dy = p.y - c.y, d = Math.hypot(dx, dy) || 1, k = .5 * Math.max(0, 1 - d / 1.3);
 			p.vx += dx / d * k;
 			p.vy += dy / d * k;
 		}
-		S.dropMesh.visible = true;
-		S.foam.visible = true;
-		disturb(S.waves, .5, .5, 6);
-		S.dirty = true;
-		S.wake?.();
+		S$1.dropMesh.visible = true;
+		S$1.foam.visible = true;
+		disturb(S$1.waves, .5, .5, 6);
+		S$1.dirty = true;
+		S$1.wake?.();
 	}
 	function secretStep(dt, now) {
-		const sec = S.sec, an = S.an, K = S.K;
+		const sec = S$1.sec, an = S$1.an, K = S$1.K;
 		if (sec.st === "hold") {
 			const ns = pondSecret(sec, { type: "tick" }, now);
-			S.sec = ns;
+			S$1.sec = ns;
 			if (ns.st === "done") return startSplash(now);
 			const p = Math.min(1, (now - sec.t0) / SECRET.riseMs), e = ease$3(p), ep = ease$3(Math.min(1, p * 1.5));
 			an.e = e;
 			an.x = an.x0 + (.5 - an.x0) * ep;
-			an.y = an.y0 + (S.A / 2 - an.y0) * ep;
+			an.y = an.y0 + (S$1.A / 2 - an.y0) * ep;
 			an.a = an.a0 + wrapA(-Math.PI / 2 - an.a0) * ep;
 			an.pitch = e * .55;
 			an.z = e * .56;
@@ -36419,10 +36419,10 @@ if(uCrumble>0.0){
 			an.sy = an.y;
 			an.sa = an.a;
 			an.ss = an.s;
-			if (Math.hypot(an.x - .5, an.y - S.A / 2) > Math.hypot(.5, S.A / 2) + K.bigLen * .6 || an.bt > 9) endSecret(now);
+			if (Math.hypot(an.x - .5, an.y - S$1.A / 2) > Math.hypot(.5, S$1.A / 2) + K.bigLen * .6 || an.bt > 9) endSecret(now);
 		}
 		if (sec.st === "done" && !an) {
-			const t = now - S.splashT, rings = [
+			const t = now - S$1.splashT, rings = [
 				[
 					130,
 					.5,
@@ -36460,142 +36460,142 @@ if(uCrumble>0.0){
 					2.5
 				]
 			];
-			while (S.ringN < rings.length && t >= rings[S.ringN][0]) {
-				const r = rings[S.ringN++];
-				disturb(S.waves, r[1], r[2], r[3]);
-				S.dirty = true;
+			while (S$1.ringN < rings.length && t >= rings[S$1.ringN][0]) {
+				const r = rings[S$1.ringN++];
+				disturb(S$1.waves, r[1], r[2], r[3]);
+				S$1.dirty = true;
 			}
-			const { sx: px, point } = pondScreenTransform(S.toWorld, S.A), ts = t / 1e3;
-			S.drops.forEach((d, i) => {
+			const { sx: px, point } = pondScreenTransform(S$1.toWorld, S$1.A), ts = t / 1e3;
+			S$1.drops.forEach((d, i) => {
 				const h = d.vh * ts - 3 * ts * ts, ok = ts < d.life, gx = d.x + d.cx * d.vr * ts, gy = d.y + d.cy * d.vr * ts * .6;
 				if (!ok && !d.landed) {
 					d.landed = true;
-					disturb(S.waves, Math.min(.97, Math.max(.03, gx)), Math.min(.97, Math.max(.03, gy / S.A)), .7);
-					S.dirty = true;
+					disturb(S$1.waves, Math.min(.97, Math.max(.03, gx)), Math.min(.97, Math.max(.03, gy / S$1.A)), .7);
+					S$1.dirty = true;
 				}
 				const [dx, dy] = point(gx, gy);
-				S.dropPos[3 * i] = dx;
-				S.dropPos[3 * i + 1] = dy + Math.max(0, h) * .35 * px;
-				S.dropPos[3 * i + 2] = ok ? 4 : -9999;
+				S$1.dropPos[3 * i] = dx;
+				S$1.dropPos[3 * i + 1] = dy + Math.max(0, h) * .35 * px;
+				S$1.dropPos[3 * i + 2] = ok ? 4 : -9999;
 			});
-			S.dropGeo.attributes.position.needsUpdate = true;
-			S.dropMat.opacity = Math.min(1, Math.max(0, (1900 - t) / 500));
-			const { sy } = pondScreenTransform(S.toWorld, S.A), f = Math.max(0, 1 - t / 420), fs = (.35 + Math.min(1, t / 420) * 1.5) * px, [fx, fy] = point(.5, S.A / 2);
-			S.foam.position.set(fx, fy, 4.5);
-			S.foam.scale.set(fs, fs * sy / px, 1);
-			S.foam.material.opacity = f * .85;
-			if (!S.splashFired && t >= 1300) {
-				S.splashFired = true;
+			S$1.dropGeo.attributes.position.needsUpdate = true;
+			S$1.dropMat.opacity = Math.min(1, Math.max(0, (1900 - t) / 500));
+			const { sy } = pondScreenTransform(S$1.toWorld, S$1.A), f = Math.max(0, 1 - t / 420), fs = (.35 + Math.min(1, t / 420) * 1.5) * px, [fx, fy] = point(.5, S$1.A / 2);
+			S$1.foam.position.set(fx, fy, 4.5);
+			S$1.foam.scale.set(fs, fs * sy / px, 1);
+			S$1.foam.material.opacity = f * .85;
+			if (!S$1.splashFired && t >= 1300) {
+				S$1.splashFired = true;
 				typeof window !== "undefined" && window.dispatchEvent(new CustomEvent("myr5:portal-secret", { detail: { board: "pond" } }));
 			}
 			if (t >= 1900) endSecret(now);
 		}
 	}
 	function endSecret(now) {
-		S.an = null;
-		S.sec = {
+		S$1.an = null;
+		S$1.sec = {
 			st: "idle",
 			id: null
 		};
-		S.dropMesh.visible = false;
-		S.foam.visible = false;
-		S.fishS.lastTouch = now;
-		S.wake?.();
+		S$1.dropMesh.visible = false;
+		S$1.foam.visible = false;
+		S$1.fishS.lastTouch = now;
+		S$1.wake?.();
 	}
 	function healSecret() {
-		if (S && (S.an || S.sec.st !== "idle")) endSecret(performance.now());
+		if (S$1 && (S$1.an || S$1.sec.st !== "idle")) endSecret(performance.now());
 	}
 	function press(id, u, v) {
-		if (!S) return;
-		const p = pondPoint(u, v, S.A), now = performance.now(), was = S.sec.st;
-		S.sec = pondSecret(S.sec, {
+		if (!S$1) return;
+		const p = pondPoint(u, v, S$1.A), now = performance.now(), was = S$1.sec.st;
+		S$1.sec = pondSecret(S$1.sec, {
 			type: "down",
 			id,
 			x: p.x,
 			y: p.y,
-			phase: S.fishS.phase,
-			big: S.big
+			phase: S$1.fishS.phase,
+			big: S$1.big
 		}, now);
-		if (was === "idle" && S.sec.st === "hold") startSecret(now);
-		S.lead = {
+		if (was === "idle" && S$1.sec.st === "hold") startSecret(now);
+		S$1.lead = {
 			...p,
 			moved: true
 		};
-		S.pointers.set(id, S.lead);
-		if (!S.reduced) disturb(S.waves, u, v, S.K.wave.press);
-		if (S.sec.id !== id) fishTouch(S.fishS, p.x, p.y, now);
-		S.dirty = true;
+		S$1.pointers.set(id, S$1.lead);
+		if (!S$1.reduced) disturb(S$1.waves, u, v, S$1.K.wave.press);
+		if (S$1.sec.id !== id) fishTouch(S$1.fishS, p.x, p.y, now);
+		S$1.dirty = true;
 	}
-	function move$1(id, u, v) {
-		if (!S) return;
-		const f = S.pointers.get(id), p = pondPoint(u, v, S.A);
+	function move$2(id, u, v) {
+		if (!S$1) return;
+		const f = S$1.pointers.get(id), p = pondPoint(u, v, S$1.A);
 		if (!f) return press(id, u, v);
 		f.moved = f.moved || Math.hypot(p.x - f.x, p.y - f.y) > .002;
 		f.x = p.x;
 		f.y = p.y;
-		S.sec = pondSecret(S.sec, {
+		S$1.sec = pondSecret(S$1.sec, {
 			type: "move",
 			id,
 			x: p.x,
 			y: p.y
 		}, performance.now());
-		if (S.sec.id !== id) fishTouch(S.fishS, p.x, p.y, performance.now());
+		if (S$1.sec.id !== id) fishTouch(S$1.fishS, p.x, p.y, performance.now());
 	}
 	function release(id) {
-		if (!S) return;
-		const mine = S.sec.id === id, now = performance.now();
-		S.pointers.delete(id);
-		const last = S.lead = [...S.pointers.values()].at(-1) || null;
+		if (!S$1) return;
+		const mine = S$1.sec.id === id, now = performance.now();
+		S$1.pointers.delete(id);
+		const last = S$1.lead = [...S$1.pointers.values()].at(-1) || null;
 		if (mine) {
-			S.sec = pondSecret(S.sec, {
+			S$1.sec = pondSecret(S$1.sec, {
 				type: "up",
 				id
 			}, now);
-			if (S.sec.st === "done" && S.an) startSplash(now);
+			if (S$1.sec.st === "done" && S$1.an) startSplash(now);
 			return;
 		}
-		if (last) fishTouch(S.fishS, last.x, last.y, now);
-		else fishRelease(S.fishS, now);
+		if (last) fishTouch(S$1.fishS, last.x, last.y, now);
+		else fishRelease(S$1.fishS, now);
 	}
 	function cut(polyUv) {
-		if (!S) return;
-		S.cutPoly = polyUv;
-		for (const p of S.pads) p.hidden = pointInPolygon(p.x, p.y / S.A, polyUv);
-		S.fadeTo = 0;
-		S.wake?.();
+		if (!S$1) return;
+		S$1.cutPoly = polyUv;
+		for (const p of S$1.pads) p.hidden = pointInPolygon(p.x, p.y / S$1.A, polyUv);
+		S$1.fadeTo = 0;
+		S$1.wake?.();
 	}
 	function heal() {
-		if (!S) return;
-		S.cutPoly = null;
-		for (const p of S.pads) p.hidden = false;
-		S.fadeTo = 1;
-		S.wake?.();
+		if (!S$1) return;
+		S$1.cutPoly = null;
+		for (const p of S$1.pads) p.hidden = false;
+		S$1.fadeTo = 1;
+		S$1.wake?.();
 	}
 	function dispose() {
-		if (!S) return;
+		if (!S$1) return;
 		for (const m of [
-			S.padMesh,
-			S.lilyMesh,
-			S.coreMesh,
-			S.fishMesh
+			S$1.padMesh,
+			S$1.lilyMesh,
+			S$1.coreMesh,
+			S$1.fishMesh
 		]) {
 			m.removeFromParent();
 			m.geometry.dispose();
 			m.material.dispose();
 			m.dispose?.();
 		}
-		S.foam.removeFromParent();
-		S.foam.geometry.dispose();
-		S.foam.material.dispose();
-		S.dropMesh.removeFromParent();
-		S.dropGeo.dispose();
-		S.dropMat.dispose();
-		S.dropTex.dispose();
-		S.koi.dispose();
-		S.waveTex.dispose();
-		S = null;
+		S$1.foam.removeFromParent();
+		S$1.foam.geometry.dispose();
+		S$1.foam.material.dispose();
+		S$1.dropMesh.removeFromParent();
+		S$1.dropGeo.dispose();
+		S$1.dropMat.dispose();
+		S$1.dropTex.dispose();
+		S$1.koi.dispose();
+		S$1.waveTex.dispose();
+		S$1 = null;
 	}
-	var POND, TAU$2, SECRET, toPond, pondPoint, P0, F, G, WATER_DECLS, WATER_FRAGMENT, FISH_VS, FISH_FS, S, DROPS, reducedMotion, validTint, selectedTint, wrapA, ease$3, claims, pond;
+	var POND, TAU$2, SECRET, toPond, pondPoint, P0, F, G$1, WATER_DECLS, WATER_FRAGMENT, FISH_VS, FISH_FS, S$1, DROPS, reducedMotion, validTint, selectedTint, wrapA, ease$3, claims, pond;
 	var init_portal_board_pond = __esmMin((() => {
 		init_portal_shapes();
 		init_portal_cut();
@@ -36691,7 +36691,7 @@ if(uCrumble>0.0){
 			y: 0
 		};
 		F = (x) => (+x).toFixed(4);
-		G = POND.glass;
+		G$1 = POND.glass;
 		WATER_DECLS = `uniform sampler2D uWave;uniform vec4 uFinger;
 float pH(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float pN(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(pH(i),pH(i+vec2(1.0,0.0)),f.x),mix(pH(i+vec2(0.0,1.0)),pH(i+1.0),f.x),f.y);}
@@ -36706,10 +36706,10 @@ vec3 pondBed(vec2 p,float asp){
 		WATER_FRAGMENT = `{
  float asp=uFaceSize.y/uFaceSize.x;vec2 P=vec2(vPlanar.x,vPlanar.y*asp);
  vec4 wv=texture2D(uWave,vPlanar);vec2 g=(wv.rg-0.5)*2.0;float slope=length(g);
- vec2 off=g*${F(G.bend)};
- vec3 col=slope>.02?vec3(pondBed(P+off*${F(1 - G.fringe)},asp).r,pondBed(P+off,asp).g,pondBed(P+off*${F(1 + G.fringe)},asp).b):pondBed(P+off,asp);
+ vec2 off=g*${F(G$1.bend)};
+ vec3 col=slope>.02?vec3(pondBed(P+off*${F(1 - G$1.fringe)},asp).r,pondBed(P+off,asp).g,pondBed(P+off*${F(1 + G$1.fringe)},asp).b):pondBed(P+off,asp);
  vec2 L=normalize(uFinger.xy*vec2(1.0,asp)-P+vec2(1e-4));float lit=max(dot(g/max(slope,1e-4),L),0.0);
- totalEmissiveRadiance+=vec3(.75,.95,.9)*${F(G.rim)}*pow(lit,1.4)*smoothstep(.04,.5,slope)*(.35+.65*uFinger.z);
+ totalEmissiveRadiance+=vec3(.75,.95,.9)*${F(G$1.rim)}*pow(lit,1.4)*smoothstep(.04,.5,slope)*(.35+.65*uFinger.z);
  totalEmissiveRadiance+=vec3(.6,.8,.75)*.05*smoothstep(.15,.6,slope);
  float e=min(min(vPlanar.x,1.0-vPlanar.x),min(vPlanar.y,1.0-vPlanar.y)*asp),lip=1.0-smoothstep(.018,.024,e);
  col*=.55+.45*smoothstep(.02,.09,e);
@@ -36734,14 +36734,14 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
  vec3 koi=mix(vec3(.95,.42,.12),vec3(.98,.92,.82),smoothstep(.15,.4,p));
  koi*=.7+.3*(1.0-abs(vUv.y-.5)*1.8);koi=mix(koi,vec3(.04,.03,.03),max(smoothstep(.03,.015,length(vec2(vUv.x-.8,abs(vUv.y-.5)-.1))),0.0)*step(.6,vC));
  gl_FragColor=vec4(mix(uShadow,koi,vC),a);}`;
-		S = null;
+		S$1 = null;
 		DROPS = 72;
 		reducedMotion = () => typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
 		validTint = (hex) => typeof hex === "string" && /^#[0-9a-f]{6}$/i.test(hex);
 		selectedTint = null;
 		wrapA = (d) => d - TAU$2 * Math.round(d / TAU$2);
 		ease$3 = (p) => p * p * (3 - 2 * p);
-		claims = (id) => !!S && S.sec.id === id;
+		claims = (id) => !!S$1 && S$1.sec.id === id;
 		pond = {
 			id: "pond",
 			build,
@@ -36765,7 +36765,7 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 			init,
 			step,
 			press,
-			move: move$1,
+			move: move$2,
 			release,
 			claims,
 			cut,
@@ -36774,33 +36774,33 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 			dispose,
 			setTint,
 			forceBig() {
-				if (!S) return;
-				const K = S.K, now = performance.now();
-				S.sec = {
+				if (!S$1) return;
+				const K = S$1.K, now = performance.now();
+				S$1.sec = {
 					st: "idle",
 					id: null
 				};
-				S.an = null;
-				S.fishS.touch = null;
-				S.fishS.lastTouch = now - (K.idleMs + K.scatterMs + K.bigMs * .5);
-				S.wake?.();
+				S$1.an = null;
+				S$1.fishS.touch = null;
+				S$1.fishS.lastTouch = now - (K.idleMs + K.scatterMs + K.bigMs * .5);
+				S$1.wake?.();
 			},
-			debug: () => S && {
-				sec: S.sec.st,
-				big: S.big,
-				an: S.an && { ...S.an },
-				phase: S.fishS.phase,
-				since: performance.now() - S.fishS.lastTouch,
-				born: S.born,
-				members: S.fishS.members,
-				fish: S.fishS.fish.map((f) => [
+			debug: () => S$1 && {
+				sec: S$1.sec.st,
+				big: S$1.big,
+				an: S$1.an && { ...S$1.an },
+				phase: S$1.fishS.phase,
+				since: performance.now() - S$1.fishS.lastTouch,
+				born: S$1.born,
+				members: S$1.fishS.members,
+				fish: S$1.fishS.fish.map((f) => [
 					f.x,
 					f.y,
 					f.a
 				]),
-				pads: S.pads.length,
-				lilies: S.lilies.length,
-				anchors: S.pads.filter((p) => p.anchor).length
+				pads: S$1.pads.length,
+				lilies: S$1.lilies.length,
+				anchors: S$1.pads.filter((p) => p.anchor).length
 			}
 		};
 	}));
@@ -45996,11 +45996,11 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 		};
 	}
 	// interface/genesis/genie/style-ripple.mjs
-	var RIPPLE_DURATION = 1.45;
+	var RIPPLE_DURATION = 1.55;
 	var RIPPLE_GLYPHS = "01@#*=+~:/\\oO8%$<>^";
 	var TAU$1 = Math.PI * 2;
 	var GOLDEN = .6180339887;
-	var GAP = .15;
+	var GAP = .21;
 	/** Changes this close together are one choice (a preset swaps the world, the shell and the body): they share one wave. */
 	var JOIN = .1;
 	var clamp$5 = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -46010,6 +46010,37 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 		return k * k * (3 - 2 * k);
 	};
 	var hash$1 = (v) => fract(Math.sin(v * 127.1 + 11.7) * 43758.5453);
+	var motifOf = /* @__PURE__ */ new Map();
+	/** colors: four pigments, for the painter here and for the shader. glow: its light, also on a dark page. styles: who plays it. */
+	function motif(index, id, label, ramp, glow, styles) {
+		const m = Object.freeze({
+			index,
+			id,
+			label,
+			colors: Object.freeze(ramp.split(" ").map((c) => "#" + c)),
+			glow: "#" + glow
+		});
+		for (const style of styles.split(" ")) motifOf.set(style, m);
+		return m;
+	}
+	var RIPPLE_MOTIFS = Object.freeze([
+		motif(0, "ascii", "Swirling symbols", "ffffff e8d8ff b98bff 120a22", "e8d8ff", "default ascii engraved ascii_matrix ascii_mosaic swiss_mono cursor_wireframe"),
+		motif(1, "cel_ink", "Comic ink splatter", "09090f ffffff ff625c 2a2a38", "f7f7ff", "cel_ink_outline neobrutalism magnetic_ferrofluid anime_cel printed_comic linocut"),
+		motif(2, "crt_scan", "Phosphor trace", "4dffa6 43e8ff ff4d7a 02140f", "4dffa6", "crt_phosphor orbit_radial oscilloscope_mercury"),
+		motif(3, "bayer_dots", "Ordered dither", "f4fff4 5dff86 22dd63 06120a", "5dff86", "bayer_halftone dos_tui encrypted_ascii_swarm"),
+		motif(4, "origami_fold", "Folded paper", "fff5db e3b778 b37943 5a3820", "ffe9c4", "torn_paper system_classic origami_folder paper_cutout cardboard"),
+		motif(5, "ps1_poly", "Snapped shards", "947bef ef73ce ffd671 211039", "ff9be0", "ps1_psx nes_8bit low_poly_glitch_blob"),
+		motif(6, "toy_blocks", "Matte toy blocks", "8fae9a cf8a63 efd9a8 8aa6b8", "f3e2b8", "toy_block_voxel win98 snapping_block_swarm toy_bricks mosaic_tiles stained_glass"),
+		motif(7, "clay_sculpt", "Stop-motion clay", "d98660 efb486 b85a40 4a2119", "ffc79e", "stopmotion_miniature blueprint_tech stepped_clay clay felt"),
+		motif(8, "depth_pixel", "Split pixels", "dfe6ee 35e6f5 f04fc4 2b3144", "7df3ff", "depth_pixelization broadcast_tally chroma_key_gel soft_pixel"),
+		motif(9, "watercolor_wash", "Wet pigment bloom", "6f9bd1 b58ac4 27406f fff9ef", "a9c8f2", "watercolor tufte_print bleeding_ink_wash wax_crayon"),
+		motif(10, "ink_hatch", "Pen crosshatch", "1d1d20 6d6c6b fffcee 414243", "f4f1e6", "ink_crosshatch aero_ledger graphite_dust graphite crosshatch_ink"),
+		motif(11, "gouache_dab", "Palette-knife dabs", "b23749 d5872b ffcd69 304385", "ffd98a", "gouache_oil eink_parchment living_paint_dab gouache kuwahara_oil"),
+		motif(12, "knit_yarn", "Knitted yarn", "d6915c f4c38a 9c4f4a 351f29", "ffd3a1", "multi_gauge_knit highvis_industrial braided_cord knit cross_stitch burlap corduroy embroidery crochet"),
+		motif(13, "clean_light", "Clean glass light", "ffffff 9fe8ff ffc4ec dfeaff", "d8f6ff", "original")
+	]);
+	/** Of any world, skin, body or look, or of its descriptor. A style nobody knows ripples in symbols, as the page itself does. */
+	var rippleMotifFor = (style) => motifOf.get(style?.id ?? style) ?? RIPPLE_MOTIFS[0];
 	/** From the middle to a corner, and as far again as the ring is wide. */
 	var maxRippleRadius = (width, height) => Math.hypot(.5 * (width / Math.max(1, height)), .5) + .14;
 	/** No movement wanted: by the system, or by the page's own setting. */
@@ -46027,26 +46058,44 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 			elapsed: 0,
 			duration,
 			progress: 1,
-			radius: 0,
 			maxRadius: maxRippleRadius(1, 1),
 			aspect: 1,
+			/** The leading wave, in the motif of the old style, and the one behind it that uncovers the new style in its own. */
+			outRadius: 0,
+			inRadius: 0,
+			fromMotif: RIPPLE_MOTIFS[0],
+			toMotif: RIPPLE_MOTIFS[0],
 			fromId: null,
 			toId: null,
 			phase: 0,
 			ringWidth: .035,
-			echo1Radius: 0,
-			echo2Radius: 0,
 			seed: 0,
+			/** A faint swell ahead of both. */
+			echo2Radius: 0,
+			get radius() {
+				return s.inRadius;
+			},
+			get echo1Radius() {
+				return s.outRadius;
+			},
+			get radius1() {
+				return s.outRadius;
+			},
+			get radius2() {
+				return s.inRadius;
+			},
 			/** Starts at the middle, also when another wave is still under way. False: nothing to animate, the new style is there. */
 			trigger(fromId, toId, { width = 1280, height = 720, calm = false } = {}) {
 				s.fromId = fromId;
 				s.toId = toId;
 				s.seed++;
+				s.fromMotif = rippleMotifFor(fromId);
+				s.toMotif = rippleMotifFor(toId);
 				s.aspect = width / Math.max(1, height);
 				s.maxRadius = maxRippleRadius(width, height);
 				if (calm || fromId === toId) return s.finish();
 				s.active = true;
-				s.elapsed = s.progress = s.phase = s.radius = s.echo1Radius = s.echo2Radius = 0;
+				s.elapsed = s.progress = s.phase = s.outRadius = s.inRadius = s.echo2Radius = 0;
 				return true;
 			},
 			step(dt, options) {
@@ -46054,18 +46103,19 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 				if (options?.calm) return s.finish();
 				s.elapsed += Math.max(0, dt);
 				s.progress = Math.min(1, s.elapsed / s.duration);
-				s.radius = s.maxRadius * (1 - (1 - s.progress) ** 2.2);
 				s.phase = s.elapsed * .9;
-				const lead = GAP * Math.min(1, s.aspect) * smooth$1(0, .12, s.progress);
-				s.echo1Radius = s.radius + lead;
-				s.echo2Radius = s.radius + lead * 2.05;
-				return s.radius >= s.maxRadius ? s.finish() : true;
+				const m = s.maxRadius, gap = GAP * clamp$5(s.aspect, .62, 1);
+				const out = (m + Math.sqrt(m * m + 4 * m * gap)) / 2 * (1 - (1 - s.progress) ** 2.2);
+				s.inRadius = Math.min(m, out * out / (out + gap));
+				s.outRadius = Math.min(m, out);
+				s.echo2Radius = out + gap * .62 * smooth$1(0, .12, s.progress);
+				return s.progress >= 1 ? s.finish() : true;
 			},
 			finish() {
 				s.active = false;
 				s.progress = 1;
 				s.elapsed = s.duration;
-				s.radius = s.echo1Radius = s.echo2Radius = s.maxRadius;
+				s.outRadius = s.inRadius = s.echo2Radius = s.maxRadius;
 				return false;
 			},
 			/** nx, ny: 0..1 over the picture. mixNew: how much of the new style shows there. */
@@ -46123,54 +46173,424 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 		g.fillStyle = colour;
 		g.fillText(ch, x, y);
 	}
-	/** The rings of symbols. cx, cy: the middle; scale: pixels in one length of the state; size: of a symbol; limit: where the rings
-	*  fade out. Without symbols the same rings are plain light. A symbol changes at most 2.5 times a second and nothing ever blinks. */
-	function paintRippleFrontier(ctx, state, width, height, { glyphColor = "#ffffff", glowColor = "#e8d8ff", accentColor = null, cx = width / 2, cy = height / 2, scale = height, size = clamp$5(Math.min(width, height) * .03, 12, 26), limit = 1e400, symbolsEnabled = true } = {}) {
-		if (!ctx || !state?.active || !(state.radius > 0)) return;
+	var G;
+	var CX;
+	var CY;
+	var R;
+	var E;
+	var N;
+	var CW;
+	var T;
+	var SEED;
+	var FADE;
+	var TURN;
+	var WIDE;
+	var HIGH;
+	var GRID = 0;
+	var C = 1;
+	var S = 0;
+	var X = 0;
+	var Y = 0;
+	var rnd = (i, k = 0) => hash$1(i + k * 57.3 + SEED * 31);
+	/** To place i. False: it is off the page. */
+	function seat(i, n = N) {
+		const a = TAU$1 * i / n + TURN;
+		C = Math.cos(a);
+		S = Math.sin(a);
+		X = CX + C * R;
+		Y = CY + S * R;
+		return X > -4 * E && Y > -4 * E && X < WIDE + 4 * E && Y < HIGH + 4 * E;
+	}
+	var snap = (v) => GRID ? Math.round(v / GRID) * GRID : v;
+	var px = (u, v) => snap(CX + C * (R + v) - S * u);
+	var py = (u, v) => snap(CY + S * (R + v) + C * u);
+	var move$1 = (u, v) => G.moveTo(px(u, v), py(u, v));
+	var line = (u, v) => G.lineTo(px(u, v), py(u, v));
+	var tri = (a, b, c, d, e, f) => {
+		move$1(a, b);
+		line(c, d);
+		line(e, f);
+		G.closePath();
+	};
+	var dot = (u, v, r) => {
+		const x = px(u, v), y = py(u, v);
+		G.moveTo(x + r, y);
+		G.arc(x, y, r, 0, TAU$1);
+	};
+	var ring$1 = (v, back = false) => {
+		const r = Math.max(.01, R + v);
+		G.moveTo(CX + r, CY);
+		G.arc(CX, CY, r, 0, TAU$1, back);
+	};
+	var fill$1 = (colour, a = 1) => {
+		G.globalAlpha = FADE * a;
+		G.fillStyle = colour;
+		G.fill();
+	};
+	var stroke = (colour, w, a = 1) => {
+		G.globalAlpha = FADE * a;
+		G.strokeStyle = colour;
+		G.lineWidth = w;
+		G.stroke();
+	};
+	/** shape(i) at every place of the ring that shows and that pick(i) wants, as one path. */
+	function path(shape, pick, n = N) {
+		G.beginPath();
+		for (let i = 0; i < n; i++) if ((!pick || pick(i)) && seat(i, n)) shape(i);
+	}
+	var band = (colour, w, a, v = 0) => {
+		G.beginPath();
+		ring$1(v);
+		stroke(colour, w, a);
+	};
+	function paintSymbols(c, symbols) {
+		if (!symbols) {
+			path((i) => {
+				const v = (rnd(i) - .5) * E, k = E * .3;
+				if (i % 3 === 0) dot(0, v, k);
+				else {
+					move$1(-k, v - k);
+					line(k, v + k);
+					if (i % 3 === 1) {
+						move$1(k, v - k);
+						line(-k, v + k);
+					}
+				}
+			});
+			stroke(c[3], E * .3, .5);
+			return stroke(c[0], E * .14);
+		}
+		const count = Math.min(460, Math.floor(TAU$1 * R / (E * .42))), sheet = glyphSheet(E, c[0]), wide = sheet ? sheet.cell * sheet.grow * E : 0;
+		if (!sheet) G.font = `800 ${E.toFixed(1)}px ${FONT}`;
+		G.globalAlpha = FADE;
+		for (let i = 0; i < count; i++) {
+			const h = rnd(i), a = TAU$1 * fract(i * GOLDEN + SEED * .37) + T * .9;
+			const at = R * (1 + .01 * Math.sin(a * 3 + T * 1.8 + SEED)) + (h - .5) * E * 1.9, x = CX + Math.cos(a) * at, y = CY + Math.sin(a) * at;
+			if (x < -E || y < -E || x > WIDE + E || y > HIGH + E) continue;
+			const glyph = Math.floor(hash$1(i * 3.7 + Math.floor(T * 2.5 + h * 7)) * 19), turn = a + Math.PI / 2 + (hash$1(h * 91) - .5) * .9;
+			G.translate(x, y);
+			G.rotate(turn);
+			if (sheet) G.drawImage(sheet.canvas, glyph * sheet.cell, 0, sheet.cell, sheet.cell, -wide / 2, -wide / 2, wide, wide);
+			else ink(G, RIPPLE_GLYPHS[glyph], 0, 0, E, c[0]);
+			G.rotate(-turn);
+			G.translate(-x, -y);
+		}
+	}
+	function paintInk(c) {
+		const tip = (i) => E * (.5 + 2.3 * rnd(i) ** 2);
+		G.beginPath();
+		for (let i = 0; i < N; i++) {
+			seat(i - .5);
+			line(0, E * .35);
+			seat(i);
+			line(-CW * .14, tip(i) * .55);
+			line(0, tip(i));
+			line(CW * .14, tip(i) * .55);
+		}
+		G.closePath();
+		ring$1(-E * .8, true);
+		for (let i = 0; i < N; i++) if (rnd(i) > .5 && seat(i)) dot(0, tip(i) + E * .5, E * (.1 + .16 * rnd(i, 1)));
+		stroke(c[1], E * .34);
+		fill$1(c[0]);
+		band(c[1], E * .17, 1, -E * .18);
+	}
+	function paintTrace(c) {
+		band(c[3], E * 2.6, .6);
+		G.beginPath();
+		for (let k = -2; k < 3; k++) ring$1(k * E * .55);
+		stroke(c[0], 1, .3);
+		for (const [k, colour] of [
+			[-1, c[2]],
+			[1, c[1]],
+			[0, c[0]]
+		]) {
+			G.beginPath();
+			for (let i = 0; i <= N * 2; i++) {
+				seat(i, N * 2);
+				line(0, E * (.95 * Math.sin(i * TAU$1 / 8 - T * 5 + k * .4) + k * .1));
+			}
+			stroke(colour, E * .17, k ? .75 : 1);
+		}
+	}
+	var BAYER = [
+		0,
+		8,
+		2,
+		10,
+		12,
+		4,
+		14,
+		6,
+		3,
+		11,
+		1,
+		9,
+		15,
+		7,
+		13,
+		5
+	];
+	function paintDither(c) {
+		band(c[3], E * 2.1, .82);
+		for (const key of [0, 1]) {
+			G.beginPath();
+			for (let i = 0; i < N * 2; i++) if (i % 8 === 3 === Boolean(key) && seat(i, N * 2)) for (let r = 0; r < 6; r++) {
+				if ((BAYER[(r & 3) * 4 + (i & 3)] + .5) / 16 > 1 - Math.abs(r - 2.5) * .3) continue;
+				const q = E * .3;
+				G.rect(px(0, (r - 2.5) * E * .42) - q / 2, py(0, (r - 2.5) * E * .42) - q / 2, q, q);
+			}
+			fill$1(c[key]);
+		}
+	}
+	function paintFolds(c) {
+		const n = N / 2, w = CW, lo = -E * 1.3, hi = E * 1.35, edge = (i) => E * .18 * rnd(i, 2);
+		band(c[3], E * 2.9, .3);
+		path((i) => tri(-w, lo, 0, hi + edge(i), 0, lo), null, n);
+		fill$1(c[0]);
+		path((i) => tri(w, lo, 0, hi + edge(i), 0, lo), null, n);
+		fill$1(c[1]);
+		path((i) => tri(-w, lo, -w, hi + E * .4, 0, hi + edge(i)), null, n);
+		fill$1(c[2]);
+		path((i) => tri(w, lo, w, hi + E * .4, 0, hi + edge(i)), null, n);
+		fill$1(c[1], .82);
+		path((i) => {
+			move$1(-w, lo);
+			line(0, hi + edge(i));
+			line(w, lo);
+			move$1(0, lo);
+			line(0, hi + edge(i));
+		}, null, n);
+		stroke("#ffffff", Math.max(1, E * .07), .9);
+	}
+	function paintShards(c) {
+		GRID = E * .3;
+		for (let k = 3; k >= 0; k--) {
+			path((i) => tri(-CW * .8, -E * (.4 + rnd(i, 1)), CW * (rnd(i, 2) - .3), E * (.4 + 2 * rnd(i, 3)), CW * .8, -E * .6 * rnd(i, 4)), (i) => i % 4 === k);
+			fill$1(c[k]);
+		}
+		path((i) => {
+			const x = px(0, 0), y = py(0, 0);
+			for (let k = 0; k < 4; k++) G.rect(x + GRID * (k % 2) * 2, y + GRID * k, GRID * .6, GRID * .6);
+		}, (i) => i % 2);
+		fill$1("#fff7de", .8);
+		GRID = 0;
+	}
+	function paintBlocks(c) {
+		const w = CW * .47, h = E * .46, k = E * .13;
+		const block = (v, u) => {
+			move$1(u - w + k, v - h);
+			line(u + w - k, v - h);
+			line(u + w, v - h + k);
+			line(u + w, v + h - k);
+			line(u + w - k, v + h);
+			line(u - w + k, v + h);
+			line(u - w, v + h - k);
+			line(u - w, v - h + k);
+			G.closePath();
+		};
+		const each = (i, f) => {
+			f(-E * .52, 0);
+			if (rnd(i, 5) > .28) f(E * (.5 + .5 * Math.max(0, rnd(i, 6) - T * .8)), CW / 2);
+		};
+		for (let j = 0; j < 4; j++) {
+			path((i) => each(i, block), (i) => Math.floor(rnd(i, 7) * 4) === j);
+			fill$1(c[j]);
+			stroke("#3a2a26", Math.max(1, E * .07), .75);
+		}
+		path((i) => each(i, (v, u) => {
+			move$1(u - w + k * 1.4, v + h - k * 1.2);
+			line(u + w - k * 1.4, v + h - k * 1.2);
+		}));
+		stroke("#fff8e8", E * .11, .65);
+		path((i) => each(i, (v, u) => {
+			move$1(u - w + k * 1.4, v - h + k * 1.2);
+			line(u + w - k * 1.4, v - h + k * 1.2);
+		}));
+		stroke("#3a2a26", E * .11, .35);
+	}
+	function paintClay(c) {
+		const step = Math.floor(T * 12), size = (i) => E * (.5 + .38 * rnd(i)), at = (i) => E * ((rnd(i, 1) - .5) * 1.3 + (hash$1(i + step * 7.7) - .5) * .12);
+		path((i) => dot(0, at(i), size(i) + E * .12));
+		fill$1(c[3], .7);
+		for (let k = 0; k < 3; k++) {
+			path((i) => dot(0, at(i), size(i)), (i) => i % 3 === k);
+			fill$1(c[k]);
+		}
+		path((i) => {
+			const x = px(0, at(i)) - size(i) * .3, y = py(0, at(i)) - size(i) * .35, r = size(i) * .26;
+			G.moveTo(x + r, y);
+			G.arc(x, y, r, 0, TAU$1);
+		});
+		fill$1("#ffe9d2", .55);
+		path((i) => {
+			const x = px(0, at(i)), y = py(0, at(i));
+			for (let k = .35; k < .8; k += .2) {
+				G.moveTo(x + size(i) * k, y);
+				G.arc(x, y, size(i) * k, 0, 1.9);
+			}
+		}, (i) => i % 2);
+		stroke(c[3], Math.max(.7, E * .05), .4);
+	}
+	function paintPixels(c) {
+		const q = E * .72, off = E * .2;
+		const squares = (d) => (i) => {
+			for (let k = 0; k < 3; k++) {
+				const v = (rnd(i, k) - .5) * E * 2.8;
+				G.rect(Math.round((CX + C * (R + v)) / q) * q - q / 2 + d, Math.round((CY + S * (R + v)) / q) * q - q / 2, q, q);
+			}
+		};
+		path(squares(-off));
+		fill$1(c[1]);
+		path(squares(off));
+		fill$1(c[2]);
+		path(squares(0));
+		fill$1(c[3]);
+		path(squares(0), (i) => i % 3);
+		fill$1("#8d9bb0");
+		path(squares(0), (i) => i % 3 === 1);
+		fill$1(c[0]);
+	}
+	function paintWash(c) {
+		const n = N * 2;
+		for (let k = 0; k < 2; k++) {
+			G.beginPath();
+			for (const side of [1, -1]) {
+				for (let i = 0; i <= n; i++) {
+					const j = side > 0 ? i : n - i, a = TAU$1 * j / n;
+					seat(j, n);
+					const v = E * side * (1.2 + .3 * Math.sin(j * TAU$1 / 16 + SEED + k * 2 + side) + .24 * Math.sin(a * 7 + SEED * 3 + side) + .2 * Math.sin(a * 13 + k * 4));
+					i ? line(0, v) : move$1(0, v);
+				}
+				G.closePath();
+			}
+			fill$1(c[k], .36);
+			stroke(c[2], Math.max(1, E * .1), .5);
+		}
+		band(c[0], E * 1.1, .22);
+	}
+	function paintHatch(c) {
+		band(c[2], E * 2.7, .66);
+		band(c[1], E * 1.3, .25);
+		const pen = (k, side) => (i) => {
+			const l = E * (.8 + .7 * rnd(i, k)), x = px(0, (rnd(i, k + 1) - .5) * E), y = py(0, (rnd(i, k + 1) - .5) * E);
+			G.moveTo(x - l, y + l * side);
+			G.lineTo(x + l, y - l * side);
+		};
+		path(pen(0, 1), null, N * 2);
+		stroke(c[0], Math.max(1, E * .09), .9);
+		path(pen(3, -1), (i) => i % 3);
+		stroke(c[3], Math.max(1, E * .075), .85);
+	}
+	function paintDabs(c) {
+		const at = (i) => (i % 2 ? .62 : -.62) * E + (rnd(i, 1) - .5) * E * .7, turn = (i) => Math.atan2(C, -S) + .35 + (rnd(i, 2) - .5) * .7;
+		for (let k = 0; k < 4; k++) {
+			const mine = (i) => Math.floor(rnd(i, 3) * 4) === k;
+			path((i) => {
+				const x = px(0, at(i)), y = py(0, at(i)), a = turn(i);
+				G.moveTo(x + Math.cos(a) * E * 1.45, y + Math.sin(a) * E * 1.45);
+				G.ellipse(x, y, E * 1.45, E * .56, a, 0, TAU$1);
+			}, mine);
+			fill$1(c[k]);
+			path((i) => {
+				const x = px(0, at(i)), y = py(0, at(i)), a = turn(i), p = Math.cos(a) * E, q = Math.sin(a) * E;
+				for (const o of [
+					-.28,
+					.02,
+					.3
+				]) {
+					G.moveTo(x - p * .8 - q * o, y - q * .8 + p * o);
+					G.lineTo(x + p * .75 - q * o, y + q * .75 + p * o);
+				}
+			}, mine);
+			stroke(k === 3 ? "#8fa0dc" : "#fff2cf", Math.max(.8, E * .07), .5);
+		}
+	}
+	function paintYarn(c) {
+		const w = CW * .36, stitch = (v) => {
+			move$1(-w, v + E * .42);
+			line(0, v - E * .36);
+			line(w, v + E * .42);
+		};
+		for (let k = 2; k >= 0; k--) {
+			path(() => stitch((k - 1) * E * .86));
+			stroke(c[3], E * .5);
+			stroke(c[k === 1 ? 1 : k ? 2 : 0], E * .36);
+			path(() => {
+				for (const s of [-1, 1]) for (const f of [
+					.2,
+					.5,
+					.8
+				]) {
+					const u = w * f * s, v = (k - 1) * E * .86 + E * (.78 * f - .36);
+					move$1(u - E * .1, v - E * .02);
+					line(u + E * .1, v + E * .06);
+				}
+			});
+			stroke(c[3], Math.max(.7, E * .05), .55);
+		}
+	}
+	function paintGlass(c) {
+		band(c[1], E * .7, .35, -E * .42);
+		band(c[2], E * .7, .35, E * .42);
+		band(c[0], E * .2, .95);
+		G.beginPath();
+		for (const [a, l] of [
+			[-2.3, .5],
+			[.7, .32],
+			[2.4, .16]
+		]) {
+			G.moveTo(CX + Math.cos(a - l) * R, CY + Math.sin(a - l) * R);
+			G.arc(CX, CY, R, a - l, a + l);
+		}
+		stroke(c[0], E * .62, .7);
+	}
+	var PAINT = [
+		paintSymbols,
+		paintInk,
+		paintTrace,
+		paintDither,
+		paintFolds,
+		paintShards,
+		paintBlocks,
+		paintClay,
+		paintPixels,
+		paintWash,
+		paintHatch,
+		paintDabs,
+		paintYarn,
+		paintGlass
+	];
+	/** Both waves, each in its own motif. cx, cy: the middle; scale: pixels in one length of the state; size: of a symbol, a stitch or a block;
+	*  limit: where the rings fade out. Without symbols nothing is written and no picture is stamped: every motif is then plain geometry. */
+	function paintRippleFrontier(ctx, state, width, height, { cx = width / 2, cy = height / 2, scale = height, size = clamp$5(Math.min(width, height) * .03, 12, 26), limit = 1e400, symbolsEnabled = true } = {}) {
+		if (!ctx || !state?.active || !(state.outRadius > 0)) return;
 		ctx.save();
-		ctx.lineCap = "round";
+		ctx.lineCap = ctx.lineJoin = "round";
 		ctx.textAlign = "center";
 		ctx.textBaseline = "middle";
-		for (let k = 0; k < 3; k++) {
-			const r = k === 0 ? state.radius : k === 1 ? state.echo1Radius : state.echo2Radius, R = r * scale;
-			const alpha = [
-				1,
-				.8,
-				.6
-			][k] * clamp$5((limit - r) / .12, 0, 1);
-			if (R < 1 || alpha <= 0) continue;
-			const line = (w, a, colour) => {
-				ctx.globalAlpha = alpha * a;
-				ctx.lineWidth = w;
-				ctx.strokeStyle = colour;
-				ctx.beginPath();
-				ctx.arc(cx, cy, R, 0, TAU$1);
-				ctx.stroke();
-			};
-			line(size * (k ? 1.6 : 2.6), .13, accentColor ?? glowColor);
-			line(size * (k ? .7 : 1.2), .22, glowColor);
-			if (!symbolsEnabled) {
-				line(size * (k ? .1 : .2), .9, glyphColor);
-				continue;
-			}
-			const em = size * (k ? .84 : 1), count = Math.min(k ? 230 : 460, Math.floor(TAU$1 * R / (em * (k ? 1.05 : .58))));
-			const sheet = glyphSheet(em, glyphColor), wide = sheet ? sheet.cell * sheet.grow * em : 0;
-			if (!sheet) ctx.font = `800 ${em.toFixed(1)}px ${FONT}`;
-			ctx.globalAlpha = alpha;
-			for (let i = 0; i < count; i++) {
-				const h = hash$1(i + state.seed * 31 + k * 977), a = TAU$1 * fract(i * GOLDEN + state.seed * .37 + k * .21) + state.phase * (k === 1 ? -1 : 1);
-				const at = R * (1 + .01 * Math.sin(a * 3 + state.phase * 2 + state.seed)) + (h - .5) * em * (k ? 1 : 1.5);
-				const x = cx + Math.cos(a) * at, y = cy + Math.sin(a) * at;
-				if (limit === 1e400 && (x < -em || y < -em || x > width + em || y > height + em)) continue;
-				const glyph = Math.floor(hash$1(i * 3.7 + Math.floor(state.elapsed * 2.5 + h * 7)) * 19), turn = a + Math.PI / 2 + (hash$1(h * 91) - .5) * .9;
-				ctx.translate(x, y);
-				ctx.rotate(turn);
-				if (sheet) ctx.drawImage(sheet.canvas, glyph * sheet.cell, 0, sheet.cell, sheet.cell, -wide / 2, -wide / 2, wide, wide);
-				else ink(ctx, RIPPLE_GLYPHS[glyph], 0, 0, em, glyphColor);
-				ctx.rotate(-turn);
-				ctx.translate(-x, -y);
-			}
+		G = ctx;
+		CX = cx;
+		CY = cy;
+		T = state.elapsed;
+		WIDE = limit === 1e400 ? width : 1e400;
+		HIGH = limit === 1e400 ? height : 1e400;
+		for (let k = 0; k < 2; k++) {
+			const r = k ? state.inRadius : state.outRadius, m = k ? state.toMotif : state.fromMotif;
+			R = r * scale;
+			FADE = clamp$5((limit - r) / .12, 0, 1);
+			if (R < 1 || FADE <= 0 || r >= state.maxRadius) continue;
+			E = m.index ? Math.min(size, R * .5) : size;
+			N = clamp$5(2 ** Math.floor(Math.log2(TAU$1 * R / (E * .8))), 8, 256);
+			CW = TAU$1 * R / N;
+			SEED = state.seed + k * 17;
+			TURN = state.phase * (k ? .3 : -.3);
+			band(m.glow, E * 3, .12);
+			band(m.glow, E * 1.4, .16);
+			PAINT[m.index](m.colors, symbolsEnabled);
 		}
+		R = state.echo2Radius * scale;
+		FADE = clamp$5((limit - state.echo2Radius) / .12, 0, 1);
+		if (FADE > 0) band(state.fromMotif.glow, size * .5, .16);
 		ctx.restore();
 	}
 	var overlays = /* @__PURE__ */ new WeakMap();
@@ -46193,7 +46613,7 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 		if (overlays.has(doc)) return overlays.get(doc);
 		const state = createStyleRippleState();
 		let canvas = null, ctx = null, layers = [], raf = 0, last = 0, w = 0, h = 0, ratio = 1, symbols = true;
-		let cover = null, jobs = [], names = ["", ""], pressed = false;
+		let cover = null, jobs = [], names = ["default", "default"], pressed = false;
 		function show() {
 			if (!canvas) {
 				canvas = doc.createElement("canvas");
@@ -46388,7 +46808,7 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 					flush();
 					return false;
 				}
-				names = [fromId, toId];
+				names = [jobs.length > 1 ? names[0] : fromId, toId];
 				if (!cover) launch();
 				return true;
 			},
@@ -53380,7 +53800,7 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 			h: 40
 		}, morph = createMorph3DState(), pose = {};
 		let landing = 0;
-		const ripple = createStyleRippleState({ duration: 1.1 }), CORNER = Math.SQRT1_2;
+		const ripple = createStyleRippleState({ duration: 1.2 }), CORNER = Math.SQRT1_2;
 		const band = (style, spirit = false, radius = 1e400) => ({
 			style,
 			spirit,
@@ -53574,9 +53994,9 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 				face.h += (q.h * ky - face.h) * ease;
 				const fx = p.x + face.x + (model ? 0 : p.look[0] * face.w * .12 + Math.sin(t * 2.3 + face.y * .04) * amp);
 				const fy = p.y + face.y + (model ? 0 : p.look[1] * face.h * .14);
-				const per = Math.max(reach, 24) / CORNER, limit = CORNER + .12, bx0 = x0, by0 = y0, bx1 = x1, by1 = y1;
+				const per = Math.max(reach, 24) / CORNER, limit = CORNER + .12, wide = clamp$2(reach * .07, 5, 12), bx0 = x0, by0 = y0, bx1 = x1, by1 = y1;
 				if (ripple.active) {
-					const R = limit * per + unit * 2;
+					const R = limit * per + wide * 3.6;
 					bands[0].radius = ripple.radius;
 					bands = bands.filter((b, k) => !k || b.radius > ripple.radius);
 					x0 = Math.min(x0, p.x - R);
@@ -53589,7 +54009,7 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 					cy: p.y,
 					scale: per,
 					limit,
-					size: clamp$2(reach * .1, 6, 15),
+					size: wide,
 					symbolsEnabled
 				};
 				const spirit = () => {
@@ -53683,7 +54103,7 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 						wears = bands[0];
 						for (let k = 1; k < bands.length && d >= wears.radius; k++) wears = bands[k];
 						if (wears.spirit) continue;
-						flare = Math.abs(d - ripple.radius) < .055;
+						flare = Math.abs(d - ripple.inRadius) < .055 || Math.abs(d - ripple.outRadius) < .055;
 					}
 					const mat = wears.style, motion = !calm && mat, snap = mat?.snapPx, atlas = wears.atlas, half = flare ? s * .66 : s / 2, s2 = half * 2;
 					let x = px[i] + Math.sin(ty[i] * .045 + t * 2.3) * amp + Math.sin(seed[i] + t * 5) * scatter, y = py[i] + Math.sin(tx[i] * .05 + t * 1.9) * amp + Math.cos(seed[i] * 2 + t * 4) * scatter;

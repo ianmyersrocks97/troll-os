@@ -90,7 +90,7 @@ export function createGenieBody({canvas, lean = false, calm: quiet = () => false
   let landing = 0
   // What he is made of, from his middle outwards: {style, spirit, atlas, radius}. One, except while a new style spreads through
   // him. Every symbol wears the band it swims in, so a change halfway through another one only adds a band.
-  const ripple = createStyleRippleState({duration: 1.1}), CORNER = Math.SQRT1_2
+  const ripple = createStyleRippleState({duration: 1.2}), CORNER = Math.SQRT1_2
   const band = (style, spirit = false, radius = Infinity) => ({style, spirit, atlas: null, radius})
   let bands = [band(null)], reach = 0
   const settle = () => { ripple.finish(); bands.length = 1; bands[0].radius = Infinity }          // and the old atlas goes
@@ -208,14 +208,14 @@ export function createGenieBody({canvas, lean = false, calm: quiet = () => false
       const fx = p.x + face.x + (model ? 0 : p.look[0] * face.w * .12 + Math.sin(t * 2.3 + face.y * .04) * amp)
       const fy = p.y + face.y + (model ? 0 : p.look[1] * face.h * .14)
       // Pixels in one length of the wave: its corner is his farthest symbol.
-      const per = Math.max(reach, 24) / CORNER, limit = CORNER + .12, bx0 = x0, by0 = y0, bx1 = x1, by1 = y1
+      const per = Math.max(reach, 24) / CORNER, limit = CORNER + .12, wide = clamp(reach * .07, 5, 12), bx0 = x0, by0 = y0, bx1 = x1, by1 = y1
       if (ripple.active) {
-        const R = limit * per + unit * 2
+        const R = limit * per + wide * 3.6                       // the first wave spatters ahead of itself
         bands[0].radius = ripple.radius
         bands = bands.filter((b, k) => !k || b.radius > ripple.radius)
         x0 = Math.min(x0, p.x - R); x1 = Math.max(x1, p.x + R); y0 = Math.min(y0, p.y - R); y1 = Math.max(y1, p.y + R)
       }
-      const wave = {cx: p.x, cy: p.y, scale: per, limit, size: clamp(reach * .1, 6, 15), symbolsEnabled}
+      const wave = {cx: p.x, cy: p.y, scale: per, limit, size: wide, symbolsEnabled}
       const spirit = () => {
         const w = Math.max(unit * 1.5, face.w * (shape.window ? .58 : .83)), h = Math.max(unit * 1.65, face.h * (shape.window ? .87 : 1.16))
         paintWisp(g, fx, fy, w, h, {time: t, look: p.look, mood: p.expression, stir, calm})
@@ -277,7 +277,8 @@ export function createGenieBody({canvas, lean = false, calm: quiet = () => false
           wears = bands[0]
           for (let k = 1; k < bands.length && d >= wears.radius; k++) wears = bands[k]
           if (wears.spirit) continue
-          flare = Math.abs(d - ripple.radius) < .055
+          // His own symbols light up under both waves: the old ones as the first runs over them, the new ones as the second makes them.
+          flare = Math.abs(d - ripple.inRadius) < .055 || Math.abs(d - ripple.outRadius) < .055
         }
         const mat = wears.style, motion = !calm && mat, snap = mat?.snapPx, atlas = wears.atlas, half = flare ? s * .66 : s / 2, s2 = half * 2
         let x = px[i] + Math.sin(ty[i] * .045 + t * 2.3) * amp + Math.sin(seed[i] + t * 5) * scatter, y = py[i] + Math.sin(tx[i] * .05 + t * 1.9) * amp + Math.cos(seed[i] * 2 + t * 4) * scatter

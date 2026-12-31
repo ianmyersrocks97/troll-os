@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Trolly</title>
+  </head>
+  <body>
+    <svg id="trolly-stage" aria-label="Trolly desktop companion">
+      <defs>
+        <filter id="trolly-goo" color-interpolation-filters="sRGB" x="-20%" y="-20%" width="140%" height="140%">
+          <feGaussianBlur in="SourceGraphic" stdDeviation="11" result="blur" />
+          <feColorMatrix
+            in="blur"
+            mode="matrix"
+            values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 18 -7"
+            result="goo"
+          />
+          <feComposite in="SourceGraphic" in2="goo" operator="atop" />
+        </filter>
+        <radialGradient id="trolly-body-grad" cx="38%" cy="32%" r="68%">
+          <stop id="grad-stop-light" offset="0%" stop-color="#9cf7ff" />
+          <stop id="grad-stop-mid" offset="55%" stop-color="#22d3ee" />
+          <stop id="grad-stop-dark" offset="100%" stop-color="#0e7490" />
+        </radialGradient>
+      </defs>
+      <g id="layer-trails"></g>
+      <g id="layer-ripple"></g>
+      <g id="layer-shadow"></g>
+      <g id="layer-goo" filter="url(#trolly-goo)"></g>
+      <g id="layer-face"></g>
+      <g id="layer-fx"></g>
+    </svg>
+
+    <div id="dev-hud" hidden>
+      <span id="dev-state">WANDER</span>
+      <button id="dev-calm" type="button">Calm: Off</button>
+      <button id="dev-sleep" type="button">Sleep</button>
+      <button id="dev-mischief" type="button">Mischief: Off</button>
+      <button id="dev-mood" type="button">Mood</button>
+      <button id="dev-ledge" type="button">Toggle Demo Ledge</button>
+    </div>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

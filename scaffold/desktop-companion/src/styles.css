@@ -1,0 +1,60 @@
+html,
+body {
+  margin: 0;
+  padding: 0;
+  width: 100vw;
+  height: 100vh;
+  overflow: hidden;
+  background: transparent;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+#trolly-stage {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  display: block;
+  touch-action: none;
+  cursor: grab;
+}
+
+#trolly-stage.dragging {
+  cursor: grabbing;
+}
+
+/* Browser-only dev toolbar (hidden automatically when running inside Tauri overlay). */
+#dev-hud {
+  position: fixed;
+  top: 14px;
+  left: 14px;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: rgba(15, 23, 42, 0.78);
+  color: #e2e8f0;
+  font: 600 12px/1 system-ui, -apple-system, sans-serif;
+  backdrop-filter: blur(8px);
+}
+
+#dev-hud[hidden] {
+  display: none;
+}
+
+#dev-hud button {
+  padding: 6px 10px;
+  border-radius: 8px;
+  border: 1px solid rgba(148, 163, 184, 0.35);
+  background: rgba(30, 41, 59, 0.9);
+  color: #f8fafc;
+  font: inherit;
+  cursor: pointer;
+}
+
+#dev-hud button:hover {
+  background: rgba(51, 65, 85, 0.95);
+}

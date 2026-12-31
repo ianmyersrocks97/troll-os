@@ -1,7 +1,7 @@
 // One lit MRT capture, shared by every look. Only ASCII and the explicitly
 // masked Hybrid branch call the Symbols resolve.
 import {worldStyle} from '../genie/pantheon-world.mjs'
-import {createStyleRippleState, maxRippleRadius, rippleCalm} from '../genie/style-ripple.mjs'
+import {createStyleRippleState, maxRippleRadius, rippleCalm, RIPPLE_MOTIFS} from '../genie/style-ripple.mjs'
 import * as THREE from 'spatial-three'
 import {pressDefaults, syncRealmAtlas} from './ascii/sheet.mjs'
 import {createStructure} from './ascii/structure.mjs'
@@ -33,22 +33,43 @@ function inkSheet(cw, ch) {
   const at = ch => cells.findIndex(cell => cell.i === ch.charCodeAt(0) - 32)
   return {texture: t, strokes: new THREE.Vector4(at('|'), at('-'), at('/'), at('\\'))}
 }
-/** The change of one look into the next: the old picture outside the circle, blended over the finished new one, and the rings of
- *  symbols on the seam. Runs only while a change is under way. The letters are 5x6 bitmaps: 01@#*+=~/\oO8%$< */
+const rgb = hex => `vec3(${[1, 3, 5].map(i => (parseInt(hex.slice(i, i + 2), 16) / 255).toFixed(4))})`
+/** The change of one look into the next, blended over the finished new one: outside the first wave the old picture, between the two
+ *  it gives way, inside the second it is gone. The first wave is made of what the old look is made of, the second of the new one's stuff.
+ *  Runs only while a change is under way. All motifs in one program take Direct3D seconds to compile, two take a tenth of one: so the
+ *  material names its two in FROM_MOTIF and TO_MOTIF, and the compiler drops the rest. The letters are 5x6 bitmaps: 01@#*+=~/\oO8%$< */
 export const RIPPLE_FRAGMENT = /* glsl */`
 varying vec2 vUv;
 uniform sampler2D tPrev;
 uniform vec2 uRes;
-uniform vec4 uRing;   // the seam, the two echoes ahead of it, the width of the band; in heights of the picture
+uniform vec4 uRing;   // the first wave, the second, the width of the seam, the faint swell ahead; in heights of the picture
+uniform vec2 uMotifs; // of the first wave (the old look), of the second (the new one)
 uniform vec3 uMove;   // turn, seed, seconds
 uniform float uCell;
+#ifndef FROM_MOTIF
+#define FROM_MOTIF int(uMotifs.x + .5)
+#define TO_MOTIF int(uMotifs.y + .5)
+#endif
 const float TAU = 6.2831853;
 const uint LETTERS[16] = uint[16](488236590u,474091716u,471791150u,368389098u,156711588u,139432064u,32506848u,444416u,35787024u,545394753u,488159232u,488162862u,488159790u,866259315u,150607812u,272697480u);
+const float BAYER[16] = float[16](0.,8.,2.,10.,12.,4.,14.,6.,3.,11.,1.,9.,15.,7.,13.,5.);
+const vec3 PIGMENT[${RIPPLE_MOTIFS.length * 4}] = vec3[${RIPPLE_MOTIFS.length * 4}](${RIPPLE_MOTIFS.flatMap(m => m.colors.map(rgb)).join()});
+const vec3 GLOW[${RIPPLE_MOTIFS.length}] = vec3[${RIPPLE_MOTIFS.length}](${RIPPLE_MOTIFS.map(m => rgb(m.glow)).join()});
+float aa;             // one pixel, in cells
 float rnd(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+float cloud(vec2 p) {
+  vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
+  return mix(mix(rnd(i), rnd(i + vec2(1, 0)), f.x), mix(rnd(i + vec2(0, 1)), rnd(i + 1.), f.x), f.y);
+}
 float bit(uint letter, ivec2 b) {
   if (b.x < 0 || b.y < 0 || b.x > 4 || b.y > 5) return 0.;
   return float((letter >> uint(b.y * 5 + b.x)) & 1u);
 }
+vec4 ink(vec3 c, float a) { return vec4(c * a, a); }
+vec4 over(vec4 top, vec4 under) { return top + under * (1. - top.a); }
+float shape(float sd) { return clamp(.5 - sd / aa, 0., 1.); }          // sd: how far outside, in cells
+float box(vec2 q, vec2 b, float r) { q = abs(q) - b + r; return length(max(q, 0.)) + min(max(q.x, q.y), 0.) - r; }
+float rod(vec2 q, vec2 a, vec2 b) { b -= a; q -= a; return length(q - b * clamp(dot(q, b) / dot(b, b), 0., 1.)); }
 // One ring of upright letters. The number of places only ever doubles, so they do not jump about while the circle grows.
 float letters(float d, float a, float R, float cell, float turn, float ring, float keep) {
   float row = (d - R) / cell;
@@ -67,28 +88,141 @@ float letters(float d, float a, float R, float cell, float turn, float ring, flo
   float ink = mix(mix(bit(letter, b), bit(letter, b + ivec2(1, 0)), f.x), mix(bit(letter, b + ivec2(0, 1)), bit(letter, b + 1), f.x), f.y);
   return smoothstep(.34, .6, ink);
 }
+// The coarse picture under the split pixels: how light the block at p is, 0 where there is none.
+float mosaic(vec2 p, float R, float cell, float seed) {
+  vec2 g = floor(p / (cell * .62));
+  float row = (length((g + .5) * cell * .62) - R) / cell;
+  return abs(row) + rnd(g + seed) * 1.1 < 1.75 ? .4 + .2 * floor(rnd(g + seed + 9.) * 4.) : 0.;
+}
+/** One wave, premultiplied. d, a: distance and angle from the middle; R: where the wave is; cell: the size of a stitch, a block or a letter. */
+vec4 motifBand(int motif, float d, float a, float R, float cell, float phase, float seed, float elapsed) {
+  float row = (d - R) / cell;
+  if (R < cell * .3 || abs(row) > 3.4) return vec4(0.);
+  vec3 A = PIGMENT[motif * 4], B = PIGMENT[motif * 4 + 1], C = PIGMENT[motif * 4 + 2], D = PIGMENT[motif * 4 + 3];
+  vec2 p = d * vec2(cos(a), sin(a)), v = p / cell;
+  // The ring as a strip: s counts places around it, x lies across one place, row across the ring, all in cells.
+  float n = exp2(floor(log2(max(8., TAU * R / (cell * .8))))), w = TAU * R / (n * cell);
+  float s = fract(a / TAU + phase * .05) * n, id = floor(s), f = fract(s), x = (f - .5) * w, k = rnd(vec2(id, seed)), env = exp(-row * row * .45);
+  aa = 1.6 / (uRes.y * cell);
+  vec4 o = vec4(0.);
+  if (motif == 0) {                                 // symbols, swirling both ways
+    float l = max(letters(d, a, R, cell, phase / TAU, 0., 1.), letters(d, a, R + cell * .8, cell * .9, -phase / TAU * .7 + .013, 1., .8));
+    l = max(l, letters(d, a, R - cell * .8, cell * .85, phase / TAU * .6 + .029, 4., .75));
+    o = over(ink(A, l), over(ink(B, .22 * env), ink(D, .42 * env)));
+  } else if (motif == 1) {                          // ink that spikes outwards, drops ahead of it, a white line inside
+    float tip = .5 + 2.3 * k * k, peak = pow(1. - abs(2. * f - 1.), 2.4);
+    float sd = max((row - .3 - (tip - .3) * peak) * .5, -row - .75 - .18 * sin(a * 7. + seed) - .1 * sin(a * 16.));
+    if (k > .5) sd = min(sd, length(vec2(x, row - tip - .45)) - .1 - .16 * rnd(vec2(id, seed + 4.)));
+    o = over(ink(A, shape(sd)), ink(B, shape(sd - .17)));
+    o = over(ink(B, shape(abs(row + .2 + .07 * sin(a * 11. + seed)) - .09)), o);
+  } else if (motif == 2) {                          // three beams that miss each other, on dark glass with scan lines
+    float t = s * TAU * .25 - elapsed * 5., lines = .62 + .38 * step(.5, fract(gl_FragCoord.y / max(3., cell * uRes.y * .17)));
+    vec3 beam = (row - .95 * sin(t + vec3(-.5, 0., .5)) - vec3(-.1, 0., .1)) / .17;
+    beam = exp(-beam * beam);
+    vec3 c = beam.x * C + beam.y * A + beam.z * B;
+    o = over(ink(min(c, 1.) * lines / max(.001, min(1., max(c.r, max(c.g, c.b)))), min(1., max(c.r, max(c.g, c.b)))), ink(mix(D, A, .16 * lines), .7 * smoothstep(1.7, 1.1, abs(row))));
+  } else if (motif == 3) {                          // 4x4 dither on a fixed grid, and a line of cipher in it
+    float u = cell * .19; vec2 g = floor(p / u);
+    float off = (length((g + .5) * u) - R) / cell, dense = exp(-off * off * .5), level = (BAYER[(int(g.y) & 3) * 4 + (int(g.x) & 3)] + .5) / 16.;
+    vec2 q = abs(fract(p / u) - .5);
+    o = over(ink(mix(A, B, step(.7, rnd(floor(g / 4.) + seed))), step(level, dense * .85) * step(max(q.x, q.y), .42)), ink(D, .88 * step(.14, dense)));
+    float l = letters(d, a, R, cell * 1.15, phase / TAU, 5., .55);
+    o = over(ink(C, l), over(ink(D, l), o));
+  } else if (motif == 4) {                          // a strip of folded triangles, each face in its own light
+    float s2 = s * .5, f2 = fract(s2), w2 = w * 2., x2 = (f2 - .5) * w2, t = 1. - abs(2. * f2 - 1.), jag = .16 * cloud(v * 5.);
+    float slope = 5.4 / w2, crease = abs(row + 1.35 - 2.7 * t) / sqrt(1. + slope * slope);
+    float sd = max(row - 1.35 - .5 * (1. - t) - jag, -row - 1.3 - .4 * t - jag);
+    vec3 face = row < 2.7 * t - 1.35 ? (f2 < .5 ? A : B) : f2 < .5 ? C : mix(B, C, .45);
+    o = over(ink(face * (.9 + .14 * cloud(v * 9.)), shape(sd)), ink(D, .55 * smoothstep(.3, 0., sd)));
+    o = over(ink(vec3(1.), .9 * shape(min(crease, row < 2.7 * t - 1.35 ? abs(x2) : 9.) - .04) * shape(sd)), o);
+  } else if (motif == 5) {                          // shards whose corners snap to a coarse grid, in few colours
+    float u = cell * .27; vec2 g = floor(p / u), q = (g + .5) * u;
+    float row2 = (length(q) - R) / cell, s2 = fract(atan(q.y, q.x) / TAU + phase * .05) * n, f2 = fract(s2), k2 = rnd(vec2(floor(s2), seed)), k3 = rnd(vec2(floor(s2), seed + 7.));
+    float top = .25 + 2.2 * k2 * (k3 > .5 ? 1. - f2 : f2), low = -.35 - 1.3 * k3 * (k2 > .5 ? 1. - f2 : f2);
+    vec3 c = mix(k3 > .66 ? C : k3 > .33 ? A : B, k2 > .5 ? B : A, clamp(.5 + row2 * .4, 0., 1.)) * (.72 + .5 * f2);
+    c = floor(c * 7. + BAYER[(int(g.y) & 3) * 4 + (int(g.x) & 3)] / 16.) / 7.;
+    o = over(ink(c, step(low, row2) * step(row2, top)), ink(D, .85 * step(low - .3, row2) * step(row2, top + .3)));
+  } else if (motif == 6) {                          // plain chamfered blocks in three courses
+    float j = clamp(floor(row + .5), -1., 1.), s2 = s + .5 * abs(j), k2 = rnd(vec2(mod(floor(s2), n), j + seed)), k3 = rnd(vec2(mod(floor(s2), n), j + seed + 5.));
+    if (j == 0. || k3 > .3) {
+      vec2 q = vec2((fract(s2) - .5) * w, row - j), b = vec2(w * .5 - .04, .46), e = abs(q) - b;
+      float sd = box(q, b, .1), rim = smoothstep(-.17, -.11, max(e.x, e.y));
+      float light = e.y > e.x ? (q.y > 0. ? 1.22 : .66) : (q.x > 0. ? .84 : 1.08);
+      vec3 c = PIGMENT[motif * 4 + int(k2 * 3.99)] * mix(1., light, rim) * (.96 + .08 * cloud(v * 6.));
+      o = over(ink(c, shape(sd + .03)), ink(vec3(.2, .14, .13), .85 * shape(sd - .04)));
+    }
+  } else if (motif == 7) {                          // lumps pushed together by hand, twelve pictures a second
+    float tick = floor(elapsed * 12.), near = 9.; vec2 lump = vec2(0.); float who = 0., size = 1.;
+    for (float j = -1.; j < 1.5; j++) {
+      float at = mod(id + j, n), k1 = rnd(vec2(at, seed)), k2 = rnd(vec2(at, seed + 3.)), r = .52 + .4 * k1;
+      vec2 q = vec2((f - .5 - j) * w - (k2 - .5) * .3, row - (k2 - .5) * 1.3 - .12 * (rnd(vec2(at, tick)) - .5));
+      if (length(q) - r < near) { near = length(q) - r; lump = q; who = k1; size = r; }
+    }
+    float rim = length(lump) / size, press = sin(length(lump - .12) * 27.) * smoothstep(.8, .4, rim);
+    vec3 c = who < .33 ? A : who < .66 ? B : C;
+    vec2 sun = vec2(dot(vec2(-.7, .7), vec2(-sin(a), cos(a))), dot(vec2(-.7, .7), vec2(cos(a), sin(a))));
+    c *= .88 + .34 * dot(lump / size, sun) - .22 * rim * rim + .07 * press;
+    o = over(ink(c + .22 * pow(max(0., 1. - length(lump / size - sun * .45) * 1.9), 2.), shape(near)), ink(D, .6 * smoothstep(.28, 0., near)));
+  } else if (motif == 8) {                          // blocks of the picture, their colours pulled apart
+    vec2 off = vec2(cell * .2, 0.);
+    float m = mosaic(p, R, cell, seed), l = mosaic(p + off, R, cell, seed), r = mosaic(p - off, R, cell, seed);
+    vec2 q = abs(fract(p / (cell * .62)) - .5);
+    if (m > 0.) { o = ink(mix(D, A, m) * (max(q.x, q.y) > .44 ? .8 : 1.), 1.); o.rgb += (l > r ? B : C) * abs(l - r) * .45; }
+    else if (l > 0.) o = ink(B, .95);
+    else if (r > 0.) o = ink(C, .95);
+  } else if (motif == 9) {                          // pigment in water: a soft bloom, dark where it stops
+    float drift = cloud(v * .5 + seed) + .5 * cloud(v * 1.4) - .75;
+    float sd = abs(row + drift * .9) - 1.2 - (cloud(v * .9 + 9.) - .5) * 1.5 - (cloud(v * 3.7) - .5) * .3, pool = sd / .13;
+    vec3 c = mix(A, B, smoothstep(.3, .7, cloud(v * .3 + seed))) * (.92 + .12 * cloud(v * 8.));
+    o = over(ink(C, .62 * exp(-pool * pool)), over(ink(c, .62 * smoothstep(.2, -.9, sd)), ink(D, .3 * smoothstep(.5, -.3, sd))));
+  } else if (motif == 10) {                         // pen strokes both ways on paper, and graphite rubbed over them
+    vec2 h = vec2(v.x + v.y, v.x - v.y) * 2.5, g = abs(fract(h) - .5);
+    float e1 = 1.1 + rnd(vec2(floor(h.x), seed)), e2 = .5 + 1.1 * rnd(vec2(floor(h.y), seed + 2.));
+    float one = max((g.x - .15) / 3.5, abs(row) - e1), two = max((g.y - .13) / 3.5, abs(row + .3) - e2);
+    o = over(ink(B, .45 * env * step(.5, rnd(floor(gl_FragCoord.xy * .7)))), ink(C, .8 * smoothstep(2.2, 1.6, abs(row))));
+    o = over(ink(A, max(shape(one), shape(two) * .85)), o);
+  } else if (motif == 11) {                         // thick dabs of a palette knife, one over the other
+    for (int i = 0; i < 6; i++) {
+      float j = float(i % 3) - 1., up = i < 3 ? .62 : -.62, at = mod(id + j, n), k1 = rnd(vec2(at, seed + up)), k2 = rnd(vec2(at, seed + up + 3.));
+      vec2 q = vec2((f - .5 - j) * w, row - up - (k2 - .5) * .6);
+      float tilt = .3 + (k1 - .5) * .8, c = cos(tilt), z = sin(tilt);
+      q = mat2(c, z, -z, c) * q;
+      float sd = (length(q / vec2(1.1, .46)) - 1.) * .46, bristle = .5 + .5 * sin(q.y * 34. + k1 * 9. + q.x), ridge = (sd + .07) / .045;
+      vec3 paint = PIGMENT[motif * 4 + int(k2 * 3.99)] * (.8 + .3 * bristle) + .28 * exp(-ridge * ridge) * step(0., q.y);
+      o = over(ink(paint, shape(sd)), over(ink(vec3(.1, .05, .1), .3 * smoothstep(.16, 0., sd)), o));
+    }
+  } else if (motif == 12) {                         // rows of V stitches, each pulled through the one below
+    for (float i = 1.; i > -2.5; i--) {
+      vec2 q = vec2(abs(x), row - (i + .5) * .84);
+      float sd = rod(q, vec2(.04, -.36), vec2(w * .36, .4)) - .2, twist = .5 + .5 * sin((q.y - q.x * .4) * 25.);
+      vec3 c = i == 0. ? B : i == -1. ? A : C;
+      o = over(ink(c * (.74 + .3 * twist) * (1. - .3 * smoothstep(-.12, 0., sd)), shape(sd)), over(ink(D, .85 * shape(sd - .06)), o));
+    }
+  } else {                                          // glass: one bright line, its colours beside it, light caught in three places
+    float core = row / .15, inner = (row + .55) / .34, outer = (row - .55) / .34;
+    float glint = pow(max(0., cos(a - 2.3)), 12.) + .7 * pow(max(0., cos(a + .7)), 20.) + .4 * pow(max(0., cos(a + 2.4)), 40.);
+    o = over(ink(B, .45 * exp(-inner * inner)), ink(C, .45 * exp(-outer * outer)));
+    o = over(ink(A, min(1., .95 * exp(-core * core) + glint * env * .8)), o);
+  }
+  return o;
+}
 void main() {
   vec2 asp = vec2(uRes.x / uRes.y, 1.), p = (vUv - .5) * asp;
   float d = length(p), a = atan(p.y, p.x);
   float wobble = 1. + .009 * sin(a * 3. + uMove.x * 2. + uMove.y) + .006 * sin(a * 5. - uMove.x * 3.);
-  float R = uRing.x * wobble, soft = max(1e-5, min(uRing.w * .4, R));
-  float old = R > 0. ? smoothstep(R - soft, R + soft, d) : 1.;
+  float first = uRing.x * wobble, second = uRing.y * wobble, soft = max(1e-5, min(uRing.z * .4, second));
+  // Between the waves the old picture thins out towards the second one, and there it goes.
+  float old = first > 0. ? smoothstep(second - soft, second + soft, d) * mix(.6, 1., smoothstep(second, max(first, second + 1e-4), d)) : 1.;
   // The front bends the old picture a little before it takes it.
-  float front = (d - R) / (uRing.w * 2.), push = exp(-front * front) * smoothstep(0., .06, R);
+  float front = (d - first) / (uRing.z * 2.), push = exp(-front * front) * smoothstep(0., .06, first);
   vec4 c = vec4(texture2D(tPrev, clamp(vUv - p / max(d, 1e-4) / asp * push * .014, 0., 1.)).rgb * old, old);
-  float e1 = (d - uRing.y * wobble) / uRing.w, e2 = (d - uRing.z * wobble) / uRing.w, lit = smoothstep(.0, .05, R);
-  float band = push, echo = (exp(-e1 * e1) * .6 + exp(-e2 * e2) * .4) * lit;
-  float shade = .3 * band + .16 * echo;            // or white on paper is lost
-  c = c * (1. - shade) + vec4(vec3(0.), shade);
-  float glow = .26 * exp(-front * front * 4.) * lit + .1 * echo;
-  c = c * (1. - glow) + vec4(vec3(.91, .85, 1.), 1.) * glow;
-  float turn = uMove.x / TAU;
-  float ink = max(letters(d, a, R, uCell, turn, 0., 1.), letters(d, a, R + uCell * .3, uCell * .9, -turn * .7 + .013, 1., .8));
-  ink = max(ink, letters(d, a, R - uCell * .4, uCell * .85, turn * .6 + .029, 4., .75));
-  ink = max(ink, letters(d, a, uRing.y * wobble, uCell * .84, -turn, 2., .82) * .82);
-  ink = max(ink, letters(d, a, uRing.z * wobble, uCell * .8, turn * .8, 3., .68) * .62);
-  ink *= lit;                                      // the first picture is still all old
-  gl_FragColor = c * (1. - ink) + vec4(ink);
+  float lit1 = smoothstep(0., .05, first), lit2 = smoothstep(0., .05, second);         // the first picture is still all old
+  float swell = (d - uRing.w * wobble) / uRing.z, back = (d - second) / (uRing.z * 2.);
+  c = over(ink(vec3(0.), .2 * max(push, exp(-back * back) * lit2)), c);                  // or white on paper is lost
+  c = over(ink(GLOW[FROM_MOTIF], (.12 * exp(-swell * swell) + .16 * exp(-front * front * .5)) * lit1), c);
+  c = over(ink(GLOW[TO_MOTIF], .16 * exp(-back * back * .5) * lit2), c);
+  c = over(motifBand(FROM_MOTIF, d, a, first, uCell, -uMove.x, uMove.y, uMove.z) * lit1, c);
+  gl_FragColor = over(motifBand(TO_MOTIF, d, a, second, uCell, uMove.x, uMove.y + 17., uMove.z) * lit2, c);
 }`
 const quad = 'varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}'
 export function createPost(renderer, {lean, shared}) {
@@ -277,11 +411,14 @@ void main(){
   }
   function drawRipple(into) {
     if (!prevFrame) return
-    rippleMat ??= pass(RIPPLE_FRAGMENT, {tPrev: {value: null}, uRes, uRing: {value: new THREE.Vector4()}, uMove: {value: new THREE.Vector3()}, uCell: {value: .03}},
+    rippleMat ??= pass(RIPPLE_FRAGMENT, {tPrev: {value: null}, uRes, uRing: {value: new THREE.Vector4()}, uMotifs: {value: new THREE.Vector2()}, uMove: {value: new THREE.Vector3()}, uCell: {value: .03}},
       {transparent: true, premultipliedAlpha: true})
+    const {fromMotif: {index: from}, toMotif: {index: to}} = ripple, defines = rippleMat.defines
+    if (defines.FROM_MOTIF !== from || defines.TO_MOTIF !== to) { defines.FROM_MOTIF = from; defines.TO_MOTIF = to; rippleMat.needsUpdate = true }   // three.js keeps each pair it has built
     const u = rippleMat.uniforms, short = Math.min(outputWidth, outputHeight)
     u.tPrev.value = prevFrame.texture
-    u.uRing.value.set(ripple.radius, ripple.echo1Radius, ripple.echo2Radius, ripple.ringWidth)
+    u.uRing.value.set(ripple.outRadius, ripple.inRadius, ripple.ringWidth, ripple.echo2Radius)
+    u.uMotifs.value.set(from, to)
     u.uMove.value.set(ripple.phase, ripple.seed % 64, ripple.elapsed)
     u.uCell.value = Math.min(30 * pixelRatio, Math.max(13 * pixelRatio, short * .03)) / outputHeight
     draw(rippleMat, into)

@@ -4,7 +4,7 @@ import {registerHooks} from 'node:module'
 import {dirname, join} from 'node:path'
 import {pathToFileURL} from 'node:url'
 import {cityRequire} from '../../grid05a/build.mjs'
-import {RIPPLE_DURATION, RIPPLE_GLYPHS, maxRippleRadius, createStyleRippleState, paintRippleFrontier, createScreenRippleOverlay} from './style-ripple.mjs'
+import {RIPPLE_DURATION, RIPPLE_GLYPHS, maxRippleRadius, createStyleRippleState, paintRippleFrontier, createScreenRippleOverlay, RIPPLE_MOTIFS, rippleMotifFor} from './style-ripple.mjs'
 import {TRACK_A_STYLES as worlds, TRACK_B_SKINS as skins, MORPH_ENTITIES as inks, createPantheonStyleController} from './pantheon-styles.mjs'
 import {worldStyle} from './pantheon-world.mjs'
 import {GAME_LOOKS} from '../arena/materials/lbf-looks.mjs'
@@ -44,6 +44,51 @@ function fakeCanvas(log = {}) {
   return node
 }
 const clear = log => { log.text = log.images = log.strokes = log.calls = 0; log.from.clear() }
+
+// ---------------------------------------------------------------- the motifs
+const MEMBERS = {
+  ascii: 'default ascii engraved ascii_matrix ascii_mosaic swiss_mono cursor_wireframe', cel_ink: 'cel_ink_outline neobrutalism magnetic_ferrofluid anime_cel printed_comic linocut',
+  crt_scan: 'crt_phosphor orbit_radial oscilloscope_mercury', bayer_dots: 'bayer_halftone dos_tui encrypted_ascii_swarm', origami_fold: 'torn_paper system_classic origami_folder paper_cutout cardboard',
+  ps1_poly: 'ps1_psx nes_8bit low_poly_glitch_blob', toy_blocks: 'toy_block_voxel win98 snapping_block_swarm toy_bricks mosaic_tiles stained_glass', clay_sculpt: 'stopmotion_miniature blueprint_tech stepped_clay clay felt',
+  depth_pixel: 'depth_pixelization broadcast_tally chroma_key_gel soft_pixel', watercolor_wash: 'watercolor tufte_print bleeding_ink_wash wax_crayon', ink_hatch: 'ink_crosshatch aero_ledger graphite_dust graphite crosshatch_ink',
+  gouache_dab: 'gouache_oil eink_parchment living_paint_dab gouache kuwahara_oil', knit_yarn: 'multi_gauge_knit highvis_industrial braided_cord knit cross_stitch burlap corduroy embroidery crochet', clean_light: 'original',
+}
+const styled = Object.keys(MEMBERS).map(id => MEMBERS[id].split(' ')[0])      // one style for each motif
+
+test('all 13 worlds, 13 skins, 13 bodies and 27 looks have the motif written down for them', () => {
+  assert.deepEqual(RIPPLE_MOTIFS.map(m => m.id), Object.keys(MEMBERS))
+  RIPPLE_MOTIFS.forEach((m, i) => { assert.equal(m.index, i); assert.ok(m.label && m.colors.length === 4 && [...m.colors, m.glow].every(c => /^#[0-9a-f]{6}$/.test(c)), m.id) })
+  const listed = new Map(Object.entries(MEMBERS).flatMap(([id, list]) => list.split(' ').map(style => [style, id])))
+  assert.deepEqual([worlds.length, skins.length, inks.length, GAME_LOOKS.length], [13, 13, 13, 27])
+  for (const style of [...worlds, ...skins, ...inks, ...GAME_LOOKS]) {
+    assert.ok(listed.has(style.id), style.id + ' is not on the list')
+    assert.equal(rippleMotifFor(style.id).id, listed.get(style.id)); assert.equal(rippleMotifFor(style), rippleMotifFor(style.id))
+  }
+  for (const w of worlds) assert.equal(rippleMotifFor(w.id), rippleMotifFor(w.lookId), w.id + ' and the look it is drawn with')
+  for (const none of ['default', undefined, null, '', 'no such style']) assert.equal(rippleMotifFor(none).id, 'ascii')
+})
+
+test('the old style leads, the new one follows; the way back swaps the two', () => {
+  const s = createStyleRippleState(), ids = [...new Set([...worlds, ...skins, ...inks, ...GAME_LOOKS].map(x => x.id)), 'default']
+  const play = (a, b) => { s.trigger(a, b); return [s.fromMotif.id, s.toMotif.id] }
+  assert.deepEqual(play('neobrutalism', 'torn_paper'), ['cel_ink', 'origami_fold'])
+  assert.deepEqual(play('torn_paper', 'neobrutalism'), ['origami_fold', 'cel_ink'])
+  for (const a of ids) for (const b of ids) if (a !== b) assert.deepEqual(play(a, b), play(b, a).reverse())
+
+  for (const [width, height] of [[1280, 720], [390, 844], [1, 1]]) {
+    s.trigger('knit', 'crt_phosphor', {width, height})
+    const gaps = [], lag = []; let last = 0, t = 0, waiting = []
+    while (s.step(1 / 120)) {
+      t += 1 / 120
+      assert.ok(s.outRadius >= s.inRadius && s.inRadius > last); last = s.inRadius
+      if (s.outRadius < s.maxRadius) { assert.ok(s.outRadius > s.inRadius); if (t > .3) gaps.push(s.outRadius - s.inRadius) }
+      waiting.push([s.outRadius, t]); while (waiting.length && waiting[0][0] <= s.inRadius) { const [, at] = waiting.shift(); if (t < .7) lag.push(t - at) }
+    }
+    assert.ok(gaps.every(g => g > .07 && g < .2), Math.min(...gaps) + ' ' + Math.max(...gaps))
+    assert.ok(Math.max(...lag) > .1 && Math.max(...lag) < .3, 'behind by ' + Math.max(...lag))
+    assert.ok(t <= 1.6); assert.deepEqual([s.outRadius, s.inRadius, s.radius, s.radius1, s.radius2, s.echo1Radius], Array(6).fill(s.maxRadius))
+  }
+})
 
 // ---------------------------------------------------------------- the state
 test('the circle grows without a pause from the middle past every corner, slower towards the end', () => {
@@ -101,20 +146,37 @@ test('a second change halfway starts again from the middle; calm and unchanged s
   }
 })
 
-test('three rings of symbols, plain light without symbols, nothing at rest, and no symbol changes faster than 3 Hz', t => {
-  const log = {}, ctx = fakeCanvas(log).getContext(), s = createStyleRippleState()
-  paintRippleFrontier(ctx, s, 1280, 720)
-  assert.equal(log.text + log.images + log.strokes + log.calls, 0)
-  s.trigger('a', 'b'); s.step(.25)
-  paintRippleFrontier(ctx, s, 1280, 720)
+test('each wave is drawn in its own motif, bounded, and without symbols not one of the 14 writes or stamps', t => {
+  const log = {}, ctx = fakeCanvas(log).getContext(), s = createStyleRippleState(), total = () => log.text + log.images + log.strokes + log.calls
+  paintRippleFrontier(ctx, s, 1280, 720); assert.equal(total(), 0, 'nothing at rest')
+  s.trigger('ascii', 'engraved'); s.step(.25); paintRippleFrontier(ctx, s, 1280, 720)
   assert.ok(log.text > 200, 'dense without a page too: written as text')
-  clear(log); paintRippleFrontier(ctx, s, 1280, 720, {symbolsEnabled: false})
-  assert.equal(log.text + log.images, 0); assert.equal(log.strokes, 9)
 
-  swap(t, 'document', {createElement: () => fakeCanvas()})
+  let made = 0
+  swap(t, 'document', {createElement: () => { made++; return fakeCanvas() }})
+  /** Every colour that a wave is stroked or filled in. */
+  const look = (from, to, symbolsEnabled, seconds = .5) => {
+    const used = new Set(), own = {beginPath() {}, fill() { used.add(own.fillStyle) }, stroke() { used.add(own.strokeStyle); assert.ok(own.lineWidth > 0) }, drawImage() { own.images++ }, fillText() { own.text++ }, strokeText() { own.text++ }, images: 0, text: 0, calls: 0}
+    const spy = new Proxy(own, {get: (o, k) => o[k] ?? ((...at) => { o.calls++; assert.ok(at.every(v => typeof v === 'boolean' || Number.isFinite(v)), String(k)); if (k === 'arc') assert.ok(at[2] >= 0) }), set: (o, k, v) => { o[k] = v; return true }})
+    const w = createStyleRippleState(); w.trigger(from, to); for (let i = 0; i < seconds * 60; i++) w.step(1 / 60)
+    paintRippleFrontier(spy, w, 1280, 720, {symbolsEnabled})
+    return Object.assign(own, {used})
+  }
+  const bold = [3, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]                    // a pigment that only this motif uses
+  styled.forEach((id, i) => {
+    const other = styled[(i + 5) % 14]
+    for (const seconds of [.017, .1, .5, 1.2]) for (const on of [true, false]) for (const [from, to] of [[id, other], [other, id]]) {
+      const drawn = look(from, to, on, seconds)
+      if (!on) assert.equal(drawn.text + drawn.images, 0, id)
+      assert.ok(drawn.calls > 0 && drawn.calls < 16000, `${id}: ${drawn.calls} calls`)
+    }
+    const drawn = look(id, other, false); assert.ok(drawn.used.has(RIPPLE_MOTIFS[i].colors[bold[i]]) && drawn.used.has(RIPPLE_MOTIFS[(i + 5) % 14].colors[bold[(i + 5) % 14]]), id)
+  })
+  made = 0; look('ascii', 'knit', false); assert.equal(made, 0, 'not even a sheet')
+
+  s.trigger('ascii', 'swiss_mono'); s.step(.25)
   clear(log); paintRippleFrontier(ctx, s, 1280, 720)
-  assert.equal(log.text, 0, 'each symbol is drawn once, then stamped'); assert.ok(log.images > 100)
-  assert.equal(log.from.size, 2, 'one sheet for the seam, one for the echoes')
+  assert.equal(log.text, 0, 'each symbol is drawn once, then stamped'); assert.ok(log.images > 100); assert.equal(log.from.size, 1)
   const sheets = [...log.from.keys()]
   s.step(.1); clear(log); paintRippleFrontier(ctx, s, 1280, 720)
   assert.ok([...log.from.keys()].every(c => sheets.includes(c)), 'and kept')
@@ -151,7 +213,7 @@ test('any two of the 13 bodies meet inside him: both drawn halfway, a flared sea
         clear(log); body.draw(1 / 30, pose)
         const a = wearing(log, from), b = wearing(log, to)
         if (a > 20 && b > 20) both++
-        if ([...log.from].some(([c]) => c.colours.has('rgba(18,10,34,.6)'))) ring++
+        if (log.strokes >= 4) ring++
       }
       assert.ok(both >= 3, `${name}: ${from.id} and ${to.id} together in ${both} frames`)
       assert.ok(ring >= 10, `${name}: ring in ${ring} frames`)
@@ -205,20 +267,20 @@ test('the cloud turns mote by mote from his middle outwards, in the same GPU buf
   t.after(() => { cloud.dispose(); homeForm.style = old })
   const matrices = motes.instanceMatrix.array, colours = motes.instanceColor.array, outline = cloud.outline(point), count = allocations
   const rgb = hex => { const c = new THREE.Color(hex); return [c.r, c.g, c.b].map(v => Math.fround(v).toFixed(4)).join() }
-  const of = ink => new Set(ink.palette.map(rgb)), white = rgb('#ffffff')
+  const of = ink => new Set(ink.palette.map(rgb))
   const frame = {visible: true, t: 0, breathe: 1, text: ':)'}
   const step = (seconds = 1 / 30) => { frame.t += seconds; cloud.update(frame) }
   const tally = (from, to) => {
-    const A = of(from), B = of(to), out = {from: [], to: [], flash: 0}
+    const A = of(from), B = of(to), out = {from: [], to: [], lead: [], trail: []}, lead = rgb(rippleMotifFor(from).glow), trail = rgb(rippleMotifFor(to).glow)
     for (let i = 0; i < motes.count; i++) {
       const c = [0, 1, 2].map(k => colours[i * 3 + k].toFixed(4)).join(), at = i * 16 + 12
       const far = Math.hypot(matrices[at] - frame.at[0], matrices[at + 1] - frame.at[1], matrices[at + 2] - frame.at[2])
-      if (c === white && !A.has(white) && !B.has(white)) out.flash++; else if (B.has(c) && !A.has(c)) out.to.push(far); else if (A.has(c) && !B.has(c)) out.from.push(far)
+      if (c === lead) out.lead.push(far); else if (c === trail) out.trail.push(far); else if (B.has(c) && !A.has(c)) out.to.push(far); else if (A.has(c) && !B.has(c)) out.from.push(far)
     }
     return out
   }
   frame.anchor = {x: 0, y: 0, z: 0}; frame.at = [0, 1.23, 0]
-  let flashed = 0
+  let led = 0
   const mean = list => list.reduce((s, v) => s + v, 0) / list.length
   for (const model3D of [null, repertoire.get('zeus'), repertoire.get('coach-dragon')]) {
     frame.model3D = model3D; frame.entityStyle = inks[0].id
@@ -227,28 +289,29 @@ test('the cloud turns mote by mote from his middle outwards, in the same GPU buf
     for (let i = 0; i < inks.length; i++) {
       const from = inks[i], to = inks[(i + 1) % inks.length]
       frame.entityStyle = to.id
-      let mixed = 0, flash = 0, outward = 0
+      let mixed = 0, lead = 0, trail = 0, outward = 0
       step(0)
       assert.equal(cloud.entityStyle, to); assert.equal(cloud.ripple.active, true)
       for (let k = 0; k < 14; k++) {
         step()
         const n = tally(from, to)
-        flash += n.flash
+        lead += n.lead.length; trail += n.trail.length
+        if (n.lead.length > 2 && n.trail.length > 2) { led++; assert.ok(mean(n.lead) > mean(n.trail), 'the old style runs ahead') }
         if (n.from.length > 2 && n.to.length > 2) { mixed++; if (mean(n.to) < mean(n.from)) outward++ }
       }
       assert.ok(mixed > 0 && outward === mixed, `${from.id} > ${to.id}: ${outward} of ${mixed} mixed frames run outwards`)
-      if (![from, to].some(e => of(e).has(white))) { assert.ok(flash > 0); flashed++ }
+      assert.ok(lead > 0 && trail > 0, `${from.id} > ${to.id}: lit ${lead} and ${trail}`)
       for (let k = 0; k < 40; k++) step()
       const end = tally(from, to)
-      assert.equal(cloud.ripple.active, false); assert.equal(end.from.length + end.flash, 0)
+      assert.equal(cloud.ripple.active, false); assert.equal(end.from.length + end.lead.length + end.trail.length, 0)
     }
   }
-  assert.ok(flashed > 3)
+  assert.ok(led > 30)
   assert.equal(allocations, count)
   assert.equal(motes.instanceMatrix.array, matrices); assert.equal(motes.instanceColor.array, colours); assert.equal(cloud.outline(point), outline)
   cloud.root.traverse(n => { if (n.material) { assert.equal(n.material.blending, THREE.NormalBlending); assert.equal(n.material.transparent, false) } })
   frame.calm = true; frame.entityStyle = inks[3].id; step()
-  assert.equal(cloud.ripple.active, false); assert.equal(tally(inks[0], inks[3]).flash, 0)
+  assert.equal(cloud.ripple.active, false); assert.equal(tally(inks[0], inks[3]).lead.length + tally(inks[0], inks[3]).trail.length, 0)
 })
 
 // ---------------------------------------------------------------- the page
@@ -355,7 +418,9 @@ test('every world and all 27 looks start a wave in WebGL: nothing before, one pa
     assert.deepEqual([post.ripple.fromId, post.ripple.toId], [before, after])
     assert.ok(passes.length >= 1 && passes.at(-1).target, 'the old picture is kept at once')
     made.push(passes.at(-1).target)
+    assert.deepEqual([post.ripple.fromMotif, post.ripple.toMotif], [rippleMotifFor(before), rippleMotifFor(id)])
     const seen = draw()
+    assert.deepEqual(seen[0].uniforms.uMotifs.value.toArray(), [rippleMotifFor(before).index, rippleMotifFor(id).index])
     assert.equal(seen.length, 1, id); assert.equal(seen[0].target, null); assert.equal(seen[0], passes.at(-1), 'over the finished frame')
     assert.equal(seen[0].uniforms.tPrev.value, made.at(-1).texture)
     let guard = 0; while (post.ripple.active && guard++ < 200) draw()
@@ -384,35 +449,56 @@ test('every world and all 27 looks start a wave in WebGL: nothing before, one pa
   post.dispose(); assert.equal(freed, 2)
 })
 
-test('the shader compiles in Chrome and paints the old picture outside, nothing inside, white on the seam', async t => {
+test('the shader compiles in Chrome: old outside, new inside, and every pair of motifs paints its own two waves', async t => {
   let browser
   try { browser = await cityRequire('playwright').chromium.launch({channel: 'chrome', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader']}) }
   catch (error) { return t.skip('no Chrome: ' + error.message.split('\n')[0]) }
   t.after(() => browser.close())
-  const tab = await browser.newPage(), s = createStyleRippleState()
-  s.trigger('a', 'b', {width: 640, height: 360}); s.step(.12)
-  const got = await tab.evaluate(({source, ring}) => {
+  const tab = await browser.newPage()
+  const pairs = [['neobrutalism', 'torn_paper'], ['torn_paper', 'neobrutalism'], ['knit', 'crt_phosphor'], ['crt_phosphor', 'knit'], ...styled.map((id, i) => [id, styled[(i + 3) % 14]])]
+  const waves = pairs.map(([from, to]) => {
+    const s = createStyleRippleState(); s.trigger(from, to, {width: 640, height: 360}); for (let i = 0; i < 18; i++) s.step(1 / 60)
+    return {ring: [s.outRadius, s.inRadius, s.ringWidth, s.echo2Radius], motifs: [s.fromMotif.index, s.toMotif.index], move: [s.phase, s.seed, s.elapsed]}
+  })
+  const got = await tab.evaluate(({source, waves}) => {
     const c = Object.assign(document.createElement('canvas'), {width: 640, height: 360}), gl = c.getContext('webgl2')
     const compile = (type, text) => { const o = gl.createShader(type); gl.shaderSource(o, text); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(o)); return o }
     // The same head three.js puts before a ShaderMaterial.
-    const head = '#version 300 es\nprecision highp float;precision highp int;precision highp sampler2D;\n', p = gl.createProgram()
-    gl.attachShader(p, compile(gl.VERTEX_SHADER, head + 'out vec2 vUv;void main(){vec2 q=vec2(gl_VertexID&1,gl_VertexID>>1)*2.;vUv=q;gl_Position=vec4(q*2.-1.,0.,1.);}'))
-    gl.attachShader(p, compile(gl.FRAGMENT_SHADER, head + '#define varying in\n#define texture2D texture\nout vec4 pc_fragColor;\n#define gl_FragColor pc_fragColor\n' + source))
-    gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(p))
-    gl.useProgram(p)
+    const head = '#version 300 es\nprecision highp float;precision highp int;precision highp sampler2D;\n'
+    const vertex = compile(gl.VERTEX_SHADER, head + 'out vec2 vUv;void main(){vec2 q=vec2(gl_VertexID&1,gl_VertexID>>1)*2.;vUv=q;gl_Position=vec4(q*2.-1.,0.,1.);}')
     gl.bindTexture(gl.TEXTURE_2D, gl.createTexture()); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([200, 40, 40, 255])); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST)
-    const at = n => gl.getUniformLocation(p, n), px = new Uint8Array(640 * 360 * 4)
-    const shot = r => { gl.uniform2f(at('uRes'), 640, 360); gl.uniform4f(at('uRing'), ...r); gl.uniform3f(at('uMove'), .1, 1, .12); gl.uniform1f(at('uCell'), .036); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.readPixels(0, 0, 640, 360, gl.RGBA, gl.UNSIGNED_BYTE, px); return px }
-    const pick = (x, y) => [...px.slice((y * 640 + x) * 4, (y * 640 + x) * 4 + 4)]
-    shot(ring); const middle = pick(320, 180), corner = pick(3, 3)
-    let white = 0, all = 0
-    for (let y = 0; y < 360; y++) for (let x = 0; x < 640; x++) if (Math.abs(Math.hypot(x - 320, y - 180) / 360 - ring[0]) < .03) { all++; if (px[(y * 640 + x) * 4 + 1] > 240) white++ }
-    shot([0, 0, 0, ring[3]]); const start = pick(320, 180)
-    return {middle, corner, start, white: white / all, error: gl.getError()}
-  }, {source: RIPPLE_FRAGMENT, ring: [s.radius, s.echo1Radius, s.echo2Radius, s.ringWidth]})
+    const build = defines => {
+      const p = gl.createProgram()
+      gl.attachShader(p, vertex); gl.attachShader(p, compile(gl.FRAGMENT_SHADER, head + defines + '#define varying in\n#define texture2D texture\nout vec4 pc_fragColor;\n#define gl_FragColor pc_fragColor\n' + source))
+      gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(p))
+      return p
+    }
+    const shot = (p, {ring, motifs, move}) => {
+      gl.useProgram(p)
+      const at = n => gl.getUniformLocation(p, n), px = new Uint8Array(640 * 360 * 4)
+      gl.uniform2f(at('uRes'), 640, 360); gl.uniform4f(at('uRing'), ...ring); gl.uniform2f(at('uMotifs'), ...motifs); gl.uniform3f(at('uMove'), ...move); gl.uniform1f(at('uCell'), .036)
+      gl.drawArrays(gl.TRIANGLES, 0, 3); gl.readPixels(0, 0, 640, 360, gl.RGBA, gl.UNSIGNED_BYTE, px); return px
+    }
+    const any = build(''), pick = (px, x, y) => [...px.slice((y * 640 + x) * 4, (y * 640 + x) * 4 + 4)]
+    const seen = waves.map(w => {
+      const px = shot(any, w), own = shot(build(`#define FROM_MOTIF ${w.motifs[0]}\n#define TO_MOTIF ${w.motifs[1]}\n`), w)
+      // The mean colour and the roughness of each wave: enough to tell stuff from stuff.
+      const ring = R => { const sum = [0, 0, 0]; let n = 0, rough = 0; for (let y = 0; y < 360; y++) for (let x = 0; x < 639; x++) if (Math.abs(Math.hypot(x - 320, y - 180) / 360 - R) < .03) { const i = (y * 640 + x) * 4; n++; for (let k = 0; k < 3; k++) { sum[k] += px[i + k]; rough += Math.abs(px[i + k] - px[i + 4 + k]) } } return [...sum.map(v => v / n), rough / n] }
+      return {middle: pick(px, 320, 180), corner: pick(px, 3, 3), out: ring(w.ring[0]), in: ring(w.ring[1]), same: px.every((v, i) => Math.abs(v - own[i]) < 3)}
+    })
+    const start = pick(shot(any, {ring: [0, 0, .035, 0], motifs: [1, 4], move: [0, 1, 0]}), 320, 180)
+    return {seen, start, error: gl.getError()}
+  }, {source: RIPPLE_FRAGMENT, waves})
   assert.equal(got.error, 0)
-  assert.deepEqual(got.middle, [0, 0, 0, 0], 'the new look shows through')
-  assert.deepEqual(got.corner, [200, 40, 40, 255], 'the old one is untouched')
   assert.deepEqual(got.start, [200, 40, 40, 255], 'the first frame is all old: no flash')
-  assert.ok(got.white > .15 && got.white < .8, 'symbols on the seam: ' + got.white)
+  got.seen.forEach((w, i) => {
+    assert.deepEqual(w.middle, [0, 0, 0, 0], pairs[i] + ': the new look shows through'); assert.deepEqual(w.corner, [200, 40, 40, 255], pairs[i] + ': the old one is untouched')
+    assert.ok(w.same, pairs[i] + ': the short program for this pair paints the same')
+  })
+  const apart = (a, b) => Math.hypot(...a.map((v, k) => v - b[k]))
+  const waves14 = got.seen.slice(4)
+  for (const side of ['out', 'in']) for (let i = 0; i < 14; i++) for (let j = 0; j < i; j++) assert.ok(apart(waves14[i][side], waves14[j][side]) > 5, `${side}: ${pairs[i + 4]} against ${pairs[j + 4]}`)
+  // Turned round, the ink that led now follows.
+  const [there, back] = got.seen
+  assert.ok(apart(there.out, back.in) < apart(there.out, back.out) && apart(there.in, back.out) < apart(there.in, back.in))
 })
