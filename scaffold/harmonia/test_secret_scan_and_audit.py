@@ -38,12 +38,15 @@ def test_secret_scan_detects_and_redacts_without_leaking_raw_secret():
     assert "HIGH_ENTROPY_SECRET" in rules
     assert sum(1 for h in hits if h.rule_id == "HIGH_ENTROPY_SECRET") == 4
 
-    # Regression for quadratic backtracking on huge JSON tokens & crafted -eyJ strings (must stay < 0.2 s!)
+    # Regression for quadratic backtracking & O(k^2) overlap check on crafted dense secret lines (B4)
     import time
     t0 = time.perf_counter()
     assert scan_text("A" * 50_000, source="huge.json") == []
     assert scan_text("-eyJaaaaaaaaaaa" * 10_000, source="crafted.txt") == []
-    assert (time.perf_counter() - t0) < 0.2
+    dense = ("api_key=" + "k9Vm2qL8xP4nR7zW1cT5yB3jH6 ") * 3000  # ~105 KB of repeated secrets on 1 line
+    dense_hits = scan_text(dense, source="dense.txt")
+    assert len(dense_hits) == 3000
+    assert (time.perf_counter() - t0) < 1.0
 
     # Raw secrets must NEVER appear in redacted output
     serialized = " ".join(h.redacted_match for h in hits)

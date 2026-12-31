@@ -1,12 +1,14 @@
 """Edge Voice + Vision Wearable Session Bridge (Phase 4 #21 VisionClaude pattern).
 
-Charter P0 / Sensor Kill-Switch invariants:
-- Ephemeral RAM-only by default (`retention_s = 0` — camera frames and transcripts are NEVER
-  written to disk unless explicitly opted in).
-- Requires explicit per-sensor consent (`camera_enabled`, `mic_enabled`), paired LAN/loopback
-  device token, and halts instantaneously on `STOP` or `sensor_kill_switch`.
-- Local inference target is strictly loopback (`127.0.0.1:8080` default -> `qwen3.5-4b` or
-  `gemma-4-e4b`); cloud/WAN vision APIs are refused.
+Charter P0 / Voice-STOP / Offline Switch / Sensor Kill-Switch invariants:
+- Ephemeral RAM-only by default (`retention_s = 0`).
+- Requires explicit per-sensor consent (`camera_enabled`, `mic_enabled`), paired RFC 1918/loopback
+  device token, honors `offline_switch` (`423` for non-loopback peers), and halts instantaneously
+  on `STOP` or `sensor_kill_switch`.
+- Voice STOP phrases (`"Stop."`, `"STOP!"`, `"emergency stop"`, etc.) are checked right after
+  token + IP authentication (before mic-consent check!) and immediately trigger `latch_stop`
+  plus `kill_all_sensors()`.
+- Local inference target is strictly loopback (rejecting backslashes and userinfo!).
 """
 from __future__ import annotations
 
@@ -17,7 +19,7 @@ import urllib.parse
 from dataclasses import asdict, dataclass
 from typing import Any
 
-from scaffold.voice.lan_satellite import validate_lan_peer_ip
+from scaffold.voice.lan_satellite import is_voice_stop_phrase, validate_lan_peer_ip
 
 HANDSFREE_LEVEL = "H2"
 DATA_CLASS_MAX = "P0"
@@ -30,11 +32,16 @@ MAX_WEARABLE_FRAME_BYTES = 2 << 20  # 2 MiB max per edge frame
 
 
 def validate_vision_endpoint(url: str) -> str:
-    parsed = urllib.parse.urlparse(str(url or "").strip())
+    clean = str(url or "").strip()
+    if "\\" in clean:
+        raise ValueError(f"Charter P0: backslashes forbidden in wearable vision endpoint: {url!r}")
+    parsed = urllib.parse.urlparse(clean)
     _ = parsed.port
+    if parsed.username or parsed.password:
+        raise ValueError(f"Charter P0: userinfo forbidden in wearable vision endpoint: {url!r}")
     if parsed.scheme not in ("http", "https") or (parsed.hostname or "").lower() not in _LOOPBACK:
         raise ValueError(f"Charter P0: wearable vision endpoint must be loopback only, got {url!r}")
-    return url.rstrip("/")
+    return clean.rstrip("/")
 
 
 @dataclass
@@ -110,11 +117,12 @@ class EdgeWearableBridge:
         image_bytes: bytes = b"",
         stopped: bool = False,
         sensor_kill_switch: bool = False,
+        offline_switch: bool = False,
     ) -> dict[str, Any]:
         """Validate a wearable voice+vision turn and produce an ephemeral local VLM request packet."""
-        if stopped or sensor_kill_switch:
-            self.kill_all_sensors()
-            return {"ok": False, "status": 423, "error": "STOP or sensor kill switch active; wearable sensors halted"}
+        clean_ip = validate_lan_peer_ip(peer_ip)
+        if offline_switch and clean_ip not in ("127.0.0.1", "::1"):
+            return {"ok": False, "status": 423, "error": "Offline Switch is ON; LAN wearables paused"}
 
         entry = self._devices.get(device_id)
         if entry is None:
@@ -122,12 +130,25 @@ class EdgeWearableBridge:
         dev, tok_bytes = entry
         if not hmac.compare_digest(str(token or "").encode("utf-8", errors="replace"), tok_bytes):
             return {"ok": False, "status": 401, "error": "invalid wearable token"}
-
-        clean_ip = validate_lan_peer_ip(peer_ip)
         if clean_ip != dev.allowed_peer_ip:
             return {"ok": False, "status": 403, "error": "wearable peer IP mismatch"}
 
         clean_text = " ".join(str(transcript or "").split())[:1000]
+        # Voice STOP always works after device auth+IP check, even if mic consent or STOP latch is set!
+        if clean_text and is_voice_stop_phrase(clean_text):
+            self.kill_all_sensors()
+            return {
+                "ok": True,
+                "status": 200,
+                "action": "latch_stop",
+                "device_id": dev.device_id,
+                "sensors_killed": True,
+            }
+
+        if stopped or sensor_kill_switch:
+            self.kill_all_sensors()
+            return {"ok": False, "status": 423, "error": "STOP or sensor kill switch active; wearable sensors halted"}
+
         if clean_text and not dev.mic_enabled:
             return {"ok": False, "status": 403, "error": "wearable microphone consent is off"}
 
@@ -146,6 +167,7 @@ class EdgeWearableBridge:
         return {
             "ok": True,
             "status": 200,
+            "action": "vision_turn",
             "device_id": dev.device_id,
             "target_endpoint": self.vision_endpoint,
             "target_model": self.vision_model,

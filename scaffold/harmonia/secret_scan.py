@@ -123,19 +123,26 @@ def _looks_like_placeholder(value: str) -> bool:
     return False
 
 
-def scan_text(text: str, *, source: str = "<text>", entropy_threshold: float = 3.5) -> list[SecretFinding]:
-    """Scan a UTF-8 text buffer line-by-line for known secret patterns and high-entropy assignments."""
+def scan_text(
+    text: str,
+    *,
+    source: str = "<text>",
+    entropy_threshold: float = 3.5,
+    honor_ignore_markers: bool = True,
+) -> list[SecretFinding]:
+    """Scan a UTF-8 text buffer line-by-line in O(n) time using a bytearray coverage mask."""
     findings: list[SecretFinding] = []
     for lineno, line in enumerate(text.splitlines(), start=1):
-        if "secret-scan: ignore" in line or "noqa: secret" in line:
+        if honor_ignore_markers and ("secret-scan: ignore" in line or "noqa: secret" in line):
             continue
-        matched_spans: list[tuple[int, int]] = []
+        covered = bytearray(len(line))
         for rule_id, severity, rx in _PATTERNS:
             for m in rx.finditer(line):
                 val = m.group(0)
                 if rule_id != "PEM_PRIVATE_KEY" and _looks_like_placeholder(val):
                     continue
-                matched_spans.append(m.span())
+                s, e = m.span()
+                covered[s:e] = b"\x01" * (e - s)
                 findings.append(
                     SecretFinding(
                         rule_id=rule_id,
@@ -152,10 +159,11 @@ def scan_text(text: str, *, source: str = "<text>", entropy_threshold: float = 3
             if not val or _looks_like_placeholder(val):
                 continue
             start, end = m.span(grp)
-            if any(not (end <= s or start >= e) for s, e in matched_spans):
+            if covered.find(1, start, end) != -1:
                 continue
             ent = shannon_entropy(val)
             if ent >= entropy_threshold:
+                covered[start:end] = b"\x01" * (end - start)
                 findings.append(
                     SecretFinding(
                         rule_id="HIGH_ENTROPY_SECRET",

@@ -1,4 +1,4 @@
-"""Tests for Authenticated LAN Voice Satellite Pairing & Routing (#22)."""
+"""Tests for Authenticated LAN Voice Satellite Pairing & Routing (#22, post-Claude-audit)."""
 from __future__ import annotations
 
 import pytest
@@ -10,14 +10,15 @@ def test_lan_satellite_pairing_hmac_replay_offline_and_voice_stop_a9():
     now = [1000.0]
     hub = LanVoiceSatelliteHub(clock=lambda: now[0])
 
-    # Public WAN IP and link-local IP are strictly refused
-    with pytest.raises(PermissionError, match="WAN/public"):
-        hub.pair_satellite(
-            satellite_id="dot-wan",
-            room_label="Outside",
-            secret="super-secret-key-1234",
-            allowed_peer_ip="8.8.8.8",
-        )
+    # Public WAN, Teredo, documentation/benchmark, and link-local IPs are strictly refused (B3)
+    for bad_ip in ("8.8.8.8", "2001:0:4136:e378:8000:63bf:3fff:fdd2", "192.0.2.1", "198.18.0.1", "2001:db8::1"):
+        with pytest.raises(PermissionError, match="WAN/public"):
+            hub.pair_satellite(
+                satellite_id="dot-bad",
+                room_label="Outside",
+                secret="super-secret-key-1234",
+                allowed_peer_ip=bad_ip,
+            )
     with pytest.raises(PermissionError, match="link-local"):
         hub.pair_satellite(
             satellite_id="dot-ll",
@@ -43,6 +44,13 @@ def test_lan_satellite_pairing_hmac_replay_offline_and_voice_stop_a9():
         nonce="n-001",
         payload_bytes=pcm,
     )
+
+    # Non-finite or bad timestamp returns clean 400 (never throws)
+    for bad_ts in (float("nan"), "abc", 1e20):
+        res_bad = hub.verify_and_wrap_audio(
+            satellite_id="dot-kitchen", peer_ip="192.168.1.44", timestamp=bad_ts, nonce="n-bad", signature=sig, pcm_audio=pcm
+        )
+        assert res_bad["status"] == 400
 
     # Valid signed frame wraps cleanly into RAM-only WyomingEvent
     ok = hub.verify_and_wrap_audio(
@@ -81,8 +89,15 @@ def test_lan_satellite_pairing_hmac_replay_offline_and_voice_stop_a9():
     )
     assert off["status"] == 423
 
-    # Voice STOP always succeeds even when stopped=True; normal intents blocked when stopped; T2 escalates (A9)
-    assert hub.route_transcript(satellite_id="dot-kitchen", transcript="STOP", stopped=True)["action"] == "latch_stop"
-    assert hub.route_transcript(satellite_id="dot-kitchen", transcript="set timer 5m", stopped=True)["status"] == 423
+    # B1 regression: punctuated STT STOP phrases ALWAYS trigger latch_stop (both unlatched & latched), while "don't stop" does NOT!
+    for stop_phrase in ("Stop.", "STOP!", "halt!", "emergency stop.", "please stop", "Trollie, stop.", "freeze"):
+        assert hub.route_transcript(satellite_id="dot-kitchen", transcript=stop_phrase, risk_tier=0, stopped=False)["action"] == "latch_stop"
+        assert hub.route_transcript(satellite_id="dot-kitchen", transcript=stop_phrase, risk_tier=0, stopped=True)["action"] == "latch_stop"
+    assert hub.route_transcript(satellite_id="dot-kitchen", transcript="don't stop", risk_tier=0, stopped=False)["action"] == "dispatch_intent"
+
+    # Missing/invalid risk_tier fails closed (400); T2 escalates (A9); T0 dispatches
+    assert hub.route_transcript(satellite_id="dot-kitchen", transcript="set timer 5m")["status"] == 400
+    assert hub.route_transcript(satellite_id="dot-kitchen", transcript="set timer 5m", risk_tier=-1)["status"] == 400
+    assert hub.route_transcript(satellite_id="dot-kitchen", transcript="set timer 5m", risk_tier=0, stopped=True)["status"] == 423
     assert hub.route_transcript(satellite_id="dot-kitchen", transcript="delete files", risk_tier=2)["verdict"] == "ESCALATE"
     assert hub.route_transcript(satellite_id="dot-kitchen", transcript="set timer 5m", risk_tier=0)["ok"] is True

@@ -3,47 +3,73 @@
 Charter §3.2 / §3.6 / A9 invariants:
 - The underlying Wyoming voice bus (`scaffold/voice/wyoming.py`) stays STRICTLY on loopback
   `127.0.0.1` (unauthenticated Wyoming is never exposed to the LAN).
-- Physical LAN/WireGuard satellites (e.g. TECHO5 Dot / ESP32-S3 room pucks) pair with a
-  per-device shared secret and sign every frame with HMAC-SHA256 + timestamp + nonce
-  (anti-replay window 30 s, private RFC 1918 / WireGuard / loopback IPs only; WAN IPs refused).
-- Raw audio stays P0 in RAM only (never persisted to disk, never sent off-machine).
-- Voice commands may ALWAYS trigger `STOP` (even during STOP latch!), may run T0/T1 read/plan
-  routes on their mapped Sandbox desk, and MUST escalate T2/T3 actions to keyboard/pointer (A9).
+- Physical LAN/WireGuard satellites pair with a per-device shared secret and sign every frame
+  with HMAC-SHA256 + finite timestamp + nonce (anti-replay window 30 s, nonce retention
+  2 * window + 2 s, bounded per-satellite nonce cache).
+- Explicit LAN/loopback CIDR allowlist (`127.0.0.0/8`, `10.0.0.0/8`, `172.16.0.0/12`,
+  `192.168.0.0/16`, `::1/128`, `fc00::/7`) — rejects Teredo, documentation/benchmark ranges,
+  link-local, CGNAT, and WAN IPs identically across all Python versions.
+- Raw audio stays P0 in RAM only (never persisted to disk).
+- Voice STOP matches via `scaffold.voice.grammar.match_closed_grammar` + punctuation-stripped
+  emergency phrases (`stop`, `halt`, `freeze`, `emergency stop`, `trollie stop`, `please stop`).
+  Note: when `Offline Switch` is ON, LAN network ingress is closed (including LAN satellites);
+  local/loopback voice and physical STOP remain active.
 """
 from __future__ import annotations
 
 import hashlib
 import hmac
 import ipaddress
+import math
 import re
 import time
 from dataclasses import asdict, dataclass
 from typing import Any
 
 from scaffold.coordinator.desk_live_feed import DESK_CATALOG
+from scaffold.voice.grammar import match_closed_grammar
 from scaffold.voice.wyoming import WyomingEvent, validate_loopback_host
 
 HANDSFREE_LEVEL = "H3"
 DATA_CLASS_MAX = "P0"
 
 _SAT_ID_RE = re.compile(r"^[a-z0-9][a-z0-9_-]{1,47}$")
-_STOP_PHRASES = frozenset({"stop", "stop all", "emergency stop", "halt", "freeze", "trollie stop"})
+_PUNCT_RE = re.compile(r"[^a-z0-9\s]+")
+_EXTRA_STOP_PHRASES = frozenset({
+    "stop", "stop all", "emergency stop", "halt", "freeze", "trollie stop", "please stop",
+})
+_LAN_NETS = tuple(
+    ipaddress.ip_network(cidr)
+    for cidr in ("127.0.0.0/8", "10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "::1/128", "fc00::/7")
+)
 MAX_AUDIO_FRAME_BYTES = 1 << 20  # 1 MiB per utterance frame in RAM
 REPLAY_WINDOW_S = 30.0
+NONCE_RETENTION_S = REPLAY_WINDOW_S * 2 + 2.0
+MAX_NONCES_PER_SATELLITE = 2048
+
+
+def is_voice_stop_phrase(transcript: str) -> bool:
+    """Return True if a spoken transcript (including STT punctuation) requests STOP."""
+    raw = str(transcript or "").strip()
+    if not raw:
+        return False
+    m = match_closed_grammar(raw)
+    if m is not None and m.command == "stop":
+        return True
+    norm = " ".join(_PUNCT_RE.sub(" ", raw.lower()).split())
+    return norm in _EXTRA_STOP_PHRASES
 
 
 def validate_lan_peer_ip(peer_ip: str) -> str:
-    """Allow only loopback or RFC 1918 / ULA LAN / WireGuard peer IPs; refuse public WAN & link-local."""
+    """Allow ONLY explicit loopback, RFC 1918 IPv4, or IPv6 ULA (`fc00::/7`) peers."""
     try:
         addr = ipaddress.ip_address(str(peer_ip or "").strip())
     except ValueError as exc:
         raise ValueError(f"invalid satellite peer IP: {peer_ip!r}") from exc
-    if addr.is_loopback:
-        return str(addr)
-    if addr.is_link_local or addr.is_multicast or addr.is_unspecified or addr.is_reserved:
+    if addr.is_link_local or addr.is_multicast or addr.is_unspecified:
         raise PermissionError(f"satellite peer IP {addr} is forbidden (link-local/multicast/reserved)")
-    if not addr.is_private:
-        raise PermissionError(f"Charter P0: WAN/public satellite IP {addr} is forbidden; LAN/WireGuard only")
+    if not any(addr in net for net in _LAN_NETS):
+        raise PermissionError(f"Charter P0: WAN/public or non-LAN satellite IP {addr} is forbidden; RFC 1918/ULA/loopback only")
     return str(addr)
 
 
@@ -81,7 +107,7 @@ class LanVoiceSatelliteHub:
         self._clock = clock
         self.wyoming_host = validate_loopback_host(wyoming_host)
         self._satellites: dict[str, tuple[SatelliteRegistration, bytes]] = {}
-        self._seen_nonces: dict[tuple[str, str], float] = {}
+        self._seen_nonces: dict[str, dict[str, float]] = {}
 
     def pair_satellite(
         self,
@@ -91,6 +117,7 @@ class LanVoiceSatelliteHub:
         secret: str,
         allowed_peer_ip: str,
         default_desk: str = "omni_terminal",
+        enabled: bool = True,
     ) -> SatelliteRegistration:
         sid = str(satellite_id or "").strip().lower()
         if not _SAT_ID_RE.fullmatch(sid):
@@ -106,6 +133,7 @@ class LanVoiceSatelliteHub:
             default_desk=default_desk,
             allowed_peer_ip=clean_ip,
             wyoming_host=self.wyoming_host,
+            enabled=bool(enabled),
         )
         self._satellites[sid] = (reg, secret.encode("utf-8"))
         return reg
@@ -113,18 +141,20 @@ class LanVoiceSatelliteHub:
     def list_satellites(self) -> list[dict[str, Any]]:
         return [reg.to_dict() for reg, _ in self._satellites.values()]
 
-    def _prune_nonces(self, now: float) -> None:
-        cutoff = now - REPLAY_WINDOW_S * 2
-        stale = [k for k, ts in self._seen_nonces.items() if ts < cutoff]
-        for k in stale:
-            del self._seen_nonces[k]
+    def _prune_nonces(self, sid: str, now: float) -> dict[str, float]:
+        bucket = self._seen_nonces.setdefault(sid, {})
+        cutoff = now - NONCE_RETENTION_S
+        stale = [n for n, ts in bucket.items() if ts < cutoff]
+        for n in stale:
+            del bucket[n]
+        return bucket
 
     def verify_and_wrap_audio(
         self,
         *,
         satellite_id: str,
         peer_ip: str,
-        timestamp: float,
+        timestamp: Any,
         nonce: str,
         signature: str,
         pcm_audio: bytes,
@@ -135,8 +165,15 @@ class LanVoiceSatelliteHub:
         clean_ip = validate_lan_peer_ip(peer_ip)
         if offline_switch and clean_ip not in ("127.0.0.1", "::1"):
             return {"ok": False, "status": 423, "error": "Offline Switch is ON; LAN satellites paused"}
-        if len(pcm_audio) == 0 or len(pcm_audio) > MAX_AUDIO_FRAME_BYTES:
+        if not isinstance(pcm_audio, (bytes, bytearray)) or len(pcm_audio) == 0 or len(pcm_audio) > MAX_AUDIO_FRAME_BYTES:
             return {"ok": False, "status": 413, "error": "audio frame empty or exceeds 1 MiB RAM cap"}
+
+        try:
+            ts_val = float(timestamp)
+            if not math.isfinite(ts_val) or abs(ts_val) > 1e12:
+                raise ValueError("non-finite timestamp")
+        except (TypeError, ValueError, OverflowError):
+            return {"ok": False, "status": 400, "error": "invalid timestamp"}
 
         entry = self._satellites.get(satellite_id)
         if entry is None:
@@ -148,27 +185,29 @@ class LanVoiceSatelliteHub:
             return {"ok": False, "status": 403, "error": "peer IP does not match paired satellite"}
 
         now = float(self._clock())
-        if abs(now - float(timestamp)) > REPLAY_WINDOW_S:
+        if abs(now - ts_val) > REPLAY_WINDOW_S:
             return {"ok": False, "status": 401, "error": "timestamp outside replay window"}
         clean_nonce = str(nonce or "").strip()
         if not clean_nonce or len(clean_nonce) > 64:
             return {"ok": False, "status": 400, "error": "invalid nonce"}
-        self._prune_nonces(now)
-        if (satellite_id, clean_nonce) in self._seen_nonces:
+
+        bucket = self._prune_nonces(satellite_id, now)
+        if clean_nonce in bucket:
             return {"ok": False, "status": 409, "error": "replayed satellite frame"}
+        if len(bucket) >= MAX_NONCES_PER_SATELLITE:
+            return {"ok": False, "status": 429, "error": "satellite nonce rate cap exceeded"}
 
         expected = sign_satellite_frame(
             satellite_id=satellite_id,
             secret=secret_bytes.decode("utf-8"),
-            timestamp=timestamp,
+            timestamp=ts_val,
             nonce=clean_nonce,
-            payload_bytes=pcm_audio,
+            payload_bytes=bytes(pcm_audio),
         ).encode("utf-8")
         if not hmac.compare_digest(str(signature or "").encode("utf-8", errors="replace"), expected):
             return {"ok": False, "status": 401, "error": "invalid HMAC signature"}
 
-        self._seen_nonces[(satellite_id, clean_nonce)] = now
-        # Wrap into in-memory WyomingEvent targeting strictly loopback 127.0.0.1
+        bucket[clean_nonce] = now
         ev = WyomingEvent(
             type="audio-chunk",
             data={
@@ -180,7 +219,7 @@ class LanVoiceSatelliteHub:
                 "default_desk": reg.default_desk,
                 "stop_only_mode": bool(stopped),
             },
-            payload=pcm_audio,
+            payload=bytes(pcm_audio),
         )
         return {
             "ok": True,
@@ -196,7 +235,7 @@ class LanVoiceSatelliteHub:
         *,
         satellite_id: str,
         transcript: str,
-        risk_tier: int = 0,
+        risk_tier: int | None = None,
         stopped: bool = False,
     ) -> dict[str, Any]:
         """Route a transcribed satellite utterance enforcing Charter voice-STOP and A9 T2 escalation."""
@@ -204,12 +243,14 @@ class LanVoiceSatelliteHub:
         if entry is None:
             return {"ok": False, "status": 401, "error": "unknown satellite_id"}
         reg, _ = entry
-        clean = " ".join(str(transcript or "").strip().lower().split())
+        if not reg.enabled:
+            return {"ok": False, "status": 403, "error": "satellite disabled"}
+        clean = " ".join(str(transcript or "").strip().split())
         if not clean:
             return {"ok": False, "status": 400, "error": "empty transcript"}
 
-        # Charter voice-STOP guarantee: voice may ALWAYS trigger STOP!
-        if clean in _STOP_PHRASES or clean.startswith("stop "):
+        # Charter voice-STOP guarantee: punctuated STT STOP phrases ALWAYS trigger STOP!
+        if is_voice_stop_phrase(clean):
             return {
                 "ok": True,
                 "status": 200,
@@ -221,7 +262,11 @@ class LanVoiceSatelliteHub:
         if stopped:
             return {"ok": False, "status": 423, "error": "STOP is latched; only STOP commands accepted"}
 
-        if int(risk_tier) >= 2:
+        # Fail closed on missing or non-integer/out-of-range risk_tier
+        if isinstance(risk_tier, bool) or not isinstance(risk_tier, int) or risk_tier not in (0, 1, 2, 3):
+            return {"ok": False, "status": 400, "error": "risk_tier must be an integer in 0..3"}
+
+        if risk_tier >= 2:
             return {
                 "ok": False,
                 "status": 403,
@@ -237,5 +282,5 @@ class LanVoiceSatelliteHub:
             "satellite_id": reg.satellite_id,
             "room": reg.room_label,
             "desk_id": reg.default_desk,
-            "risk_tier": int(risk_tier),
+            "risk_tier": risk_tier,
         }

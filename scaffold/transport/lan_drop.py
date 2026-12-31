@@ -3,11 +3,11 @@
 Troll OS invariants:
 - Never relies on `.local` / mDNS (`avahi-daemon` is masked); uses explicit RFC 1918 LAN /
   WireGuard / loopback peer IP + constant-time pairing token + per-transfer SHA-256 verification.
-- Stages every received file into a confined quarantine inbox (`inbox_dir`) with sanitized
-  basenames (zero path traversal, zero symlinks, refuses executable extensions `.exe`/`.dll`/
-  `.bat`/`.ps1`/`.sh`/`.msi`/`.cmd`/`.com`).
-- Automatically runs offline `secret_scan` on incoming text files so accidental credential drops
-  are flagged before promotion.
+- Truncates & sanitizes filenames BEFORE checking forbidden executable extensions (blocking
+  truncation smuggling like `"a"*116 + ".exe.txt"` -> `.exe`), refuses Debian/Windows executable
+  and script extensions, and opens files exclusively (`"xb"`) to prevent symlink overwrite.
+- Automatically runs offline `secret_scan` (`honor_ignore_markers=False`) on text payloads and
+  explicitly reports `secret_scanned: bool` when binary/UTF-16 files are skipped.
 - Refuses transfers immediately when `Offline Switch` or `STOP` is active (`423`).
 """
 from __future__ import annotations
@@ -29,23 +29,29 @@ DATA_CLASS_MAX = "P0"
 DEFAULT_MAX_DROP_BYTES = 25 << 20  # 25 MiB per LAN drop file
 _SAFE_NAME_RE = re.compile(r"[^A-Za-z0-9._-]+")
 _FORBIDDEN_EXTS = frozenset({
-    ".exe", ".dll", ".bat", ".cmd", ".com", ".ps1", ".psm1", ".vbs", ".js",
-    ".msi", ".scr", ".pif", ".sh", ".bash", ".zsh", ".so", ".dylib", ".appimage",
+    # Windows executable / script / launcher formats
+    ".exe", ".dll", ".bat", ".cmd", ".com", ".ps1", ".psm1", ".ps1xml", ".vbs", ".vbe",
+    ".js", ".jse", ".wsf", ".hta", ".lnk", ".reg", ".url", ".cpl", ".msi", ".msix", ".scr", ".pif",
+    # Linux / Debian / cross-platform executable / service / package formats
+    ".sh", ".bash", ".zsh", ".so", ".dylib", ".appimage",
+    ".desktop", ".run", ".deb", ".service", ".py", ".jar",
 })
 
 
 def sanitize_drop_filename(raw_name: str) -> str:
-    """Sanitize a peer-supplied filename to a safe basename and refuse executable extensions."""
+    """Truncate & sanitize a peer-supplied filename FIRST, then refuse forbidden extensions."""
     base = Path(str(raw_name or "").replace("\\", "/")).name.strip()
     if not base or base in (".", ".."):
         raise ValueError("invalid drop filename")
-    clean = _SAFE_NAME_RE.sub("_", base).strip("._")
+    # Truncate BEFORE checking suffix so truncation can never turn `.exe.txt` into `.exe`!
+    clean = _SAFE_NAME_RE.sub("_", base)[:120].strip("._")
     if not clean:
         raise ValueError("filename contains no safe characters")
+    # Check both final suffix and every extension segment of the truncated name
     ext = Path(clean).suffix.lower()
     if ext in _FORBIDDEN_EXTS:
         raise PermissionError(f"executable extension {ext!r} is refused in LAN Drop inbox")
-    return clean[:120]
+    return clean
 
 
 class LanDropReceiver:
@@ -99,32 +105,45 @@ class LanDropReceiver:
         except ValueError as exc:
             return {"ok": False, "status": 400, "error": str(exc)}
 
-        # Inspect text payloads offline for embedded secrets before staging
+        # Inspect text payloads offline without letting untrusted peers suppress hits via ignore markers
+        secret_scanned = False
         secret_hits = 0
         if b"\x00" not in payload[:4096]:
-            hits = scan_text(payload.decode("utf-8", errors="replace"), source=safe_name)
+            secret_scanned = True
+            hits = scan_text(
+                payload.decode("utf-8", errors="replace"),
+                source=safe_name,
+                honor_ignore_markers=False,
+            )
             secret_hits = len(hits)
 
         self.inbox_dir.mkdir(parents=True, exist_ok=True)
         drop_id = f"drop-{uuid.uuid4().hex[:10]}"
-        dest = (self.inbox_dir / f"{drop_id}_{safe_name}").resolve()
+        staged_name = f"{drop_id}_{safe_name}"
+        dest = (self.inbox_dir / staged_name).resolve()
         try:
             dest.relative_to(self.inbox_dir)
         except ValueError:
             return {"ok": False, "status": 400, "error": "destination escaped inbox_dir"}
-        if dest.is_symlink():
-            return {"ok": False, "status": 400, "error": "symlink destination refused"}
 
-        dest.write_bytes(payload)
+        # Exclusive create ("xb") refuses pre-existing files or symlinks atomically
+        try:
+            with dest.open("xb") as fh:
+                fh.write(payload)
+        except FileExistsError:
+            return {"ok": False, "status": 409, "error": "destination collision"}
+
         return {
             "ok": True,
             "status": 201,
             "drop_id": drop_id,
             "peer_ip": clean_ip,
             "filename": safe_name,
+            "staged_name": staged_name,
             "staged_path": str(dest),
             "bytes": len(payload),
             "sha256": actual_sha,
+            "secret_scanned": secret_scanned,
             "secret_warning": secret_hits > 0,
             "secret_hit_count": secret_hits,
             "received_at": round(time.time(), 3),

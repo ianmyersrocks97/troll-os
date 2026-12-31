@@ -122,12 +122,14 @@ def validate_rig_against_mesh_bounds(
 
 
 def stage_relative_mesh(input_mesh: Path, output_dir: Path) -> Path:
-    """Copy source mesh into `output_dir` so UniRig extract.py receives a relative path and keeps raw_data.npz isolated."""
+    """Copy source mesh into `output_dir` cleanly (unlinking any pre-existing link first) so raw_data.npz stays isolated."""
     src = Path(input_mesh).resolve()
     out = Path(output_dir).resolve()
     out.mkdir(parents=True, exist_ok=True)
     staged = out / src.name
     if src != staged:
+        if staged.exists() or staged.is_symlink():
+            staged.unlink()
         shutil.copy2(src, staged)
     return staged
 

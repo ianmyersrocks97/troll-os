@@ -1,8 +1,9 @@
-"""Bounded Formal Invariant Model Checker & Lean 4 Spec Exporter (Phase 4 #40 FoldSim/Lean 4).
+"""Bounded Charter Invariant Checker & Lean 4 Spec Sketch Exporter (Phase 4 #40 FoldSim/Lean 4).
 
-Exhaustively verifies Troll OS / HIVE Charter safety invariants across the entire discrete
-transition space in milliseconds (zero external solver required) and exports a standalone
-Lean 4 (`by decide`) theorem specification ready for `lean` verification when installed.
+Checks key discrete Charter safety scenarios across `MacroPadDeck`, `LanVoiceSatelliteHub`,
+`SiteApprovalCardStore`, and `ecosystem.factory.render_nftables_update` (both negative
+refusals AND positive permitted cases so vacuous deny-all bugs cannot slip through), and
+exports a standalone Lean 4 spec sketch (`by decide`) for future formal compilation.
 """
 from __future__ import annotations
 
@@ -28,24 +29,33 @@ class InvariantResult:
 
 
 def _check_a9_and_voice_stop() -> tuple[InvariantResult, InvariantResult]:
-    """Exhaustively check MacroPad + LanVoiceSatelliteHub A9 and voice-STOP invariants."""
+    """Check MacroPadDeck AND LanVoiceSatelliteHub A9 escalation, positive T2 allow, and punctuated voice-STOP."""
     from scaffold.coordinator.macropad_deck import MacroButton, MacroPadDeck
+    from scaffold.voice.lan_satellite import LanVoiceSatelliteHub
 
     deck = MacroPadDeck(pairing_secret="formal-check-secret-1234")
     deck.register_button(MacroButton("btn_t2", "T2 Action", "do_t2", risk_tier=2))
     deck.register_handler("latch_stop", lambda b, e: {"stopped": True})
     deck.register_handler("do_t2", lambda b, e: {"ran": True})
-    deck.register_handler("focus_desk", lambda b, e: {"focused": True})
+
+    hub = LanVoiceSatelliteHub()
+    hub.pair_satellite(
+        satellite_id="dot-formal",
+        room_label="Formal Room",
+        secret="formal-satellite-secret-99",
+        allowed_peer_ip="192.168.1.90",
+        default_desk="omni_terminal",
+    )
 
     a9_states = 0
     a9_ce = None
     stop_states = 0
     stop_ce = None
 
+    # 1. MacroPadDeck matrix: voice never runs T2; keyboard+confirmed+not-stopped MUST succeed (non-vacuous!)
     for mode, stopped, t2_conf in itertools.product(
         ("touch", "pointer", "keyboard", "voice"), (False, True), (False, True)
     ):
-        # 1. Voice must NEVER execute a T2 button, even if t2_confirmed=True
         a9_states += 1
         res_t2 = deck.press(
             "btn_t2",
@@ -54,10 +64,10 @@ def _check_a9_and_voice_stop() -> tuple[InvariantResult, InvariantResult]:
             stopped=stopped,
             t2_confirmed=t2_conf,
         )
-        if mode == "voice" and res_t2["ok"]:
-            a9_ce = {"mode": mode, "stopped": stopped, "t2_conf": t2_conf, "res": res_t2}
+        expected_ok = (mode != "voice") and (not stopped) and t2_conf
+        if bool(res_t2["ok"]) != expected_ok:
+            a9_ce = {"component": "macropad", "mode": mode, "stopped": stopped, "t2_conf": t2_conf, "expected": expected_ok, "res": res_t2}
 
-        # 2. Voice (and all input modes) MUST ALWAYS succeed on STOP when handler is wired
         stop_states += 1
         res_stop = deck.press(
             "btn_stop",
@@ -67,7 +77,30 @@ def _check_a9_and_voice_stop() -> tuple[InvariantResult, InvariantResult]:
             t2_confirmed=t2_conf,
         )
         if not res_stop["ok"]:
-            stop_ce = {"mode": mode, "stopped": stopped, "res": res_stop}
+            stop_ce = {"component": "macropad", "mode": mode, "stopped": stopped, "res": res_stop}
+
+    # 2. LanVoiceSatelliteHub matrix: punctuated STOP phrases x stopped; T2/T3 MUST escalate; T0/T1 allowed when not stopped
+    for phrase, stopped in itertools.product(
+        ("Stop.", "STOP!", "halt!", "emergency stop.", "please stop", "Trollie, stop.", "freeze"),
+        (False, True),
+    ):
+        stop_states += 1
+        res = hub.route_transcript(satellite_id="dot-formal", transcript=phrase, risk_tier=0, stopped=stopped)
+        if not res["ok"] or res.get("action") != "latch_stop":
+            stop_ce = {"component": "lan_satellite", "phrase": phrase, "stopped": stopped, "res": res}
+
+    for tier, stopped in itertools.product((0, 1, 2, 3), (False, True)):
+        a9_states += 1
+        res = hub.route_transcript(satellite_id="dot-formal", transcript="check calendar", risk_tier=tier, stopped=stopped)
+        if stopped:
+            if res["ok"] or res.get("status") != 423:
+                a9_ce = {"component": "lan_satellite", "tier": tier, "stopped": True, "res": res}
+        elif tier >= 2:
+            if res["ok"] or res.get("verdict") != "ESCALATE":
+                a9_ce = {"component": "lan_satellite", "tier": tier, "stopped": False, "res": res}
+        else:
+            if not res["ok"] or res.get("action") != "dispatch_intent":
+                a9_ce = {"component": "lan_satellite", "tier": tier, "stopped": False, "res": res}
 
     return (
         InvariantResult("A9_voice_never_confirms_T2", a9_ce is None, a9_states, a9_ce),
@@ -117,7 +150,7 @@ def _check_offline_switch_flushes_eco_sets() -> InvariantResult:
 
 
 def verify_all_charter_invariants() -> dict[str, Any]:
-    """Run exhaustive bounded model checks over core Troll OS / HIVE Charter invariants."""
+    """Run bounded Charter invariant checks across MacroPad, LAN Satellite, Approval Cards, and Firewall."""
     a9, vstop = _check_a9_and_voice_stop()
     p0 = _check_p0_egress_never_carded()
     offline = _check_offline_switch_flushes_eco_sets()
@@ -133,9 +166,9 @@ def verify_all_charter_invariants() -> dict[str, Any]:
 
 
 def export_lean4_spec() -> str:
-    """Emit a standalone Lean 4 specification proving core Charter invariants via `by decide`."""
-    return """-- Troll OS / HIVE Charter Core Formal Invariants (Lean 4)
--- Generated by scaffold/evals/formal_invariants.py
+    """Emit a standalone Lean 4 specification sketch (not linked to Python runtime; requires `lean` to compile)."""
+    return """-- Troll OS / HIVE Charter Core Formal Invariants — Standalone Lean 4 Spec Sketch
+-- Generated by scaffold/evals/formal_invariants.py (compile with `lean` when installed)
 
 namespace TrollOS.Charter
 
