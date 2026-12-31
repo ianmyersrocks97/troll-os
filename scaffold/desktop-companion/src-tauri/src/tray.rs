@@ -3,7 +3,7 @@
 //! Provides Calm Mode, Sleep/Wake, Mischief toggle, Typing Rhythm toggle,
 //! Color/Mood presets, Center-on-Screen rescue, and Quit.
 
-use crate::AppState;
+use crate::{coordinator, AppState};
 use serde::Serialize;
 use std::sync::Arc;
 use tauri::{
@@ -20,6 +20,16 @@ pub struct TrayCommand {
 }
 
 pub fn setup_tray(app: &AppHandle, state: Arc<AppState>) -> tauri::Result<()> {
+    let ask_trollie_item =
+        MenuItem::with_id(app, "open_ask_trollie", "Open Ask Trollie (Troll OS)", true, None::<&str>)?;
+    let stop_troll_item = MenuItem::with_id(
+        app,
+        "emergency_stop_troll_os",
+        "EMERGENCY STOP (Troll OS)",
+        true,
+        None::<&str>,
+    )?;
+    let sep0 = PredefinedMenuItem::separator(app)?;
     let calm_item = CheckMenuItem::with_id(app, "calm_mode", "Calm Mode", true, false, None::<&str>)?;
     let sleep_item = CheckMenuItem::with_id(app, "sleep_toggle", "Sleep Puddle", true, false, None::<&str>)?;
     let mischief_item =
@@ -66,6 +76,9 @@ pub fn setup_tray(app: &AppHandle, state: Arc<AppState>) -> tauri::Result<()> {
     let menu = Menu::with_items(
         app,
         &[
+            &ask_trollie_item,
+            &stop_troll_item,
+            &sep0,
             &calm_item,
             &sleep_item,
             &mischief_item,
@@ -95,6 +108,17 @@ pub fn setup_tray(app: &AppHandle, state: Arc<AppState>) -> tauri::Result<()> {
         .on_menu_event(move |app, event| {
             let id = event.id().as_ref();
             match id {
+                "open_ask_trollie" => {
+                    let _ = coordinator::open_ask_trollie();
+                }
+                "emergency_stop_troll_os" => {
+                    let _ = coordinator::trigger_stop("Trolly tray emergency STOP");
+                    let next = coordinator::poll_coordinator_status();
+                    if let Ok(mut guard) = state.latest_coordinator.lock() {
+                        *guard = next.clone();
+                    }
+                    let _ = app.emit("trolly://coordinator", &next);
+                }
                 "calm_mode" => {
                     if let Ok(mut cfg) = state.config.lock() {
                         cfg.calm_mode = !cfg.calm_mode;

@@ -57,3 +57,81 @@ apps:
     allowed_extensions: [".aup3", ".wav", ".flac", ".mp3", ".ogg"]
     embedded_script_risk: false
     disable_scripts_args: []
+  obs:
+    label: OBS Studio
+    spdx: GPL-2.0-or-later
+    executables: ["obs", "obs64.exe"]
+    known_windows_paths:
+      - "C:/Program Files/obs-studio/bin/64bit/obs64.exe"
+    allowed_extensions: []
+    embedded_script_risk: false
+    disable_scripts_args: []
+    supports_direct_open: false
+    supports_app_launch: true
+  resolve:
+    label: DaVinci Resolve
+    spdx: Proprietary
+    executables: ["Resolve.exe"]
+    known_windows_paths:
+      - "C:/Program Files/Blackmagic Design/DaVinci Resolve/Resolve.exe"
+    allowed_extensions: []
+    embedded_script_risk: false
+    disable_scripts_args: []
+    supports_direct_open: false
+    supports_app_launch: true
+  obsidian:
+    label: Obsidian
+    spdx: Proprietary
+    executables: ["Obsidian.exe"]
+    known_windows_paths:
+      - "${LOCALAPPDATA}/Programs/Obsidian/Obsidian.exe"
+      - "${LOCALAPPDATA}/Obsidian/Obsidian.exe"
+    allowed_extensions: []
+    embedded_script_risk: false
+    disable_scripts_args: []
+    supports_direct_open: false
+    supports_app_launch: true
+  unity_hub:
+    label: Unity Hub
+    spdx: Proprietary
+    executables: ["Unity Hub.exe"]
+    known_windows_paths:
+      - "C:/Program Files/Unity Hub/Unity Hub.exe"
+    allowed_extensions: []
+    embedded_script_risk: false
+    disable_scripts_args: []
+    supports_direct_open: false
+    supports_app_launch: true
+  chrome:
+    label: Google Chrome
+    spdx: Proprietary
+    executables: ["chrome", "chrome.exe"]
+    known_windows_paths:
+      - "C:/Program Files/Google/Chrome/Application/chrome.exe"
+      - "C:/Program Files (x86)/Google/Chrome/Application/chrome.exe"
+    allowed_extensions: [".html", ".htm", ".pdf", ".svg"]
+    embedded_script_risk: false
+    disable_scripts_args: []
+    supports_app_launch: true
+  edge:
+    label: Microsoft Edge
+    spdx: Proprietary
+    executables: ["msedge", "msedge.exe"]
+    known_windows_paths:
+      - "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe"
+      - "C:/Program Files/Microsoft/Edge/Application/msedge.exe"
+    allowed_extensions: [".html", ".htm", ".pdf", ".svg"]
+    embedded_script_risk: false
+    disable_scripts_args: []
+    supports_app_launch: true
+  vscode:
+    label: Visual Studio Code
+    spdx: MIT
+    executables: ["Code.exe"]
+    known_windows_paths:
+      - "${LOCALAPPDATA}/Programs/Microsoft VS Code/Code.exe"
+      - "C:/Program Files/Microsoft VS Code/Code.exe"
+    allowed_extensions: [".py", ".js", ".ts", ".mjs", ".json", ".md", ".yaml", ".yml", ".txt", ".html", ".css"]
+    embedded_script_risk: true
+    disable_scripts_args: ["--disable-extensions"]
+    supports_app_launch: true

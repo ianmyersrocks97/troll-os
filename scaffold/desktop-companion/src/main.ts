@@ -4,7 +4,7 @@ import { MOOD_PALETTES, TrollyStateMachine } from "./ai/stateMachine";
 import { GooRenderer } from "./renderer/gooRenderer";
 import { DualRippleSvgRenderer, DualStyleRipple } from "./renderer/dualStyleRipple";
 import { isTauriRuntime, TrollyBridge } from "./bridge/tauriBridge";
-import type { CursorSample, MoodPresetId, RuntimeConfig, WindowLedge } from "./types";
+import type { CoordinatorStatus, CursorSample, MoodPresetId, RuntimeConfig, WindowLedge } from "./types";
 
 const MOOD_ORDER: MoodPresetId[] = [
   "ocean",
@@ -44,6 +44,14 @@ async function bootstrap(): Promise<void> {
 
   let ledges: WindowLedge[] = [];
   let cursor: CursorSample | null = null;
+  let coordinatorStatus: CoordinatorStatus = {
+    connected: false,
+    stopped: false,
+    activeJobs: 0,
+    baseUrl: null,
+    launchUrl: null,
+    summary: "Troll OS: Offline",
+  };
   let config: RuntimeConfig = {
     calmMode: false,
     sleeping: false,
@@ -93,6 +101,12 @@ async function bootstrap(): Promise<void> {
       const next = { width: Math.max(240, width), height: Math.max(200, height) };
       physics.setViewport(next);
       renderer.resize(next);
+    },
+    onCoordinatorStatus: (status) => {
+      coordinatorStatus = status;
+      if (status.stopped) {
+        config = { ...config, calmMode: true, mischiefEnabled: false };
+      }
     },
   });
 
@@ -146,6 +160,13 @@ async function bootstrap(): Promise<void> {
   };
   svg.addEventListener("pointerup", finishDrag);
   svg.addEventListener("pointercancel", finishDrag);
+
+  // Double-clicking Trolly opens Ask Trollie in Troll OS.
+  svg.addEventListener("dblclick", (e) => {
+    if (physics.containsPoint(e.clientX, e.clientY, 22)) {
+      bridge.openAskTrollie();
+    }
+  });
 
   // Browser-only standalone dev controls (never shown in the live Tauri desktop overlay).
   let demoLedgeOn = false;
@@ -226,7 +247,7 @@ async function bootstrap(): Promise<void> {
     renderer.render(postSnap, directive, palette, cursor, dt);
 
     if (devStateLabel) {
-      devStateLabel.textContent = `${directive.mode} | ${MOOD_PALETTES[config.moodPreset].label}`;
+      devStateLabel.textContent = `${directive.mode} | ${MOOD_PALETTES[config.moodPreset].label} | ${coordinatorStatus.summary}`;
     }
 
     requestAnimationFrame(tick);

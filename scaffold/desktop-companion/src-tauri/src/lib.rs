@@ -1,3 +1,4 @@
+pub mod coordinator;
 pub mod input_monitor;
 pub mod tray;
 pub mod window_poller;
@@ -46,6 +47,7 @@ pub struct AppState {
     pub ignoring_cursor: AtomicBool,
     pub latest_ledges: Mutex<Vec<window_poller::WindowLedge>>,
     pub screen_metrics: Mutex<ScreenMetrics>,
+    pub latest_coordinator: Mutex<coordinator::CoordinatorStatus>,
 }
 
 impl Default for AppState {
@@ -61,6 +63,7 @@ impl Default for AppState {
                 height: 720.0,
                 scale_factor: 1.0,
             }),
+            latest_coordinator: Mutex::new(coordinator::CoordinatorStatus::default()),
         }
     }
 }
@@ -111,10 +114,48 @@ fn get_screen_metrics(state: tauri::State<'_, Arc<AppState>>) -> ScreenMetrics {
         })
 }
 
+#[tauri::command]
+fn get_coordinator_status(
+    state: tauri::State<'_, Arc<AppState>>,
+) -> coordinator::CoordinatorStatus {
+    state
+        .latest_coordinator
+        .lock()
+        .map(|g| g.clone())
+        .unwrap_or_default()
+}
+
+#[tauri::command]
+fn open_ask_trollie() -> Result<String, String> {
+    coordinator::open_ask_trollie()
+}
+
+#[tauri::command]
+fn trigger_coordinator_stop(
+    app: tauri::AppHandle,
+    state: tauri::State<'_, Arc<AppState>>,
+) -> Result<String, String> {
+    let msg = coordinator::trigger_stop("Trolly overlay emergency STOP")?;
+    let next = coordinator::poll_coordinator_status();
+    if let Ok(mut guard) = state.latest_coordinator.lock() {
+        *guard = next.clone();
+    }
+    let _ = app.emit("trolly://coordinator", &next);
+    Ok(msg)
+}
+
 /// Harmless, bounded cursor nudge for Mischief Mode. Refuses to move the cursor
-/// when Calm Mode is on or Mischief Mode is disabled.
+/// when Calm Mode is on, Mischief Mode is disabled, or Troll OS STOP is latched.
 #[tauri::command]
 fn nudge_cursor(state: tauri::State<'_, Arc<AppState>>, dx: i32, dy: i32) -> bool {
+    let stopped = state
+        .latest_coordinator
+        .lock()
+        .map(|c| c.stopped)
+        .unwrap_or(false);
+    if stopped {
+        return false;
+    }
     let allowed = state
         .config
         .lock()
@@ -169,6 +210,9 @@ pub fn run() {
             get_ledges,
             get_runtime_config,
             get_screen_metrics,
+            get_coordinator_status,
+            open_ask_trollie,
+            trigger_coordinator_stop,
             nudge_cursor,
         ])
         .setup(move |app| {
@@ -211,6 +255,7 @@ pub fn run() {
 
                 window_poller::spawn_window_poller(handle.clone(), window.clone(), state.clone());
                 input_monitor::spawn_input_monitor(handle.clone(), state.clone());
+                coordinator::spawn_coordinator_poller(handle.clone(), state.clone());
             }
 
             tray::setup_tray(&handle, state.clone())?;
