@@ -143,6 +143,8 @@ class IntentJobs:
         self.changed = changed
         self._cancels = {}
         self._lock = threading.Lock()
+        # Serialize heavy GPU/media/sequential jobs so only one heavy job runs at a time on a 16 GB PC.
+        self._heavy_lock = threading.Lock()
 
     def busy(self):
         with self._lock:
@@ -329,9 +331,14 @@ class IntentJobs:
             return task
 
     def _run(self, pid, tid, graph, spec, gen, signal):
+        from scaffold.coordinator.desk_live_feed import build_artifact_preview, build_job_schedule, get_live_registry
+
         def stop():
             return signal.is_set() or self.stale(gen)
 
+        live = get_live_registry()
+        schedule = list(spec.get("schedule") or [])
+        live_started = False
         try:
             with closing(self.factory()) as ts, _tx(ts, lambda: self.guard(gen)):
                 task = ts.for_intents(pid).get_task(tid)
@@ -341,31 +348,72 @@ class IntentJobs:
                 _transition(ts, task, "running", "Working locally…")
             self.changed()
             recipe = spec.get("recipe")
+            if not schedule and recipe:
+                schedule = build_job_schedule(recipe)
+            if live and schedule:
+                live.start_job(tid, task["goal"], schedule, str(spec.get("readback_summary") or ""))
+                live_started = True
             code_state = None
+            live_ctx = {"task_id": tid, "schedule": schedule}
             if recipe and recipe["action"] == "code_memory":
                 from . import code_memory
                 with closing(self.factory()) as ts:
                     code_state = {"prior": code_memory.snapshot(ts, pid)}
-                drivers = studio_drivers(recipe, stop, code_state)
+                drivers = studio_drivers(recipe, stop, code_state, live_ctx=live_ctx)
             else:
-                drivers = studio_drivers(recipe, stop) if recipe else desk_drivers()
-            with tempfile.TemporaryDirectory(prefix="hx-genie-", suffix="-") as root:
-                graph["agent"]["sandbox_root"] = root
-                report = eg.run(graph, drivers, should_stop=stop)
-                if stop() or graph.get("status") != "completed":
+                drivers = studio_drivers(recipe, stop, live_ctx=live_ctx) if recipe else desk_drivers()
+            is_heavy = bool(recipe and recipe["action"] in ("engine", "sequential_plan", "film", "sculta"))
+            is_seq = bool(recipe and recipe["action"] == "sequential_plan")
+            heavy_guard = self._heavy_lock if is_heavy else nullcontext()
+            with heavy_guard:
+                if stop():
                     raise ActionError("This run was interrupted.")
-                last = eg.order(graph)[-1]
-                path = eg.finished(graph).get(last["node_id"])
-                if (not path or path.suffix not in TYPES or not re.fullmatch(r"[a-zA-Z0-9_.-]{1,96}", path.name)
-                        or not 0 < path.stat().st_size <= MAX_OUTPUT):
-                    raise ActionError("The engine did not return a supported file under 32 MiB.")
-                raw = path.read_bytes()
-                digest = hashlib.sha256(raw).hexdigest()
-                if not hmac.compare_digest(digest, last["state"]["artifact_sha256"]):
-                    raise ActionError("Output verification failed. No file was published.")
-                item = {"id": "result", "name": path.name, "type": TYPES[path.suffix],
-                        "bytes": len(raw), "sha256": digest}
-                encoded = base64.b64encode(raw).decode("ascii")
+                if live_started and not is_seq and schedule:
+                    aid = schedule[0]["archetype_id"]
+                    live.update_step(
+                        tid, 1,
+                        status="running",
+                        progress_pct=20,
+                        status_line=f"Building at {schedule[0]['desk_label']} · {schedule[0]['software']}",
+                        log_line=f"Started {schedule[0]['software']} ({schedule[0]['pantheon_seat']})",
+                    )
+                    if live.is_watching(aid):
+                        live.update_step(
+                            tid, 1,
+                            status="running",
+                            progress_pct=55,
+                            status_line=f"Streaming live preview · {schedule[0]['software']} (slightly slower while watching)",
+                            log_line="Live desk viewer open — capturing live build preview (slightly slower).",
+                        )
+                        time.sleep(0.12)
+                        if stop():
+                            raise ActionError("This run was interrupted.")
+                with tempfile.TemporaryDirectory(prefix="hx-genie-", suffix="-") as root:
+                    graph["agent"]["sandbox_root"] = root
+                    report = eg.run(graph, drivers, should_stop=stop)
+                    if stop() or graph.get("status") != "completed":
+                        raise ActionError("This run was interrupted.")
+                    last = eg.order(graph)[-1]
+                    path = eg.finished(graph).get(last["node_id"])
+                    if (not path or path.suffix not in TYPES or not re.fullmatch(r"[a-zA-Z0-9_.-]{1,96}", path.name)
+                            or not 0 < path.stat().st_size <= MAX_OUTPUT):
+                        raise ActionError("The engine did not return a supported file under 32 MiB.")
+                    raw = path.read_bytes()
+                    digest = hashlib.sha256(raw).hexdigest()
+                    if not hmac.compare_digest(digest, last["state"]["artifact_sha256"]):
+                        raise ActionError("Output verification failed. No file was published.")
+                    item = {"id": "result", "name": path.name, "type": TYPES[path.suffix],
+                            "bytes": len(raw), "sha256": digest}
+                    encoded = base64.b64encode(raw).decode("ascii")
+                    if live_started and not is_seq and schedule:
+                        live.update_step(
+                            tid, 1,
+                            status="done",
+                            progress_pct=100,
+                            status_line=f"Ready · {path.name}",
+                            preview=build_artifact_preview(path),
+                            log_line=f"Completed {path.name} ({len(raw):,} bytes)",
+                        )
             # Construct a portable receipt only after the verified result exists.
             # Never place user input bytes, names or arbitrary fields in it.
             slot = None
@@ -403,16 +451,24 @@ class IntentJobs:
                     if spec.get("circle_use_id"):
                         from scaffold.coordinator.circles import finish_circle_use
                         finish_circle_use(ts, pid, current)
+                    if live_started:
+                        live.finish_job(tid, "done", "Ready · " + item["name"])
                     return current
         except RecoveryRequired:
             from scaffold.gateway.creator import ERRORS
+            if live_started:
+                live.finish_job(tid, "cancelled" if stop() else "failed", ERRORS["cleanup"])
             return self._finish_error(pid, tid, "cancelled" if stop() else "failed",
                                       ERRORS["cleanup"], blocked=True, recovery=True, kind=review_kind(spec, graph))
         except Exception as exc:
             if stop() or isinstance(exc, HTTPException) and exc.status_code in (403, 409, 423):
+                if live_started:
+                    live.finish_job(tid, "cancelled", "Stopped or profile changed. No file was published.")
                 return self._finish_error(pid, tid, "cancelled", "Stopped or profile changed. No file was published.")
             reason = (str(exc) if isinstance(exc, ActionError) else
                       f"The local engine stopped ({type(exc).__name__}). No verified output was saved.")
+            if live_started:
+                live.finish_job(tid, "failed", reason)
             return self._finish_error(pid, tid, "failed", reason, blocked=isinstance(exc, ActionBlocked), kind=review_kind(spec, graph))
         finally:
             with self._lock:

@@ -289,6 +289,8 @@ def build_router(ctx: dict[str, Any]) -> APIRouter:
         from scaffold.coordinator.task_store import TaskStore
         return TaskStore(state_root, passphrase=ctx.get("passphrase"), recovery_code=ctx.get("recovery_code"))
 
+    from scaffold.coordinator.desk_live_feed import LiveDeskRegistry, assign_recipe_step, build_job_schedule
+    live_desks = ctx.get("live_desks") or LiveDeskRegistry()
     jobs = IntentJobs(ctx.get("open_tasks") or _new_tasks, _is_stale_or_blocked, _commit_guard,
                       ctx.get("intent_changed", lambda: None), ctx.get("tuner"))
     jobs.recover(stopped=ctx["is_stopped"]())
@@ -304,39 +306,75 @@ def build_router(ctx: dict[str, Any]) -> APIRouter:
     clar_secret = ctx.get("clarification_secret") or os.urandom(32)
 
     def _prepare_plan(body, gen, pid):
+        from .trollie_dialogue import (
+            _ABORT_RE, build_clarification_reply, build_readback_summary,
+            looks_unintelligible, normalize_slang, verify_dialogue_token,
+        )
         text = body.get("text", "")
         if not isinstance(text, str) or "\x00" in text or ("text" in body) == ("recipe" in body):
             raise HTTPException(400, "Provide one text request or one saved tool.")
+        original_user_text = text
         clar_binding = (clar_secret, pid, gen)
+        dialogue_session: dict[str, Any] | None = None
+        extra_model_calls = 0
         if "clarification_context" in body:
             clar_ctx = body["clarification_context"]
-            from .layman_clarifier import evaluate_layman_request, sanitize_clarification_context
-            try:
-                clar_ctx = sanitize_clarification_context(clar_ctx, binding=clar_binding)
-            except ValueError as exc:
-                raise HTTPException(400, str(exc)) from None
-            if "recipe" in body or "parent_task_id" in body or "input_files" in body or "arguments" in body:
-                raise HTTPException(400, "Clarify a plain-text request without attachments or recipes.")
-            step = evaluate_layman_request(text, clarification_context=clar_ctx, binding=clar_binding)
-            if step and step["action"] == "desktop_picker":
-                return {
-                    "status": "needs_input",
-                    "requires_approval": False,
-                    "why_line": step["why_line"],
-                    "clarification": None,
-                    "desktop_picker_query": step["desktop_picker_query"],
-                    "model_calls": 0,
-                }, {}
-            if step and step["action"] in ("abort", "clarify"):
-                return {
-                    "status": "needs_input",
-                    "requires_approval": False,
-                    "why_line": step["why_line"],
-                    "clarification": step.get("clarification"),
-                    "model_calls": 0,
-                }, {}
-            if step and step["action"] == "resolved":
-                text = step["canonical_text"]
+            if isinstance(clar_ctx, dict) and clar_ctx.get("kind") == "trollie_dialogue_v1":
+                if "recipe" in body or "parent_task_id" in body or "input_files" in body or "arguments" in body:
+                    raise HTTPException(400, "Clarify a plain-text request without attachments or recipes.")
+                try:
+                    verified = verify_dialogue_token(clar_ctx, clar_secret, pid, gen)
+                except ValueError as exc:
+                    raise HTTPException(400, str(exc)) from None
+                assert verified is not None
+                if _ABORT_RE.match(text.strip()):
+                    return build_clarification_reply(
+                        original_text=verified["original_text"],
+                        latest_text=text,
+                        prior_history=verified["history"],
+                        round_num=verified["round"],
+                        secret=clar_secret, pid=pid, gen=gen,
+                        router=None, data_class=body.get("data_class") or "P0",
+                    ), {}
+                hist = [dict(h) for h in verified["history"]]
+                if hist and not hist[-1].get("a"):
+                    hist[-1]["a"] = text.strip()[:600]
+                else:
+                    hist.append({"q": "Follow-up", "a": text.strip()[:600]})
+                dialogue_session = {
+                    "original_text": verified["original_text"],
+                    "history": hist,
+                    "round": int(verified["round"]),
+                }
+                original_user_text = f"{verified['original_text']} ({text.strip()})"
+            else:
+                from .layman_clarifier import evaluate_layman_request, sanitize_clarification_context
+                try:
+                    clar_ctx = sanitize_clarification_context(clar_ctx, binding=clar_binding)
+                except ValueError as exc:
+                    raise HTTPException(400, str(exc)) from None
+                if "recipe" in body or "parent_task_id" in body or "input_files" in body or "arguments" in body:
+                    raise HTTPException(400, "Clarify a plain-text request without attachments or recipes.")
+                step = evaluate_layman_request(text, clarification_context=clar_ctx, binding=clar_binding)
+                if step and step["action"] == "desktop_picker":
+                    return {
+                        "status": "needs_input",
+                        "requires_approval": False,
+                        "why_line": step["why_line"],
+                        "clarification": None,
+                        "desktop_picker_query": step["desktop_picker_query"],
+                        "model_calls": 0,
+                    }, {}
+                if step and step["action"] in ("abort", "clarify"):
+                    return {
+                        "status": "needs_input",
+                        "requires_approval": False,
+                        "why_line": step["why_line"],
+                        "clarification": step.get("clarification"),
+                        "model_calls": 0,
+                    }, {}
+                if step and step["action"] == "resolved":
+                    text = step["canonical_text"]
         spec = {}
         try:
             previous = None
@@ -354,6 +392,33 @@ def build_router(ctx: dict[str, Any]) -> APIRouter:
                 raise ActionError("Attach files and settings to a new request.")
             if len(text) > 8000:
                 raise ActionError("Use a shorter request or attach the contents as a file.")
+
+            def _try_resolve_local(candidate: str, *, allow_slang: bool = True) -> dict[str, Any] | None:
+                from .code_memory import known_symbol
+                from .operation_intent import resolve_request
+                from .sequential_planner import is_compound_request, plan_sequential, recognize_f18_studio
+
+                found = None
+                if not custom and is_compound_request(candidate):
+                    found = plan_sequential(candidate, body, get_planner().router, data_class=body.get("data_class") or "P0")
+                if found is None and not custom:
+                    found = recognize_f18_studio(candidate)
+                if found is None:
+                    found = resolve_request(candidate, body, code_match=lambda term: known_symbol(jobs, pid, term))
+                if found is None and allow_slang and not custom:
+                    norm_cand, was_slang = normalize_slang(candidate)
+                    if was_slang and norm_cand:
+                        try:
+                            if is_compound_request(norm_cand):
+                                found = plan_sequential(norm_cand, body, get_planner().router, data_class=body.get("data_class") or "P0")
+                            if found is None:
+                                found = recognize_f18_studio(norm_cand)
+                            if found is None:
+                                found = resolve_request(norm_cand, body, code_match=lambda term: known_symbol(jobs, pid, term))
+                        except (ActionError, RequestHint):
+                            found = None
+                return found
+
             if "recipe" in body:
                 recipe = portable_recipe(body["recipe"])
                 if slot_request:
@@ -371,8 +436,8 @@ def build_router(ctx: dict[str, Any]) -> APIRouter:
                     return {"status": "needs_input", "requires_approval": False, "why_line": scouted["say"], "model_calls": 0}, {}
                 recipe = {"version": 1, "action": "scout", "params": scouted["params"]}
             else:
-                from .operation_intent import example_help, explicit_operation, resolve_request
-                if not custom:
+                from .operation_intent import example_help, explicit_operation
+                if not custom and dialogue_session is None:
                     cmd_fn = getattr(ctx.get("models"), "command", None)
                     if callable(cmd_fn) and (said := cmd_fn(text)):
                         return {"status": "needs_input", "requires_approval": False, **said}, {}
@@ -387,8 +452,42 @@ def build_router(ctx: dict[str, Any]) -> APIRouter:
                         }, {}
                     if help_text := example_help(text):
                         return {"status": "needs_input", "requires_approval": False, "why_line": help_text, "model_calls": 0}, {}
-                from .code_memory import known_symbol
-                recipe = resolve_request(text, body, code_match=lambda term: known_symbol(jobs, pid, term))
+                recipe = _try_resolve_local(text)
+                if recipe is None and dialogue_session is not None:
+                    # Also try combining the original request with the user's clarification reply.
+                    combined_try = f"{dialogue_session['original_text']} {text.strip()}".strip()
+                    try:
+                        recipe = _try_resolve_local(combined_try)
+                    except (ActionError, RequestHint):
+                        recipe = None
+                    if recipe is None:
+                        clar_res = build_clarification_reply(
+                            original_text=dialogue_session["original_text"],
+                            latest_text=text,
+                            prior_history=dialogue_session["history"],
+                            round_num=dialogue_session["round"],
+                            secret=clar_secret, pid=pid, gen=gen,
+                            router=get_planner().router,
+                            data_class=body.get("data_class") or "P0",
+                        )
+                        extra_model_calls += int(clar_res.get("model_calls") or 0)
+                        if clar_res.get("status") == "resolved":
+                            try:
+                                recipe = _try_resolve_local(clar_res["canonical_text"])
+                            except (ActionError, RequestHint):
+                                recipe = None
+                            if recipe is None:
+                                return build_clarification_reply(
+                                    original_text=dialogue_session["original_text"],
+                                    latest_text=text,
+                                    prior_history=dialogue_session["history"],
+                                    round_num=dialogue_session["round"],
+                                    secret=clar_secret, pid=pid, gen=gen,
+                                    router=None,
+                                    data_class=body.get("data_class") or "P0",
+                                ), {}
+                        else:
+                            return clar_res, {}
             if "circle_use_id" in body:
                 ticket = body["circle_use_id"]
                 if ("recipe" not in body or not isinstance(ticket, str)
@@ -399,12 +498,21 @@ def build_router(ctx: dict[str, Any]) -> APIRouter:
                 if recipe["action"] == "code_memory":
                     from .code_memory import bind
                     bind(jobs, pid, recipe["params"])
+                schedule = build_job_schedule(recipe)
+                readback = build_readback_summary(original_user_text, recipe, schedule)
                 spec["recipe"] = recipe
+                spec["schedule"] = schedule
+                spec["readback_summary"] = readback
                 if "circle_use_id" in spec:
                     jobs.check_ticket(pid, spec)
                 binding = _graph_sha256({"settings": spec, "profile": pid, "generation": gen,
                                          "session": jobs.session, "request": text})
-                return studio_plan(recipe, binding), spec
+                planned_out = studio_plan(recipe, binding)
+                planned_out["schedule"] = schedule
+                planned_out["readback_summary"] = readback
+                if extra_model_calls:
+                    planned_out["model_calls"] = int(planned_out.get("model_calls") or 0) + extra_model_calls
+                return planned_out, spec
             if previous:
                 raise ActionError("Describe a change to the selected tool or start a new request.")
             if not custom:
@@ -418,9 +526,20 @@ def build_router(ctx: dict[str, Any]) -> APIRouter:
                         "status": "needs_input",
                         "requires_approval": False,
                         "why_line": guided["why_line"],
+                        "readback_summary": f"I caught '{text.strip()[:90]}', and there are a few local desks that could handle it — pick one or tell me a bit more.",
                         "clarification": guided.get("clarification"),
                         "model_calls": 0,
                     }, {}
+                if looks_unintelligible(text):
+                    return build_clarification_reply(
+                        original_text=text,
+                        latest_text=text,
+                        prior_history=[],
+                        round_num=1,
+                        secret=clar_secret, pid=pid, gen=gen,
+                        router=None,
+                        data_class=body.get("data_class") or "P0",
+                    ), {}
             if not custom and ctx.get("models") and (said := ctx["models"].talk(text, ctx["get_intent_router"](), body.get("data_class"))):
                 return {"status": "needs_input", "requires_approval": False, **said}, {}
             bindings = []
@@ -428,19 +547,45 @@ def build_router(ctx: dict[str, Any]) -> APIRouter:
                                          confidence=float(body.get("confidence", 1.0)),
                                          private_binding=bindings.append)
             if planned.get("status") == "declined" and not custom:
-                from .layman_clarifier import evaluate_layman_request
-                try:
-                    guided = evaluate_layman_request(text, force_clarify=True, binding=clar_binding)
-                except ValueError:
-                    raise HTTPException(400, "Could not safely check this request. Rephrase in plain text.") from None
-                if guided and guided["action"] == "clarify":
-                    return {
-                        "status": "needs_input",
-                        "requires_approval": False,
-                        "why_line": guided["why_line"],
-                        "clarification": guided.get("clarification"),
-                        "model_calls": planned.get("model_calls", 0),
-                    }, {}
+                clar_res = build_clarification_reply(
+                    original_text=text,
+                    latest_text=text,
+                    prior_history=[],
+                    round_num=1,
+                    secret=clar_secret, pid=pid, gen=gen,
+                    router=get_planner().router,
+                    data_class=body.get("data_class") or "P0",
+                )
+                total_calls = int(planned.get("model_calls") or 0) + int(clar_res.get("model_calls") or 0)
+                if clar_res.get("status") == "resolved":
+                    try:
+                        resolved_recipe = _try_resolve_local(clar_res["canonical_text"])
+                    except (ActionError, RequestHint):
+                        resolved_recipe = None
+                    if resolved_recipe is not None:
+                        schedule = build_job_schedule(resolved_recipe)
+                        readback = build_readback_summary(original_user_text, resolved_recipe, schedule)
+                        spec["recipe"] = resolved_recipe
+                        spec["schedule"] = schedule
+                        spec["readback_summary"] = readback
+                        binding = _graph_sha256({"settings": spec, "profile": pid, "generation": gen,
+                                                 "session": jobs.session, "request": clar_res["canonical_text"]})
+                        planned_out = studio_plan(resolved_recipe, binding)
+                        planned_out["schedule"] = schedule
+                        planned_out["readback_summary"] = readback
+                        planned_out["model_calls"] = int(planned_out.get("model_calls") or 0) + total_calls
+                        return planned_out, spec
+                    clar_res = build_clarification_reply(
+                        original_text=text,
+                        latest_text=text,
+                        prior_history=[],
+                        round_num=1,
+                        secret=clar_secret, pid=pid, gen=gen,
+                        router=None,
+                        data_class=body.get("data_class") or "P0",
+                    )
+                clar_res["model_calls"] = total_calls
+                return clar_res, {}
             if planned.get("graph") and planned.get("requires_approval"):
                 public = checked_graph(planned["graph"], _default_drivers())
                 try:
@@ -452,11 +597,18 @@ def build_router(ctx: dict[str, Any]) -> APIRouter:
                 # Always name the actual registered action and bind its exact inputs.
                 for node in public["nodes"]:
                     node["layer1_plain_english"] = LABELS[node["layer3_execution"]["tool_name"]]
+                last_tool = public["nodes"][-1]["layer3_execution"]["tool_name"]
+                schedule = [assign_recipe_step({"version": 1, "action": last_tool, "params": {}}, step_num=1)]
+                readback = build_readback_summary(original_user_text, {"action": last_tool, "params": {}}, schedule)
                 public["intent"]["input_sha256"] = _graph_sha256(
                     {"execution": execution, "profile": pid, "generation": gen,
                      "session": jobs.session, "request": text})
                 spec["execution_graph"] = execution
+                spec["schedule"] = schedule
+                spec["readback_summary"] = readback
                 planned["graph"] = public
+                planned["schedule"] = schedule
+                planned["readback_summary"] = readback
                 planned.pop("proposal", None)  # The coordinator issues one authoritative T2 proposal.
             return planned, spec
         except RequestHint as exc:
@@ -522,7 +674,7 @@ def build_router(ctx: dict[str, Any]) -> APIRouter:
             ):
                 graph = out["graph"]
                 plan_sha256 = _graph_sha256(graph)
-                steps = [
+                steps = out.get("sequential_steps") or [
                     str(n.get("layer1_plain_english") or n.get("node_id") or "")
                     for n in (graph.get("nodes") or [])
                     if isinstance(n, dict)
@@ -666,12 +818,24 @@ def build_router(ctx: dict[str, Any]) -> APIRouter:
             task = done.pop().result()
         with _bound_profile(gen):
             _recheck_guest()
+            sched = spec.get("schedule") or []
+            if sched:
+                chain = " -> ".join(f"Step {s['step']} {s['desk_label']} ({s['pantheon_seat']} · {s['software']})" for s in sched)
+                start_conf = (
+                    f"Confirmed and started! Running {len(sched)} step(s) in order: {chain}. "
+                    "Walk up to any desk or open Live Desk View to watch it build."
+                )
+            else:
+                start_conf = f"Confirmed and started: {task.get('goal') or 'local desk job'}."
             return JSONResponse({
                 **job_result(task),
                 "input_modality": modality,
                 "plan_sha256": expected_sha,
                 "proposal": row,
                 "graph": saved["graph"],
+                "schedule": sched,
+                "readback_summary": spec.get("readback_summary") or "",
+                "start_confirmation": start_conf,
             }, headers={"Cache-Control": "no-store, private"})
 
     @router.get("/intent/jobs/{task_id}")
@@ -695,6 +859,30 @@ def build_router(ctx: dict[str, Any]) -> APIRouter:
                 "Content-Disposition": 'attachment; filename="' + item["name"] + '"',
                 "Content-Security-Policy": "default-src 'none'; sandbox",
             })
+
+    @router.get("/desks")
+    async def comp_desks(request: Request):
+        guard_user(request, ctx, private=False)
+        from .sequential_planner import specialist_desk_inventory
+        return JSONResponse({"ok": True, "desks": await asyncio.to_thread(specialist_desk_inventory)},
+                            headers={"Cache-Control": "no-store, private"})
+
+    @router.get("/desks/live")
+    async def comp_desks_live(request: Request):
+        guard_user(request, ctx, private=False)
+        return JSONResponse(live_desks.snapshot(), headers={"Cache-Control": "no-store, private"})
+
+    @router.post("/desks/{archetype_id}/watch")
+    async def comp_desk_watch(request: Request, archetype_id: str):
+        guard_mutating(request, ctx)
+        body = await read_json(request, max_bytes=512, allowed=("watching",), required=("watching",))
+        if not isinstance(body["watching"], bool):
+            raise HTTPException(status_code=400, detail="watching must be a boolean")
+        try:
+            snap = live_desks.set_watching(archetype_id, body["watching"])
+        except KeyError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from None
+        return JSONResponse({"ok": True, "desk": snap}, headers={"Cache-Control": "no-store, private"})
 
     @router.get("/profiles/status")
     async def profiles_status(request: Request):

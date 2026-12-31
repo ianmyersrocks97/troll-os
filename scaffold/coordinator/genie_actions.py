@@ -106,6 +106,12 @@ def describe(recipe):
         return operation_label(recipe["params"])
     if recipe["action"] == "scout":
         return recipe["params"]["label"]
+    if recipe["action"] == "f18_studio":
+        from .sequential_planner import describe_f18
+        return describe_f18(recipe["params"])
+    if recipe["action"] == "sequential_plan":
+        from .sequential_planner import describe_sequential
+        return describe_sequential(recipe["params"])
     label = LABELS[recipe["action"]]
     p = recipe["params"]
     if recipe["action"] == "sculta":
@@ -228,19 +234,35 @@ def studio_plan(recipe, binding):
         if not available():
             raise ActionError("This device needs the verified Sculta CLI to create this part.")
     label = describe(recipe)
+    nodes = [{"node_id": "step_1", "depends_on": [], "layer1_plain_english": label,
+              "layer2_param_refs": [], "layer3_execution": {"engine": "mcp_tool",
+              "tool_name": name, "command_template": name + "()", "deterministic": False}}]
+    model_calls = 0
+    planner = "studio"
+    if name == "sequential_plan":
+        from .sequential_planner import step_labels
+        labels = step_labels(recipe["params"])
+        model_calls = int(recipe["params"].get("model_calls") or 0)
+        planner = str(recipe["params"].get("planner_model") or "sequential")
+        # Keep one verifiable execution node whose layer1 summary lists all sequential steps,
+        # and expose per-step labels in the plan response for clear T2 Plan Review.
+        nodes[0]["layer1_plain_english"] = " | ".join(labels)[:256]
     graph = {
         "graph_id": str(uuid.uuid4()), "schema_version": "1.0.0", "status": "draft",
         "agent": {"pantheon_id": "daedalus", "mcp_server": "studio"},
         "intent": {"raw_dialogue": "", "input_sha256": binding, "distilled_prompt": name,
-                   "deliverable_summary": label},
+                   "deliverable_summary": label[:512]},
         "parameters": {},
-        "nodes": [{"node_id": "step_1", "depends_on": [], "layer1_plain_english": label,
-                   "layer2_param_refs": [], "layer3_execution": {"engine": "mcp_tool",
-                   "tool_name": name, "command_template": name + "()", "deterministic": False}}],
+        "nodes": nodes,
     }
     eg.validate(graph, studio_drivers(recipe, lambda: False))
-    return {"status": "planned", "stage": "deterministic", "planner": "studio", "data_class": "P0",
-            "model_calls": 0, "requires_approval": True, "why_line": label, "graph": graph}
+    planned = {"status": "planned", "stage": "local_sequential" if model_calls else "deterministic",
+               "planner": planner, "data_class": "P0",
+               "model_calls": model_calls, "requires_approval": True, "why_line": label, "graph": graph}
+    if name == "sequential_plan":
+        from .sequential_planner import step_labels
+        planned["sequential_steps"] = step_labels(recipe["params"])
+    return planned
 
 
 def _source_text(args):
@@ -304,7 +326,7 @@ def desk_drivers() -> eg.Drivers:
     return {"desk": {name: driver(name) for name in TEXT_ACTIONS}}
 
 
-def studio_drivers(recipe, stop, code_state=None) -> eg.Drivers:
+def studio_drivers(recipe, stop, code_state=None, live_ctx=None) -> eg.Drivers:
     name = recipe["action"]
 
     def invoke(args, inputs, out):
@@ -325,6 +347,16 @@ def studio_drivers(recipe, stop, code_state=None) -> eg.Drivers:
         if name == "scout":
             from scaffold.scout.scout import run as run_scout
             return run_scout(params, out, stop)
+        if name == "f18_studio":
+            from .sequential_planner import run_f18
+            return run_f18(params, out, stop)
+        if name == "sequential_plan":
+            from .sequential_planner import run_sequential
+            return run_sequential(
+                params, out, stop,
+                task_id=live_ctx.get("task_id") if isinstance(live_ctx, dict) else None,
+                schedule=live_ctx.get("schedule") if isinstance(live_ctx, dict) else None,
+            )
         if name in TEXT_ACTIONS:
             return _desk(name, params, [], out)
         if name == "sculta":

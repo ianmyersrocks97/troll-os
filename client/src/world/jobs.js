@@ -34,7 +34,7 @@ export function checkOrder(o) {
   return {cmd, detail: 'draft', ...a}
 }
 
-export async function createJobs({store, workerSource, onEvent, onLive, onStopState = null, mayStart = () => {}}) {
+export async function createJobs({store, workerSource, onEvent, onLive, onStopState = null, onGpuLease = null, onDeskBuild = null, mayStart = () => {}}) {
   const jobs = [], byForge = new Map(), url = URL.createObjectURL(new Blob([workerSource], {type: 'text/javascript'})), client = createCoordinatorClient(), seen = new Map()
   let worker = null, speed = await store.get('speed', 'here').catch(() => null), task = null, live = false, count = 0, saved = ''
   const log = (job, text) => { job.lines.push(`${new Date().toISOString().slice(11, 23)}  ${text}`); if (job.lines.length > EVENTS) job.lines.shift() }
@@ -157,6 +157,8 @@ export async function createJobs({store, workerSource, onEvent, onLive, onStopSt
       if (e?.type === 'snapshot') syncStop(e.snapshot, e.requestToken ?? null)
       if (['ready', 'intent_tasks_changed', 'profile_changed', 'stop'].includes(e?.type)) list()
       if (e?.type === 'ready') { stopGuard.observeCore(extractCoreId(e)); fetchStop() }
+      if (e?.type === 'gpu_lease') onGpuLease?.(e)
+      if (e?.type === 'desk_build') onDeskBuild?.(e)
       if (e?.type === 'task' && e.task && !privateTask(e.task)) hear(e.task)
       if (e?.type === 'stop' || (e?.type === 'voice' && e.payload?.command === 'stop') || (e?.type === 'override' && e.result?.override === 'stop')) {
         applyStop(true, {kind: 'server_stop', gen: extractStopGen(e), coreId: extractCoreId(e)})

@@ -112,7 +112,7 @@ export function createGenieBody({canvas, lean = false, calm: quiet = () => false
     }
   }
   function size() {
-    dpr = Math.min(globalThis.devicePixelRatio || 1, lean ? 1.5 : 2)
+    dpr = Math.min(globalThis.devicePixelRatio || 1, lean ? 1.25 : 1.5)
     canvas.width = Math.round(innerWidth * dpr); canvas.height = Math.round(innerHeight * dpr); unit = clamp(Math.min(innerWidth, innerHeight) * .0105, 6, 13); for (const b of bands) b.atlas = null; dirty = null
   }
   /** Every symbol in every shade, drawn once for each style he wears. */

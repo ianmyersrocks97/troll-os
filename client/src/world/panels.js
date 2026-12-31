@@ -7,6 +7,17 @@ import {THEMES, THEME_IDS} from './themes.js'
 import {BLOCKS} from './room.js'
 import {isOpen} from './jobs.js'
 import {buildTierControls, renderCustomizerPanel} from './sandbox/tier-surface.js'
+import {ARCHETYPE_REGISTRY} from './sandbox/sector-layout.js'
+
+const SAFE_IMAGE_MIMES = new Set(['image/png', 'image/jpeg', 'image/webp', 'image/gif', 'image/svg+xml'])
+const DESK_HINTS = {
+  ledger_desk: 'Reconcile bookkeeping opening 100 entries 25, -10 closing 115',
+  light_table: 'Brand wordmark for Acme Studio in #23534c',
+  media_console: 'Create a gentle instrumental loop at 96 BPM for 12 seconds',
+  craft_workbench: 'CAD box 100 x 50 x 25 tolerance 0.5',
+  bookshelf_nook: 'Summarize this note: We finished testing the sandbox and need to prepare the next release. Then create a PDF called Summary',
+  wall_board: 'Project schedule: Design 3; Build 5 Design; Verify 2 Build',
+}
 
 export const $ = id => document.getElementById(id)
 /** el('button.main', {onclick}, 'text', child…): text is always text, never markup. */
@@ -36,8 +47,8 @@ export function plain(j) {
 
 /** genie: he is the window every page is shown in, and his ring is the menu. menus: what is in it (genie/menus.js). */
 export function createPanels({act, jobs, get, genie, menus}) {
-  const side = $('side'), state = {open: null, job: null, tab: 'Log', god: 'golem', zone: null, detail: 'draft', temple: 'zeus', text: '{"cmd": "block.set", "x": 32, "y": 5, "z": 41, "block": "gold"}', answer: ''}
-  let live = []
+  const side = $('side'), state = {open: null, job: null, tab: 'Log', god: 'golem', zone: null, detail: 'draft', temple: 'zeus', text: '{"cmd": "block.set", "x": 32, "y": 5, "z": 41, "block": "gold"}', answer: '', askPrompt: '', askDesk: '', askBusy: false, askPlan: null, askStatus: '', askReply: '', askStartConf: '', askLastSchedule: [], deskId: 'bookshelf_nook', deskLabel: ''}
+  let live = [], freshTimer = 0
   const button = (text, onclick, o = {}) => el('button' + (o.main ? '.main' : ''), {type: 'button', onclick, title: o.title}, text)
   const tidy = p => p?.catch?.(e => api.say(e.message))
   function controls(j) {
@@ -146,6 +157,221 @@ export function createPanels({act, jobs, get, genie, menus}) {
         ...(have.closed.length ? [gods(state.temple, g => { state.temple = g; paint() }, have.closed), el('ul', {}, good(`Temple of ${nameOf(state.temple)}`, 'arch', {cmd: 'order.temple', god: state.temple}))] : [el('p', {}, 'All 24 stand.')]),
         el('h3', {}, 'Instruments'), el('p', {}, 'Live readings to stand in your base. None is there until you put it there.'), el('div.row', {}, ...have.meters.map(([m, name]) => button(name, () => act.meter(m)))),
         el('h3', {}, 'In the queue'), list(jobs.list.filter(j => j.source === 'forge' && (isOpen(j) || j.state === 'failed')), 'Nothing is being built.')]
+    },
+    ask() {
+      const box = el('textarea', {
+        value: state.askPrompt,
+        rows: 4,
+        placeholder: 'Talk naturally or in slang — Trollie summarizes what it heard, asks questions until it makes sense, and schedules every desk sequentially...',
+        'aria-label': 'Ask Trollie prompt',
+        oninput: e => { state.askPrompt = e.target.value },
+      })
+      const planNow = async (overrideText = null, clarContext = null) => {
+        const prompt = String(overrideText ?? state.askPrompt ?? '').trim()
+        if (!prompt || state.askBusy) return
+        state.askBusy = true
+        state.askStartConf = ''
+        state.askStatus = clarContext ? 'Checking your clarification with Trollie...' : 'Understanding & planning locally with Trollie...'
+        paint()
+        try {
+          const res = await act.askPlan?.(prompt, clarContext)
+          state.askPlan = res
+          state.askReply = ''
+          state.askStatus = res?.readback_summary || res?.why_line || (res?.requires_approval ? 'Plan ready for approval.' : 'Done.')
+          if (res?.readback_summary) api.say(res.readback_summary, 4800)
+        } catch (err) {
+          state.askStatus = err?.message || 'Could not plan this request.'
+        } finally {
+          state.askBusy = false
+          paint()
+        }
+      }
+      const approveNow = async (e) => {
+        const p = state.askPlan
+        if (!p?.t2_proposal?.id || !p?.plan_sha256 || state.askBusy) return
+        const modality = e?.detail === 0 ? 'keyboard' : 'pointer'
+        state.askBusy = true
+        state.askStatus = 'Running sequentially on this PC...'
+        paint()
+        try {
+          const res = await act.askConfirm?.(p.t2_proposal.id, p.plan_sha256, modality)
+          state.askLastSchedule = Array.isArray(res?.schedule) && res.schedule.length ? res.schedule : (Array.isArray(p.schedule) ? p.schedule : [])
+          state.askStartConf = res?.start_confirmation || res?.message || `Job ${res?.task?.state || 'queued'}.`
+          state.askPlan = null
+          state.askStatus = state.askStartConf
+          api.say(state.askStartConf, 5200)
+        } catch (err) {
+          state.askStatus = err?.message || 'Could not confirm this plan.'
+        } finally {
+          state.askBusy = false
+          paint()
+        }
+      }
+      const p = state.askPlan
+      const clar = p?.clarification
+      const isDialogueClar = p?.status === 'needs_input' && Boolean(clar)
+      const clarCtx = clar?.kind === 'trollie_dialogue'
+        ? clar.context
+        : (clar?.draft_id ? {draft_id: clar.draft_id, round: clar.round, candidates: clar.candidates, token: clar.token} : null)
+      const clarOptions = clar?.kind === 'trollie_dialogue'
+        ? (Array.isArray(clar.options) ? clar.options.map(o => ({label: o, reply: o})) : [])
+        : (Array.isArray(clar?.candidates) ? clar.candidates.map(c => ({label: `${c.index}. ${c.label}`, reply: String(c.index)})) : [])
+      const schedule = Array.isArray(p?.schedule) ? p.schedule : []
+      const steps = Array.isArray(p?.steps) ? p.steps : []
+      const readback = p?.readback_summary || ''
+      const replyInput = isDialogueClar ? el('input', {
+        type: 'text',
+        value: state.askReply,
+        placeholder: 'Answer Trollie here (or type "cancel")...',
+        'aria-label': 'Clarification answer',
+        oninput: e => { state.askReply = e.target.value },
+        onkeydown: e => { if (e.key === 'Enter' && state.askReply.trim()) { e.preventDefault(); planNow(state.askReply, clarCtx) } },
+      }) : null
+      return [
+        state.askDesk ? `Ask Trollie · ${state.askDesk}` : 'Ask Trollie',
+        el('p', {}, 'Speak normally or in slang. Trollie reads back a 1–2 sentence summary, asks clarifying questions if anything is unclear, and assigns each step to the right desk and software.'),
+        box,
+        el('div.row', {},
+          button(state.askBusy ? 'Planning...' : 'Plan locally', () => planNow(null, null), {main: true}),
+          p?.t2_proposal?.id && button('Approve & Run', approveNow, {main: true}),
+          button('Live Desks', () => act.openDeskView?.(schedule[0]?.archetype_id || state.deskId || 'bookshelf_nook')),
+          (p || state.askStartConf) && button('Clear', () => { state.askPlan = null; state.askStatus = ''; state.askStartConf = ''; state.askReply = ''; paint() }),
+        ),
+        readback && el('div.zone-card', {},
+          el('span.stratum-tag', {}, 'Trollie Summary Readback'),
+          el('p', {}, readback),
+        ),
+        !readback && state.askStatus && el('p.now', {}, state.askStatus),
+        isDialogueClar && el('div.zone-card', {},
+          el('span.stratum-tag', {}, `Clarification Round ${clar.round ?? 1}`),
+          el('p', {}, clar.question || p.why_line),
+          clarOptions.length > 0 && el('div.row', {},
+            ...clarOptions.map(opt => button(opt.label, () => { state.askReply = opt.reply; planNow(opt.reply, clarCtx) })),
+          ),
+          replyInput,
+          el('div.row', {},
+            button(state.askBusy ? 'Checking...' : 'Send Answer', () => planNow(state.askReply, clarCtx), {main: true}),
+            button('Cancel', () => planNow('cancel', clarCtx)),
+          ),
+        ),
+        schedule.length > 0 && el('div.zone-card', {},
+          el('h3', {}, `Responsibility & Schedule (${schedule.length} step${schedule.length === 1 ? '' : 's'})`),
+          el('ol', {}, ...schedule.map(s => el('li', {},
+            el('b', {}, `${s.desk_label} · ${s.pantheon_seat}`),
+            el('div', {}, `${s.software} — ${s.label}`),
+            el('small', {}, `${s.compute_lane}${s.depends_on?.length ? ` · after Step ${s.depends_on.join(', ')}` : ''}`),
+            el('div.row', {}, button(`Watch ${s.desk_label}`, () => act.openDeskView?.(s.archetype_id, s.desk_label))),
+          ))),
+          el('small', {}, `Planner: ${p?.planner || 'local'} · Local model calls: ${p?.model_calls ?? 0}`),
+        ),
+        schedule.length === 0 && steps.length > 0 && el('div.zone-card', {},
+          el('h3', {}, `Sequential Plan (${steps.length} step${steps.length === 1 ? '' : 's'})`),
+          el('ol', {}, ...steps.map(s => el('li', {}, s))),
+        ),
+        state.askStartConf && el('div.zone-card', {},
+          el('span.stratum-tag', {}, 'Started · Live Progress'),
+          el('p', {}, state.askStartConf),
+          state.askLastSchedule.length > 0 && el('div.row', {},
+            ...state.askLastSchedule.map(s => button(`View Step ${s.step}: ${s.desk_label}`, () => act.openDeskView?.(s.archetype_id, s.desk_label), {main: s.step === 1})),
+          ),
+        ),
+        el('h3', {}, 'Recent Local Jobs'),
+        list(jobs.list.filter(j => j.kind === 'intent').slice(-8).reverse(), 'No Trollie jobs run in this session yet.'),
+      ]
+    },
+    deskView() {
+      const snap = get().liveDesks?.()
+      const desksMap = snap?.desks || {}
+      const aid = state.deskId || 'bookshelf_nook'
+      const meta = ARCHETYPE_REGISTRY.find(a => a.id === aid) || ARCHETYPE_REGISTRY[0]
+      const desk = desksMap[aid] || {
+        archetype_id: aid,
+        desk_label: state.deskLabel || meta.label,
+        pantheon_seat: 'Specialist',
+        pantheon_role: meta.summary,
+        state: 'IDLE',
+        watching: get().watchedDeskId?.() === aid,
+        watch_slowdown_active: false,
+        watch_slowdown_note: '',
+        software: null,
+        step: null,
+        step_total: null,
+        progress_pct: 0,
+        status_line: 'Standing by for a local job.',
+        preview: null,
+        log_lines: [],
+      }
+      const prev = desk.preview
+      let previewNode = el('p', {}, 'No build artifact has appeared on this desk yet. Start a job via Ask Trollie to watch it assemble here.')
+      if (prev) {
+        const imgOk = (prev.kind === 'image' || prev.kind === 'svg') &&
+          SAFE_IMAGE_MIMES.has(prev.mime) &&
+          typeof prev.data_b64 === 'string' &&
+          /^[A-Za-z0-9+/=]+$/.test(prev.data_b64)
+        previewNode = el('div.zone-card', {},
+          el('span.stratum-tag', {}, `Live Build Output · ${prev.filename || prev.kind}`),
+          prev.summary && el('p', {}, prev.summary),
+          imgOk && el('img', {
+            alt: prev.filename || 'Live desk preview',
+            src: `data:${prev.mime};base64,${prev.data_b64}`,
+            style: 'max-width:100%;max-height:280px;border-radius:6px;background:#111;display:block;margin:6px 0;',
+          }),
+          prev.text && el('pre', {}, String(prev.text).slice(0, 2400)),
+        )
+      }
+      const activeJob = snap?.active_job
+      return [
+        `Live Desk · ${desk.desk_label}`,
+        el('div.row', {},
+          ...ARCHETYPE_REGISTRY.map(a => {
+            const d = desksMap[a.id]
+            const tag = d?.state === 'RUNNING' ? ` (${d.progress_pct ?? 0}%)` : d?.state === 'DONE' ? ' ✓' : ''
+            return button(`${a.label}${tag}`, () => act.openDeskView?.(a.id, a.label), {main: a.id === aid})
+          }),
+        ),
+        desk.watching
+          ? el('div.zone-card', {},
+              el('span.stratum-tag', {}, desk.watch_slowdown_active ? 'LIVE PREVIEW · SLOWER PROGRESS' : 'LIVE PREVIEW ARMED'),
+              el('p', {}, desk.watch_slowdown_note || 'Live desk preview is open. Watching while this desk builds slightly slows progress (~10–20%) so snapshots stream live.'),
+              el('div.row', {},
+                button('Run Full Speed (Pause Live Preview)', () => act.watchDesk?.(aid, false)),
+                button('Refresh Now', () => act.refreshLiveDesks?.().then(() => paint())),
+              ),
+            )
+          : el('div.zone-card', {},
+              el('span.stratum-tag', {}, 'FULL SPEED MODE'),
+              el('p', {}, 'Live preview streaming is paused for maximum build speed.'),
+              el('div.row', {}, button('Resume Live Preview (May Slow Build Slightly)', () => act.watchDesk?.(aid, true), {main: true})),
+            ),
+        el('div.zone-card', {},
+          el('h3', {}, `${desk.desk_label} · ${desk.pantheon_seat}`),
+          el('small', {}, `${desk.pantheon_role}${desk.software ? ' · Software: ' + desk.software : ''}`),
+          el('p', {}, desk.status_line || 'Standing by.'),
+          el('progress', {max: 100, value: Number(desk.progress_pct || 0)}),
+          el('small', {}, `State: ${desk.state}${desk.step ? ` · Step ${desk.step}/${desk.step_total}` : ''} · ${desk.progress_pct ?? 0}%`),
+          el('div.row', {},
+            button(`Ask Trollie at ${desk.desk_label}`, () => {
+              state.askPrompt = DESK_HINTS[aid] || ''
+              state.askDesk = desk.desk_label
+              api.show('ask', {askDesk: desk.desk_label})
+            }, {main: true}),
+          ),
+        ),
+        previewNode,
+        Array.isArray(desk.log_lines) && desk.log_lines.length > 0 && el('div.zone-card', {},
+          el('h3', {}, 'Live Desk Build Log'),
+          el('pre', {}, desk.log_lines.join('\n')),
+        ),
+        activeJob && Array.isArray(activeJob.schedule) && activeJob.schedule.length > 0 && el('div.zone-card', {},
+          el('h3', {}, `Active Schedule (${activeJob.state})`),
+          activeJob.readback_summary && el('p', {}, activeJob.readback_summary),
+          el('ol', {}, ...activeJob.schedule.map(s => el('li', {},
+            `${s.desk_label} (${s.pantheon_seat} · ${s.software}) — ${s.status}`,
+            ' ',
+            button('Jump', () => act.openDeskView?.(s.archetype_id, s.desk_label)),
+          ))),
+        ),
+      ]
     },
     sandbox() {
       const s = get()
@@ -292,19 +518,43 @@ export function createPanels({act, jobs, get, genie, menus}) {
     side.scrollTop = top; if (focus >= 0) fields()[focus]?.focus({preventScroll: true})
   }
   setInterval(() => live.forEach(f => f()), 250)
-  const RINGS = {genie: [], world: ['here', 'world'], arcane: ['here', 'arcane']}, hide = () => { side.inert = true; side.classList.remove('on'); live = [] }
+  const RINGS = {genie: [], world: ['here', 'world'], arcane: ['here', 'arcane']}, hide = () => { side.inert = true; side.classList.remove('on'); live = []; if (freshTimer) { clearTimeout(freshTimer); freshTimer = 0 } }
   const api = {
     state, paint, get open() { return state.open },
     /** What is in his ring opens there, everything else as a window. */
-    show(name, o = {}) { if (RINGS[name]) return genie.openRing(RINGS[name]); if (genie.ring.open) genie.ring.close(); Object.assign(state, o); const fresh = state.open !== name; state.open = name; side.inert = false; side.scrollTop = 0; paint(); if (fresh) { side.classList.remove('on'); void side.offsetWidth } side.classList.add('on'); genie.open(name); side.focus({preventScroll: true}); act.opened(true) },
+    show(name, o = {}) {
+      if (RINGS[name]) return genie.openRing(RINGS[name])
+      if (genie.ring.open) genie.ring.close()
+      if (state.open === 'deskView' && name !== 'deskView' && state.deskId) {
+        act.watchDesk?.(state.deskId, false)?.catch?.(() => {})
+      }
+      Object.assign(state, o)
+      const fresh = state.open !== name
+      state.open = name
+      side.inert = false
+      side.scrollTop = 0
+      paint()
+      if (fresh) { side.classList.remove('on'); void side.offsetWidth }
+      side.classList.add('on')
+      genie.open(name)
+      side.focus({preventScroll: true})
+      act.opened(true)
+    },
     /** The ring came or went: it takes the place of the window. */
     ring(on) { if (on) { state.open = 'genie'; hide() } else if (state.open === 'genie') state.open = null; act.opened(!!state.open) },
     toggle(name) { state.open === name ? api.close() : api.show(name, name === 'wire' ? {job: null} : {}) },
     /** home: closed with a key, so the focus goes back to him. */
     close(home = false) { if (!state.open) return; if (genie.ring.open) return genie.ring.close(home); state.open = null; hide(); genie.open(null); act.opened(false); if (home) $('genie').focus({preventScroll: true}) },
     wire(j) { api.show('wire', {job: j}) },
-    /** The queue changed: the page that shows it is laid anew, but never under somebody's typing. */
-    fresh() { if (state.open && !['menu', 'genie'].includes(state.open) && !(state.open === 'wire' && state.tab === 'Scene') && document.activeElement?.tagName !== 'SELECT') paint() },
+    /** The queue changed: coalesce rapid SSE bursts so panel DOM rebuilds never stutter 3D frames. */
+    fresh() {
+      if (!state.open || ['menu', 'genie', 'ask'].includes(state.open) || (state.open === 'wire' && state.tab === 'Scene') || document.activeElement?.tagName === 'SELECT') return
+      if (freshTimer) return
+      freshTimer = setTimeout(() => {
+        freshTimer = 0
+        if (state.open && !['menu', 'genie', 'ask'].includes(state.open) && !(state.open === 'wire' && state.tab === 'Scene') && document.activeElement?.tagName !== 'SELECT') paint()
+      }, 140)
+    },
     /** News comes out of the Genie's mouth. */
     say(text, ms = 4200) { genie.say(text, ms) },
     receipt(j) {

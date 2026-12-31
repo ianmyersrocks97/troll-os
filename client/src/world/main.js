@@ -61,7 +61,7 @@ async function start() {
   const canvas = $('view')
   const {camera, lean} = stage, store = await openStore(globalThis.indexedDB, 'hexgenie-world'), sound = createSound(), acoustics = createRoomAcoustics()
   acoustics.on = sound.on
-  let panels = null, genie = null, meter = '', computeNote = 'Full 3D active. GPU changes only happen when you press a button here.', level = 'tree', T = null, mode = null, handle = null, warp = 0, last = null, shot = null, block = 0, hearts = STARS, hurtAt = 0, pulse = 0, strikeAt = 0, bossArmed = true, tags = [], tagT = 0, readT = 0, realmFocusT = 0, cameraOn = false, cameraNote = 'Your head leans and circles, your fists strike. No picture leaves this page.', body = null, bodyAt = 0, faceless = 0, quake = 0, manualHeadless = false, lastCapWarned = null, govWarmupUntil = Infinity
+  let panels = null, genie = null, meter = '', computeNote = 'Full 3D active. GPU changes only happen when you press a button here.', level = 'tree', T = null, mode = null, handle = null, warp = 0, last = null, shot = null, block = 0, hearts = STARS, hurtAt = 0, pulse = 0, strikeAt = 0, bossArmed = true, tags = [], tagT = 0, readT = 0, realmFocusT = 0, cameraOn = false, cameraNote = 'Your head leans and circles, your fists strike. No picture leaves this page.', body = null, bodyAt = 0, faceless = 0, quake = 0, manualHeadless = false, gpuLeaseActive = false, jobRev = 0, cachedJobRev = -1, cachedOpen = [], cachedWorking = new Set(), cachedBusy = new Set(), lastCapWarned = null, govWarmupUntil = Infinity
   const undo = [], diffs = [], commands = [], blurbs = new Map()
 
   // ---------------------------------------------------------------- the room and where it is kept
@@ -80,7 +80,91 @@ async function start() {
     }})
 
   // ---------------------------------------------------------------- jobs
-  const jobs = await createJobs({store, workerSource: forgeWorkerSource, onLive: () => panels?.fresh(), onEvent: heard, onStopState: s => unifiedInput?.setStopped?.(s), mayStart: j => barred(j.order, j.extra.wing, j)})
+  let liveDesks = null
+  let watchedDeskId = null
+  async function syncLiveDesks() {
+    if (!hive?.isLive?.()) return null
+    try {
+      liveDesks = await hive.desksLive()
+      if (panels?.open === 'deskView') panels.fresh()
+      return liveDesks
+    } catch {
+      return liveDesks
+    }
+  }
+  function applyDeskBuildEvent(ev) {
+    if (!ev || typeof ev !== 'object') return
+    liveDesks ??= {ok: true, watching_desks: [], any_watch_slowdown: false, active_job: null, recent_jobs: [], desks: {}}
+    if (ev.desk?.archetype_id) {
+      liveDesks.desks[ev.desk.archetype_id] = ev.desk
+      liveDesks.any_watch_slowdown = Object.values(liveDesks.desks).some(d => d?.watch_slowdown_active)
+      const aid = ev.desk.archetype_id
+      const slots = sectorLayout?.getState?.().slots ?? []
+      const matched = slots.find(s => resolveArchetypeId(s.archetype_id) === aid)
+      if (matched && ['step_running', 'step_done', 'step_failed'].includes(ev.event)) {
+        const nextStatus = ev.event === 'step_running' ? CharacterState.RUNNING : ev.event === 'step_done' ? CharacterState.DONE : CharacterState.WAITING_FOR_USER
+        tierSurface?.setToolStatus?.(matched.tool_id, nextStatus)
+        propStage?.setPropStatus?.(matched.tool_id, nextStatus)
+        const worldAnchor = propStage?.getAnchorWorldPos?.(matched.slot_index)
+        if (worldAnchor) {
+          diegeticChar?.bindJob?.({
+            toolId: matched.tool_id,
+            slotIndex: matched.slot_index,
+            anchor: worldAnchor,
+            verb: ev.desk.verb || ARCHETYPE_MAP[aid]?.verb || 'channeling_tapping',
+            status: nextStatus,
+          })
+        }
+      }
+      if (ev.desk.watch_slowdown_active && ev.event === 'step_running' && ev.desk.progress_pct <= 20) {
+        panels?.say(ev.desk.watch_slowdown_note, 4800)
+      }
+    }
+    if (ev.job) {
+      liveDesks.active_job = ev.job
+      liveDesks.recent_jobs = [ev.job, ...(liveDesks.recent_jobs || []).filter(j => j.task_id !== ev.job.task_id)].slice(0, 6)
+    }
+    if (ev.event === 'job_started' && ev.message) {
+      panels?.say(ev.message, 4600)
+    } else if (ev.event === 'job_finished' && ev.message) {
+      genie?.react(ev.state === 'done' ? 'done' : 'fail')
+      panels?.say(ev.message, 4200)
+    }
+    if (panels?.open === 'deskView') panels.fresh()
+  }
+  const jobs = await createJobs({
+    store,
+    workerSource: forgeWorkerSource,
+    onLive: v => { jobRev++; if (v) syncLiveDesks(); panels?.fresh() },
+    onEvent: (j, what) => { jobRev++; heard(j, what) },
+    onStopState: s => unifiedInput?.setStopped?.(s),
+    onDeskBuild: applyDeskBuildEvent,
+    onGpuLease(ev) {
+      if (stage.is2D) return
+      if (ev?.phase === 'requested') {
+        gpuLeaseActive = true
+        keeper.touched()
+        stage.yield()
+        computeNote = `GPU yielded cleanly for local ${ev.engine || 'compute'} job. 3D resumes automatically when done.`
+        tierSurface?.render()
+        panels?.say(computeNote, 4200)
+      } else if (ev?.phase === 'released') {
+        gpuLeaseActive = false
+        if (!manualHeadless && perfGovernor?.getState?.().activeTier === RenderTier.TIER_3D) {
+          perfGovernor.resetSamples()
+          govWarmupUntil = Math.max(govWarmupUntil, performance.now() + 2500)
+          stage.resume().then(() => {
+            computeNote = 'Full 3D resumed after local GPU job.'
+            tierSurface?.render()
+            if (panels?.open === 'menu') panels.paint()
+          })
+        } else {
+          tierSurface?.render()
+        }
+      }
+    },
+    mayStart: j => barred(j.order, j.extra.wing, j),
+  })
   const built = () => new Set(room.lists.trophies.map(t => /^wing-(\d)$/.exec(t.id)).filter(Boolean).map(m => +m[1])), taken = () => new Set([...built(), ...jobs.list.filter(j => j.extra.wing !== undefined && (isOpen(j) || j.state === 'failed')).map(j => j.extra.wing)])
   const made = new Set(), lookOf = t => [t.item, t.seed, t.detail].join('/')
   const cellsOf = j => j.cells ??= j.order?.cmd === 'order.temple' ? templeCells(j.god) : j.extra.wing !== undefined ? wingCells(j.extra.wing) : []
@@ -259,7 +343,13 @@ async function start() {
     },
     realmScene(delta) { realm.nextBackdropScene(delta) },
     undo() { const c = undo.pop(); if (!c) return panels.say('Nothing to undo.'); try { change(c); mend(); panels.say('Undone.', 1200) } catch (e) { panels.say(e.message) } },
-    go, opened(on) { const by = on && panels.open !== 'genie' && level !== 'base' && innerWidth > 900 ? 215 : 0; by ? camera.setViewOffset(innerWidth, innerHeight, by, 0, innerWidth, innerHeight) : camera.clearViewOffset(); player.on = level === 'base' && !on; $('aim').hidden = level !== 'base' || on },
+    go, opened(on) {
+      if (!on && watchedDeskId) act.watchDesk(watchedDeskId, false).catch(() => {})
+      const by = on && panels.open !== 'genie' && level !== 'base' && innerWidth > 900 ? 215 : 0
+      by ? camera.setViewOffset(innerWidth, innerHeight, by, 0, innerWidth, innerHeight) : camera.clearViewOffset()
+      player.on = level === 'base' && !on
+      $('aim').hidden = level !== 'base' || on
+    },
     pin(j, widget) {
       const again = j.order && ['order.furniture'].includes(j.order.cmd) ? j.order : j.source === 'hive' ? {hive: j.hiveId} : null
       if (widget === 'button' && !again) { panels.say(`${j.title} exists once, so there is nothing for a button to repeat.`); return false }
@@ -384,6 +474,47 @@ async function start() {
       setTimeout(() => URL.revokeObjectURL(url), 1000)
       panels?.say(`Exported ${manifest.sector_id}_layout.json.`, 3200)
     },
+    async askPlan(text, clarificationContext = null) {
+      if (!hive.isLive()) throw Error('HIVE Coordinator is not connected. Open /world through http://127.0.0.1:8765/world.')
+      genie?.react('quip', {line: {text: clarificationContext ? 'Checking your clarification...' : 'Planning locally...', mood: 'grin'}})
+      return hive.planIntent(text, 'P0', null, clarificationContext)
+    },
+    async askConfirm(proposalId, planSha256, modality = 'pointer') {
+      if (!hive.isLive()) throw Error('HIVE Coordinator is not connected.')
+      const res = await hive.confirmIntent(proposalId, modality, planSha256)
+      jobRev++
+      syncLiveDesks()
+      if (res?.start_confirmation) panels?.say(res.start_confirmation, 5200)
+      return res
+    },
+    async watchDesk(archetypeId, watching) {
+      if (!archetypeId) return null
+      if (watching && watchedDeskId && watchedDeskId !== archetypeId && hive.isLive()) {
+        const prev = watchedDeskId
+        watchedDeskId = null
+        hive.watchDesk(prev, false).catch(() => {})
+      }
+      watchedDeskId = watching ? archetypeId : (watchedDeskId === archetypeId ? null : watchedDeskId)
+      if (!hive.isLive()) return null
+      const res = await hive.watchDesk(archetypeId, watching)
+      if (res?.desk) {
+        liveDesks ??= {ok: true, watching_desks: [], any_watch_slowdown: false, active_job: null, recent_jobs: [], desks: {}}
+        liveDesks.desks[archetypeId] = res.desk
+        liveDesks.any_watch_slowdown = Object.values(liveDesks.desks).some(d => d?.watch_slowdown_active)
+        if (res.desk.watch_slowdown_active && res.desk.watch_slowdown_note) {
+          panels?.say(res.desk.watch_slowdown_note, 5200)
+        }
+      }
+      if (panels?.open === 'deskView') panels.paint()
+      return res?.desk ?? null
+    },
+    openDeskView(archetypeId, deskLabel = null) {
+      const id = resolveArchetypeId(archetypeId || 'bookshelf_nook')
+      panels?.show('deskView', {deskId: id, deskLabel: deskLabel || ARCHETYPE_MAP[id]?.label || id})
+      syncLiveDesks()
+      act.watchDesk(id, true).catch(() => {})
+    },
+    refreshLiveDesks: syncLiveDesks,
   }
   const menus = createBlobMenuRegistry({act, open: name => panels.show(name), get: () => ({
     level, theme, themes: THEME_IDS.map(id => ({id, label: THEMES[id].label})), realmName: nameOf(realm?.god ?? panels.state.god), biomes: BIOME_ORDER.map(id => ({id, name: getBiomeSpec(id).name})), biome: base.biomeId, night: base.isNight,
@@ -426,7 +557,7 @@ async function start() {
     storage: globalThis.localStorage,
     onChange: syncVisualTier,
   })
-  stage.setCanStart?.(() => stage.is2D || perfGovernor.getState().activeTier === RenderTier.TIER_3D)
+  stage.setCanStart?.(() => stage.is2D || (!gpuLeaseActive && !manualHeadless && perfGovernor.getState().activeTier === RenderTier.TIER_3D))
   const sectorLayout = createSectorLayoutStore({
     storage: globalThis.localStorage,
     onChange: () => {
@@ -484,18 +615,28 @@ async function start() {
     }
   }
   function openSandboxTool(slot) {
-    panels?.show('sandbox')
-    panels?.say(`${slot.custom_label}: ready in ${sectorLayout.getState().label} (no action started).`, 3600)
+    const aid = resolveArchetypeId(slot.archetype_id)
+    act.openDeskView(aid, slot.custom_label)
+    panels?.say(`${slot.custom_label}: live desk view open. Watching a running build here may slightly slow progress.`, 4200)
   }
   function syncVisualTier(st) {
     tierSurface?.render()
     if (!stage.is2D) {
       if (st.activeTier === RenderTier.TIER_3D) {
-        if (!manualHeadless && !stage.running && !stage.contextLost) {
-          perfGovernor.resetSamples()
-          govWarmupUntil = Math.max(govWarmupUntil, performance.now() + 2500)
-          stage.start()
+        if (!manualHeadless && !gpuLeaseActive) {
+          if (stage.contextLost || stage.yielded) {
+            perfGovernor.resetSamples()
+            govWarmupUntil = Math.max(govWarmupUntil, performance.now() + 2500)
+            stage.resume()
+          } else if (!stage.running) {
+            perfGovernor.resetSamples()
+            govWarmupUntil = Math.max(govWarmupUntil, performance.now() + 2500)
+            stage.start()
+          }
         }
+      } else if (st.activeTier === RenderTier.TIER_2D && mode === 'CRITICAL') {
+        // Release WebGL2 VRAM during critical graphics memory pressure instead of pinning textures.
+        if (!stage.yielded && !stage.contextLost) stage.yield()
       } else if (stage.running) {
         stage.pause()
       }
@@ -513,13 +654,13 @@ async function start() {
     governor: perfGovernor,
     layoutStore: sectorLayout,
     autoCover: !stage.is2D,
-    isHeadless: () => !stage.is2D && manualHeadless,
+    isHeadless: () => !stage.is2D && (manualHeadless || gpuLeaseActive),
     onBringToLife: () => act.bringToLife(),
     onOpenTool: openSandboxTool,
     onCustomize: () => panels?.show('sandbox'),
     onSay: (m, ms) => panels?.say(m, ms),
   })
-  panels = createPanels({act, jobs, genie, menus, get: () => ({stages, meter, theme, lookId, lookName: activeLookName(), lookAmt, lookSize, boxLooks:level==='base' && suite ? boxLooks : null, structuralMix, fineSymbols, is2D: Boolean(stage.is2D), computeTier: stage.tier ?? 'full', computeNote, perfGovernor, layoutStore: sectorLayout, focusEngine, openCardDeck: stage.is2D ? () => { tierSurface.setOverlayOpen(true); panels.close(true) } : null, zoneState: id => tree?.getZoneState(id), realmBackdrop: () => realm?.getBackdropInfo(), realmRoom: () => realm?.getRoomInfo?.(), last, diffs, commands, saved: keeper.note, camera: cameraOn, cameraNote, sound: sound.on, built: taken(), wing: planOf({cmd: 'order.room'}, taken())?.title, meters: METERS.map(m => [m, METER[m][0]]), closed: GODS.filter(g => !room.lists.temples.some(t => t.god === g) && !jobs.list.some(j => j.order?.god === g && (isOpen(j) || j.state === 'failed')))})})
+  panels = createPanels({act, jobs, genie, menus, get: () => ({stages, meter, theme, lookId, lookName: activeLookName(), lookAmt, lookSize, boxLooks:level==='base' && suite ? boxLooks : null, structuralMix, fineSymbols, is2D: Boolean(stage.is2D), computeTier: stage.tier ?? 'full', computeNote, perfGovernor, layoutStore: sectorLayout, focusEngine, liveDesks: () => liveDesks, watchedDeskId: () => watchedDeskId, openCardDeck: stage.is2D ? () => { tierSurface.setOverlayOpen(true); panels.close(true) } : null, zoneState: id => tree?.getZoneState(id), realmBackdrop: () => realm?.getBackdropInfo(), realmRoom: () => realm?.getRoomInfo?.(), last, diffs, commands, saved: keeper.note, camera: cameraOn, cameraNote, sound: sound.on, built: taken(), wing: planOf({cmd: 'order.room'}, taken())?.title, meters: METERS.map(m => [m, METER[m][0]]), closed: GODS.filter(g => !room.lists.temples.some(t => t.god === g) && !jobs.list.some(j => j.order?.god === g && (isOpen(j) || j.state === 'failed')))})})
 
   // ---------------------------------------------------------------- places
   const savedLook = readSavedLook(globalThis.localStorage)
@@ -1579,7 +1720,13 @@ async function start() {
       suiteControls?.tick()
     }
     foes.haunt(base.crew.bots); foes.update(here ? slow : 0, player, {guard, real: here && !paused ? dt : 0})
-    const open = jobs.list.filter(isOpen), working = new Set(open.filter(j => j.state === 'running').map(j => j.god)), busy = new Set(open.map(j => j.god))
+    if (cachedJobRev !== jobRev) {
+      cachedJobRev = jobRev
+      cachedOpen = jobs.list.filter(isOpen)
+      cachedWorking = new Set(cachedOpen.filter(j => j.state === 'running').map(j => j.god))
+      cachedBusy = new Set(cachedOpen.map(j => j.god))
+    }
+    const open = cachedOpen, working = cachedWorking, busy = cachedBusy
     if (level === 'tree') tree.update(dt, camera, {working, busy, frozen, telemetry: T})
     if (level === 'realm') {
       if (!frozen && realmFocusT > 0) realmFocusT = Math.max(0, realmFocusT - dt)

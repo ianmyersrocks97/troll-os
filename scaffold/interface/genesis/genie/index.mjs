@@ -223,7 +223,8 @@ export function createGenie({place: where, menu: what, live: ear, lean, size, sp
   let last = performance.now()
   // Where nothing may move he asks for no picture at all: he only looks, a few times a second, whether something is different.
   const next = slow => calm && !roams ? setTimeout(() => loop(performance.now()), held() ? 40 : 160) : slow && !roams ? setTimeout(() => requestAnimationFrame(loop), 90) : requestAnimationFrame(loop)
-  const loop = now => { if (stopped) return; const dt = Math.min(calm && !roams ? .25 : .05, (now - last) / 1000); if (lean && now - last < 30) return next(false); last = now; next(dt > 0 && frame(dt)) }
+  // Keep full 60 FPS during active Trollie interactions (ring, speaking, 3D morph, ripple); pace passive idle overlay in 3D Sandbox to 30 FPS to protect WebGL2 frame pacing.
+  const loop = now => { if (stopped) return; const dt = Math.min(calm && !roams ? .25 : .05, (now - last) / 1000); const passiveOverlay = roams && !held() && !model && !body.rippling; if ((lean || passiveOverlay) && now - last < 32) return next(false); last = now; next(dt > 0 && frame(dt)) }
   const held = () => ring.open || drag || brain.menu !== null || !!said
   let storage, worldSymbols = true, explicitSymbols
   try { storage = globalThis.localStorage } catch { /* file: storage can be blocked */ }

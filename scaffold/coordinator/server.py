@@ -583,6 +583,10 @@ def create_app(
         # commit at full durability but no longer checkpoint and remove the WAL
         # after each STOP, job transition or file publication. No transaction,
         # app state or handle is shared with a worker thread.
+        from scaffold.gateway.local_llm_fallback import register_gpu_lease_hook
+        from scaffold.coordinator.desk_live_feed import set_live_registry
+        _unregister_gpu_lease = register_gpu_lease_hook(hub.publish_threadsafe)
+        set_live_registry(app.state.live_desks)
         with ExitStack() as guest_wals:
             try:
                 if host_policy.required():
@@ -601,6 +605,8 @@ def create_app(
                 tuning.start()
                 yield
             finally:
+                set_live_registry(None)
+                _unregister_gpu_lease()
                 _f17_gates.close_motion("shutdown")  # F17 B17: first, never raises, no I/O
                 await asyncio.to_thread(app.state.intent_jobs.shutdown)
                 await asyncio.to_thread(tuning.stop)
@@ -6562,16 +6568,32 @@ def create_app(
             state = "loading"
         return gpu_swap.interactive(state, job=job)
 
+    @contextlib.contextmanager
     def _v4_local_choice():
-        """The hive picks the local model; a request uses what is running now and never causes or waits for a swap."""
+        """The hive picks the local model; a request uses what is running now and falls back to live llama-swap (:8080)."""
+        from scaffold.gateway.local_llm_fallback import loopback_port_open, probe_llama_swap, resolve_live_choice
         try:
+            # Fast path (<5ms): when LM Studio (:1234) is offline and no Basalt/media lane holds the GPU,
+            # use live llama-swap (:8080) immediately instead of waiting on Windows :1234 TCP timeout.
+            if not loopback_port_open("http://127.0.0.1:1234/v1"):
+                from scaffold.gateway import big_model
+                tool, _, _ = big_model.declaration()
+                base_p = big_model._state_path(tool)
+                lanes_busy = any(base_p.with_name(n).exists() for n in (base_p.name, "hexgenie-media-lane.json", "hexgenie-lms-lane.json"))
+                if not lanes_busy:
+                    swap = probe_llama_swap()
+                    if swap is not None:
+                        yield resolve_live_choice(None)
+                        return
             from scaffold.v4_runtime.router import LOCAL_JOB
-            return _hive_interactive(job=LOCAL_JOB.get())
+            with _hive_interactive(job=LOCAL_JOB.get()) as picked:
+                yield resolve_live_choice(picked)
+                return
         except Exception as exc:  # noqa: BLE001 - an older or broken HIVE checkout must not take the router down
             logging.getLogger(__name__).warning("hive model choice unavailable: %s: %s", type(exc).__name__, exc)
             router = _lazy["router"]
-            return contextlib.nullcontext({"endpoint": router.endpoint, "model": router.model,
-                                           "reason": "hive_choice_unavailable", "preferred": None})
+            yield resolve_live_choice({"endpoint": router.endpoint, "model": router.model,
+                                       "reason": "hive_choice_unavailable", "preferred": None})
 
     def _get_v4_router():
         with _forge_lock:
@@ -10467,9 +10489,12 @@ def create_app(
         with closing(open_membrane()) as m:
             check_egress(ROUTE, "P2", is_local=False, membrane=m, profile_boundaries=_active_profile_boundaries())
 
+    from scaffold.coordinator.desk_live_feed import LiveDeskRegistry
     from scaffold.coordinator.routes_comp import build_router as _build_comp_router
     from scaffold.scout.scout import Scout
     from scaffold.scout.connected import serve
+    live_desks = LiveDeskRegistry(publish=hub.publish_threadsafe)
+    app.state.live_desks = live_desks
     scout = Scout(os.environ.get("HIVE_SCOUT_ROOT") or state_root / "scout", learning_signer,
                   may_go_online=_scout_online, passphrase=passphrase, recovery_code=recovery_code)
     serve(scout)
@@ -10483,6 +10508,7 @@ def create_app(
         "get_plan_encryption_key": _comp_plan_key,
         "register_intent_jobs": lambda jobs: setattr(app.state, "intent_jobs", jobs),
         "intent_changed": lambda: hub.publish_threadsafe({"type": "intent_tasks_changed"}),
+        "live_desks": live_desks,
         "open_tasks": open_tasks,
         "get_intent_router": _get_v4_router,
         "tuner": tuner,

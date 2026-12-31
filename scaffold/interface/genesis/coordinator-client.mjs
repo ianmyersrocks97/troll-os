@@ -423,6 +423,9 @@ export function createCoordinatorClient({doc = globalThis.document, loc = global
       return {bytes:new Uint8Array(await res.arrayBuffer()),type}
     },
     confirmIntent: (proposalId, inputModality, planSha256) => req('/api/comp/intent/confirm', {method: 'POST', body: {proposal_id: proposalId, input_modality: inputModality, plan_sha256: planSha256}}),
+    desksInventory: () => req('/api/comp/desks'),
+    desksLive: () => req('/api/comp/desks/live'),
+    watchDesk: (archetypeId, watching) => req('/api/comp/desks/' + encodeURIComponent(archetypeId) + '/watch', {method: 'POST', body: {watching: Boolean(watching)}}),
     compProfileStatus: () => req('/api/comp/profiles/status'),
     switchCompProfile: profile => req('/api/comp/profiles/switch', {method: 'POST', body: {profile}}),
     listCompApps: () => req('/api/comp/apps'),
