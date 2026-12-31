@@ -412,6 +412,7 @@ def create_app(
         raise ValueError("hive_token must differ from user session token")
     html_file = Path(html_path)
     hub = EventHub()
+    _core_id = secrets.token_hex(8)
     dynamic_origins: set[str] = set(allowed_origins or set())
 
     def open_tasks() -> TaskStore:
@@ -582,6 +583,10 @@ def create_app(
         # commit at full durability but no longer checkpoint and remove the WAL
         # after each STOP, job transition or file publication. No transaction,
         # app state or handle is shared with a worker thread.
+        from scaffold.gateway.local_llm_fallback import register_gpu_lease_hook
+        from scaffold.coordinator.desk_live_feed import set_live_registry
+        _unregister_gpu_lease = register_gpu_lease_hook(hub.publish_threadsafe)
+        set_live_registry(app.state.live_desks)
         with ExitStack() as guest_wals:
             try:
                 if host_policy.required():
@@ -600,6 +605,8 @@ def create_app(
                 tuning.start()
                 yield
             finally:
+                set_live_registry(None)
+                _unregister_gpu_lease()
                 _f17_gates.close_motion("shutdown")  # F17 B17: first, never raises, no I/O
                 await asyncio.to_thread(app.state.intent_jobs.shutdown)
                 await asyncio.to_thread(tuning.stop)
@@ -2421,13 +2428,30 @@ def create_app(
         m = open_membrane()
         try:
             gen = getattr(request.state, "task_profile_gen", None)
-            stop_generation = None
             if gen is not None:
                 _bind_anchor(m, (gen, None), write=False)
                 with _f17_gates.bound_profile(gen):
-                    stop_generation = _f17_gates.stop_gen
+                    stop_gen_before = _f17_gates.stop_gen
+                    in_flight_before = _in_flight_stops() > 0 or _hardware_stop()
+            else:
+                stop_gen_before = _f17_gates.stop_gen
+                in_flight_before = _in_flight_stops() > 0 or _hardware_stop()
+            cs = dict(m.control_state())
+            in_flight_after = _in_flight_stops() > 0 or _hardware_stop()
+            stop_gen_after = _f17_gates.stop_gen
+            if in_flight_before or in_flight_after:
+                cs["stop_latched"] = True
+                stop_generation = stop_gen_after
+            elif stop_gen_after != stop_gen_before:
+                cs = dict(m.control_state())
+                if _in_flight_stops() > 0 or _hardware_stop():
+                    cs["stop_latched"] = True
+                stop_generation = _f17_gates.stop_gen
+            else:
+                stop_generation = stop_gen_before
             return {
                 "ok": True,
+                "core_id": _core_id,
                 "profile_generation": gen,
                 "stop_generation": stop_generation,
                 "tasks": ts.list_tasks(),
@@ -2437,7 +2461,7 @@ def create_app(
                 "presenters": list(PRESENTERS),
                 "modes": list(MODES),
                 "biological_state": m.biological_state(),
-                "control_state": m.control_state(),
+                "control_state": cs,
                 "rank": m.rank()["rank"],
                 "active_intent": m.active_intent() if gen is not None else None,
                 "why": m.why(),
@@ -2454,7 +2478,7 @@ def create_app(
 
         async def gen():
             try:
-                yield f"data: {json.dumps({'type': 'ready'})}\n\n"
+                yield f"data: {json.dumps({'type': 'ready', 'core_id': _core_id})}\n\n"
                 while True:
                     if await request.is_disconnected():
                         break
@@ -3048,6 +3072,7 @@ def create_app(
             try:
                 with _stop_transition_lock:
                     _f17_gates.close_motion("harmonia_stop")  # F17 B17: before override, which can raise
+                    this_stop_gen = _f17_gates.stop_gen
                     sup_gen, sup_unk, sup_rev, sup_id, meta_errs = _begin_non_global_stop_meta()
                     pending_gen, marker_err = _mark_stop_pending(
                         "harmonia_stop",
@@ -3109,17 +3134,19 @@ def create_app(
             res = {
                 **res,
                 "ok": not incomplete,
+                "core_id": _core_id,
                 "incomplete": incomplete,
                 "errors": all_errors,
+                "stop_generation": this_stop_gen,
                 "paused_tasks": stages["paused_tasks"],
                 "sensors": stages["sensors"],
                 "phone_stop": {**stages["phone_stop"], "incomplete": incomplete, "errors": all_errors},
             }
-            _publish_stop(incomplete)
+            _publish_stop(incomplete, stop_generation=this_stop_gen)
             # Events reach every page: no task names. A guest never sees the private person's tasks either.
-            hub.publish({"type": "override", "result": {k: v for k, v in res.items() if k not in ("paused_tasks", "errors", "phone_stop")}})
+            hub.publish({"type": "override", "core_id": _core_id, "stop_generation": this_stop_gen, "result": {k: v for k, v in res.items() if k not in ("paused_tasks", "errors", "phone_stop")}})
             if _is_guest_active():
-                res = _guest_stop(incomplete)
+                res = _guest_stop(incomplete, stop_generation=this_stop_gen)
             if incomplete:
                 return JSONResponse(
                     status_code=503,
@@ -3234,16 +3261,18 @@ def create_app(
                 errors.append(f"{type(exc).__name__}: {exc}")
         return {"stopped_tasks_count": stopped_total, "incomplete": bool(errors), "errors": errors}
 
-    def _publish_stop(incomplete: bool) -> None:
+    def _publish_stop(incomplete: bool, *, stop_generation: int | None = None) -> None:
         """Every open page hears that STOP happened, never which private tasks it paused."""
         try:
-            hub.publish({"type": "stop", "result": {"ok": not incomplete, "stopped": True, "override": "stop"}})
+            sg = _f17_gates.stop_gen if stop_generation is None else stop_generation
+            hub.publish({"type": "stop", "core_id": _core_id, "stop_generation": sg, "result": {"ok": not incomplete, "stopped": True, "override": "stop"}})
         except Exception:
             pass
 
-    def _guest_stop(incomplete: bool):
+    def _guest_stop(incomplete: bool, *, stop_generation: int | None = None):
         """A guest may stop everything, but learns nothing about the private person's work."""
-        out = {"ok": not incomplete, "stopped": True, "override": "stop", "model_calls": 0}
+        sg = _f17_gates.stop_gen if stop_generation is None else stop_generation
+        out = {"ok": not incomplete, "stopped": True, "override": "stop", "model_calls": 0, "core_id": _core_id, "stop_generation": sg}
         if not incomplete:
             return out
         return JSONResponse(status_code=503, content={**out, "incomplete": True, "error_code": "incomplete_stop",
@@ -3314,8 +3343,10 @@ def create_app(
         all_errors = [*pause_errs, *sensor_errs, *vault_errs, *phone_errs]
         incomplete = bool(all_errors)
         if new:
-            _native_stop.finish(_native_stop.marker_for(state_root), confirmed=not unconfirmed,
+            mark = _native_stop.marker_for(state_root)
+            _native_stop.finish(mark, confirmed=not unconfirmed,
                                 ended=not still_working and all_errors == ([unconfirmed] if unconfirmed else []))
+            _record_own_stop_marker(mark)
         return {
             "paused_tasks": paused,
             "sensors": sensor_res,
@@ -3334,6 +3365,7 @@ def create_app(
         try:
             with _stop_transition_lock:
                 _f17_gates.close_motion("global_stop")  # F17 B17: before _do_stop, which can raise
+                this_stop_gen = _f17_gates.stop_gen
                 with _stop_health_lock:
                     meta = _read_durable_stop_meta_locked(include_sm=True)
                 carried_drains = list(meta["drains"])
@@ -3377,7 +3409,7 @@ def create_app(
                 sm_res: dict[str, Any] | None = None
                 do_stop_failed = False
                 try:
-                    res = _do_stop(open_membrane, open_tasks, hub, voice_ctrl=voice_ctrl)
+                    res = _do_stop(open_membrane, open_tasks, hub, voice_ctrl=voice_ctrl, stop_generation=this_stop_gen, core_id=_core_id)
                     mem_errs.extend(str(e) for e in (res.get("membrane_errors") or []))
                     pause_errs.extend(str(e) for e in (res.get("pause_errors") or []))
                 except Exception as exc:
@@ -3518,7 +3550,9 @@ def create_app(
                 return {
                     **res,
                     "ok": not incomplete,
+                    "core_id": _core_id,
                     "stop_latched": latched,
+                    "stop_generation": this_stop_gen,
                     "incomplete": incomplete,
                     "errors": all_errors,
                     "paused_tasks": merged_paused,
@@ -3541,7 +3575,7 @@ def create_app(
         request.state.voice_profile_gen = _f17_gates.profile_gen
         out = _execute_global_stop()
         if _is_guest_active():
-            return _guest_stop(bool(out.get("incomplete")))
+            return _guest_stop(bool(out.get("incomplete")), stop_generation=out.get("stop_generation"))
         if out.get("incomplete"):
             latched = bool(out.get("stop_latched"))
             detail = "Global STOP latched but shutdown was incomplete" if latched else "Global STOP failed to latch and shutdown was incomplete"
@@ -4166,6 +4200,7 @@ def create_app(
                 headers={"Cache-Control": "no-store"},
             )
         start_stop_epoch = _current_stop_epoch()
+        start_stop_gen = _f17_gates.stop_gen
         from scaffold.coordinator.f17_http import read_json
         body = await read_json(request, allow_empty=True, any_keys=True, max_bytes=65_536)
         pm = _get_stage6_profiles()
@@ -4271,8 +4306,8 @@ def create_app(
             except OSError:
                 raise HTTPException(503, "The clear is not complete. Stop remains active.") from None
             await asyncio.to_thread(_release_local_models, start_stop_epoch)
-            hub.publish({"type": "override", "kind": "clear_stop", "control_state": cs})
-            return {"ok": True, "stop_latched": cs["stop_latched"], "control_state": cs, "safe_mode": sm_res}
+            hub.publish({"type": "override", "kind": "clear_stop", "core_id": _core_id, "stop_generation": start_stop_gen, "control_state": cs})
+            return {"ok": True, "core_id": _core_id, "stop_latched": cs["stop_latched"], "stop_generation": start_stop_gen, "control_state": cs, "safe_mode": sm_res}
         raw_grant = body.get("grant_envelope")
         if raw_grant is not None and not isinstance(raw_grant, dict):
             raise HTTPException(status_code=400, detail="grant_envelope must be an object")
@@ -4285,7 +4320,7 @@ def create_app(
         from scaffold.v4_governance.safe_mode import SafeModeAuthorizationError
         from scaffold.v4_governance.trust_ladder import StoreWriteRejected
         with _stop_transition_lock:
-            if _in_flight_stops() > 0 or _current_stop_epoch() != start_stop_epoch:
+            if _in_flight_stops() > 0 or _current_stop_epoch() != start_stop_epoch or _f17_gates.stop_gen != start_stop_gen:
                 return JSONResponse(
                     status_code=409,
                     content={"ok": False, "error_code": "stop_intervened", "detail": "A newer STOP arrived while clear-stop was in progress"},
@@ -4530,8 +4565,8 @@ def create_app(
                 )
             sm.clear_retry_drains()
             await asyncio.to_thread(_release_local_models, start_stop_epoch)
-            hub.publish({"type": "override", "kind": "clear_stop", "control_state": cs})
-            return {"ok": True, "stop_latched": cs["stop_latched"], "control_state": cs, "safe_mode": sm_res}
+            hub.publish({"type": "override", "kind": "clear_stop", "core_id": _core_id, "stop_generation": start_stop_gen, "control_state": cs})
+            return {"ok": True, "core_id": _core_id, "stop_latched": cs["stop_latched"], "stop_generation": start_stop_gen, "control_state": cs, "safe_mode": sm_res}
 
     # ---- Focus 4 Voice Loop, Harmonia State/Wind-Down, and Audio Studio routes ----
 
@@ -4639,6 +4674,7 @@ def create_app(
             try:
                 with _stop_transition_lock:
                     _f17_gates.close_motion("voice_stop")
+                    this_stop_gen = _f17_gates.stop_gen
                     sup_gen, sup_unk, sup_rev, sup_id, meta_errs = _begin_non_global_stop_meta()
                     pending_gen, marker_err = _mark_stop_pending(
                         "voice_stop",
@@ -4717,6 +4753,8 @@ def create_app(
                     res["incomplete"] = incomplete
                     res["errors"] = all_errors
                     res["ok"] = not incomplete
+                    res["core_id"] = _core_id
+                    res["stop_generation"] = this_stop_gen
                     return res
             finally:
                 if not _stop_dec:
@@ -4753,6 +4791,8 @@ def create_app(
             _stop_dec = False
             try:
                 with _stop_transition_lock:
+                    _f17_gates.close_motion("voice_stop")
+                    this_stop_gen = _f17_gates.stop_gen
                     sup_gen, sup_unk, sup_rev, sup_id, meta_errs = _begin_non_global_stop_meta()
                     pending_gen, marker_err = _mark_stop_pending(
                         "voice_stop",
@@ -4792,6 +4832,8 @@ def create_app(
                     res["incomplete"] = incomplete
                     res["errors"] = all_errors
                     res["ok"] = not incomplete
+                    res["core_id"] = _core_id
+                    res["stop_generation"] = this_stop_gen
             finally:
                 if not _stop_dec:
                     with _stop_health_lock:
@@ -4831,14 +4873,18 @@ def create_app(
             spoken_summary = router_why if not spoken_summary else f"{router_why} {spoken_summary}"
         rotation = meta.get("rotation")
         try:
-            hub.publish({
+            voice_ev: dict[str, Any] = {
                 "type": "voice",
                 "payload": {
                     "state": voice_ctrl.state,
                     "rotation": rotation,
                     "command": res.get("command"),
                 },
-            })
+            }
+            if res.get("command") == "stop" and res.get("route") != "ignored":
+                voice_ev["core_id"] = res.get("core_id", _core_id)
+                voice_ev["stop_generation"] = res.get("stop_generation", _f17_gates.stop_gen)
+            hub.publish(voice_ev)
         except Exception:
             pass
         incomplete = bool(res.get("incomplete"))
@@ -5033,7 +5079,6 @@ def create_app(
     async def voice_barge_in(request: Request):
         """Charter M4: Immediate barge-in halt with zero model calls; preserves active_selection."""
         _require_user_actor(request, "M3: HIVE cannot invoke voice barge-in")
-        _f17_gates.close_motion("barge_in_stop")  # F17 B17: before the body read and the Membrane
         origin = _f17_gates.profile_gen
         guest = _is_guest_active()
         from scaffold.coordinator.f17_http import read_json
@@ -5042,6 +5087,8 @@ def create_app(
             _stop_pending_state["in_flight_stops"] = int(_stop_pending_state["in_flight_stops"]) + 1
         _stop_dec = False
         try:
+            _f17_gates.close_motion("barge_in_stop")  # F17 B17: before the body read and the Membrane
+            this_stop_gen = _f17_gates.stop_gen
             sup_gen, sup_unk, sup_rev, sup_id, pre_meta_errs = _begin_non_global_stop_meta()
             pending_gen, marker_err = _mark_stop_pending(
                 "barge_in_stop",
@@ -5129,16 +5176,18 @@ def create_app(
                 out = {
                     **res,
                     "ok": not incomplete,
+                    "core_id": _core_id,
+                    "stop_generation": this_stop_gen,
                     "paused_tasks": stages["paused_tasks"],
                     "sensors": stages["sensors"],
                     "phone_stop": {**stages["phone_stop"], "incomplete": incomplete, "errors": all_errors},
                     "incomplete": incomplete,
                     "errors": all_errors,
                 }
-                _publish_stop(incomplete)
+                _publish_stop(incomplete, stop_generation=this_stop_gen)
                 hub.publish({"type": "voice", "payload": {"state": voice_ctrl.state}})
                 if guest:
-                    return _guest_stop(incomplete)
+                    return _guest_stop(incomplete, stop_generation=this_stop_gen)
                 if incomplete:
                     return JSONResponse(
                         status_code=503,
@@ -6377,6 +6426,18 @@ def create_app(
 
     _seen_hardware_stop = None
 
+    def _record_own_stop_marker(path: Path | None) -> None:
+        nonlocal _seen_hardware_stop
+        if path is None or _native_stop.clearing():
+            return
+        try:
+            current = "in memory" if _native_stop.in_memory() else _native_stop.stamp(path)
+        except (OSError, _native_stop.StaleStop):
+            return
+        if current is not None:
+            with _stage6_lock:
+                _seen_hardware_stop = current
+
     def _hardware_stop() -> bool:
         """Fence work once per marker, including a marker left across a restart."""
         nonlocal _seen_hardware_stop
@@ -6395,7 +6456,7 @@ def create_app(
             return True
         with _stage6_lock:
             if current is not None and current != _seen_hardware_stop:
-                _f17_gates.close_motion("global_stop")
+                _f17_gates.close_motion("global_stop", bump_stop=_in_flight_stops() == 0)
             _seen_hardware_stop = current
         return current is not None
 
@@ -6507,16 +6568,32 @@ def create_app(
             state = "loading"
         return gpu_swap.interactive(state, job=job)
 
+    @contextlib.contextmanager
     def _v4_local_choice():
-        """The hive picks the local model; a request uses what is running now and never causes or waits for a swap."""
+        """The hive picks the local model; a request uses what is running now and falls back to live llama-swap (:8080)."""
+        from scaffold.gateway.local_llm_fallback import loopback_port_open, probe_llama_swap, resolve_live_choice
         try:
+            # Fast path (<5ms): when LM Studio (:1234) is offline and no Basalt/media lane holds the GPU,
+            # use live llama-swap (:8080) immediately instead of waiting on Windows :1234 TCP timeout.
+            if not loopback_port_open("http://127.0.0.1:1234/v1"):
+                from scaffold.gateway import big_model
+                tool, _, _ = big_model.declaration()
+                base_p = big_model._state_path(tool)
+                lanes_busy = any(base_p.with_name(n).exists() for n in (base_p.name, "hexgenie-media-lane.json", "hexgenie-lms-lane.json"))
+                if not lanes_busy:
+                    swap = probe_llama_swap()
+                    if swap is not None:
+                        yield resolve_live_choice(None)
+                        return
             from scaffold.v4_runtime.router import LOCAL_JOB
-            return _hive_interactive(job=LOCAL_JOB.get())
+            with _hive_interactive(job=LOCAL_JOB.get()) as picked:
+                yield resolve_live_choice(picked)
+                return
         except Exception as exc:  # noqa: BLE001 - an older or broken HIVE checkout must not take the router down
             logging.getLogger(__name__).warning("hive model choice unavailable: %s: %s", type(exc).__name__, exc)
             router = _lazy["router"]
-            return contextlib.nullcontext({"endpoint": router.endpoint, "model": router.model,
-                                           "reason": "hive_choice_unavailable", "preferred": None})
+            yield resolve_live_choice({"endpoint": router.endpoint, "model": router.model,
+                                       "reason": "hive_choice_unavailable", "preferred": None})
 
     def _get_v4_router():
         with _forge_lock:
@@ -10302,7 +10379,7 @@ def create_app(
         # from_voice=False: a spoken stop is never dropped as mic echo.
         res = _voice_transcript("stop", {}, from_voice=False)
         try:
-            hub.publish({"type": "voice", "payload": {"state": voice_ctrl.state, "command": "stop"}})
+            hub.publish({"type": "voice", "core_id": res.get("core_id", _core_id), "stop_generation": res.get("stop_generation", _f17_gates.stop_gen), "payload": {"state": voice_ctrl.state, "command": "stop"}})
         except Exception:
             pass
         return res
@@ -10412,9 +10489,12 @@ def create_app(
         with closing(open_membrane()) as m:
             check_egress(ROUTE, "P2", is_local=False, membrane=m, profile_boundaries=_active_profile_boundaries())
 
+    from scaffold.coordinator.desk_live_feed import LiveDeskRegistry
     from scaffold.coordinator.routes_comp import build_router as _build_comp_router
     from scaffold.scout.scout import Scout
     from scaffold.scout.connected import serve
+    live_desks = LiveDeskRegistry(publish=hub.publish_threadsafe)
+    app.state.live_desks = live_desks
     scout = Scout(os.environ.get("HIVE_SCOUT_ROOT") or state_root / "scout", learning_signer,
                   may_go_online=_scout_online, passphrase=passphrase, recovery_code=recovery_code)
     serve(scout)
@@ -10428,6 +10508,7 @@ def create_app(
         "get_plan_encryption_key": _comp_plan_key,
         "register_intent_jobs": lambda jobs: setattr(app.state, "intent_jobs", jobs),
         "intent_changed": lambda: hub.publish_threadsafe({"type": "intent_tasks_changed"}),
+        "live_desks": live_desks,
         "open_tasks": open_tasks,
         "get_intent_router": _get_v4_router,
         "tuner": tuner,
@@ -10470,8 +10551,8 @@ def create_app(
     app.include_router(hive_workers.router(_tuning_owner, _read_json_dict))
 
     def _bridge_ticket() -> tuple[str, tuple[int, int], int]:
-        # Preserve the exact atomic (pid, ticket) snapshot from _hive_profile() before reading request body.
-        pid, ticket = _hive_profile()
+        # Preserve the exact atomic (ticket, pid) snapshot from _hive_profile() before reading request body.
+        ticket, pid = _hive_profile()
         return (pid, ticket, hive_workers.epoch)
 
     def _run_cohesive_bridge(probe_services: bool, snap: tuple[str, tuple[int, int], int] | None = None) -> dict[str, Any]:
@@ -10646,6 +10727,8 @@ def _do_stop(
     hub: EventHub,
     *,
     voice_ctrl: VoiceSessionController | None = None,
+    stop_generation: int | None = None,
+    core_id: str | None = None,
 ) -> dict[str, Any]:
     voice_res: dict[str, Any] | None = None
     if voice_ctrl is not None:
@@ -10693,7 +10776,10 @@ def _do_stop(
         out["active_selection"] = voice_res["active_selection"]
         out["voice_state"] = voice_res["state"]
     try:
-        hub.publish({"type": "stop", "result": {"ok": not (membrane_errors or pause_errors), "stopped": True, "override": "stop"}})
+        ev: dict[str, Any] = {"type": "stop", "stop_generation": stop_generation, "result": {"ok": not (membrane_errors or pause_errors), "stopped": True, "override": "stop"}}
+        if core_id is not None:
+            ev["core_id"] = core_id
+        hub.publish(ev)
     except Exception:
         pass
     return out

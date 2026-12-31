@@ -67,6 +67,214 @@ export function readCoordinatorMeta(doc = globalThis.document, loc = globalThis.
   return Object.freeze({baseUrl: url.origin, token})
 }
 
+export function extractStopLatched(obj) {
+  if (!obj || typeof obj !== 'object') return null
+  if (typeof obj.control_state?.stop_latched === 'boolean') return obj.control_state.stop_latched
+  if (typeof obj.stop_latched === 'boolean') return obj.stop_latched
+  return null
+}
+
+export function extractStopGen(obj) {
+  if (!obj || typeof obj !== 'object') return null
+  for (const v of [obj.stop_generation, obj.control_state?.stop_generation, obj.result?.stop_generation]) {
+    if (typeof v === 'number' && Number.isFinite(v)) return v
+  }
+  return null
+}
+
+export function extractCoreId(obj) {
+  if (!obj || typeof obj !== 'object') return null
+  for (const v of [obj.core_id, obj.control_state?.core_id, obj.result?.core_id]) {
+    if (typeof v === 'string' && v.length > 0 && v.length <= 64) return v
+  }
+  return null
+}
+
+export function createStopStateGuard(onStopState) {
+  let stopEventEpoch = 0
+  let clearEpoch = 0
+  let snapshotSeq = 0
+  let appliedSnapshotSeq = 0
+  let knownCoreId = null
+  const retiredCoreIds = new Set()
+  let knownStopGen = -1
+  let localStopGenFloor = -1
+  let pendingLocalStops = 0
+  let awaitingLocalStop = false
+  let localStopFailed = false
+
+  function retireCore(id) {
+    if (!id || retiredCoreIds.has(id)) return
+    if (retiredCoreIds.size >= 32) {
+      const oldest = retiredCoreIds.values().next().value
+      retiredCoreIds.delete(oldest)
+    }
+    retiredCoreIds.add(id)
+  }
+
+  function syncCoreId(coreId) {
+    if (!coreId) return true
+    if (retiredCoreIds.has(coreId)) return false
+    if (knownCoreId !== null && coreId !== knownCoreId) {
+      retireCore(knownCoreId)
+      knownCoreId = coreId
+      knownStopGen = -1
+      localStopGenFloor = pendingLocalStops > 0 ? 1 : -1
+      if (pendingLocalStops === 0) awaitingLocalStop = false
+      return true
+    }
+    if (knownCoreId === null) knownCoreId = coreId
+    return true
+  }
+
+  function apply(latched, req = null) {
+    if (typeof latched !== 'boolean') return false
+    const gen = req && typeof req.gen === 'number' && Number.isFinite(req.gen) ? req.gen : null
+    const coreId = req && typeof req.coreId === 'string' && req.coreId.length > 0 ? req.coreId : null
+
+    if (req?.kind === 'local_stop') {
+      stopEventEpoch++
+      clearEpoch++
+      if (req.expectAck) {
+        pendingLocalStops++
+        localStopFailed = false
+      } else if (pendingLocalStops === 0 && req.offline) {
+        localStopFailed = true
+      }
+      awaitingLocalStop = true
+      localStopGenFloor = Math.max(localStopGenFloor, knownStopGen + 1, 1)
+      if (req.notify !== false) onStopState?.(true)
+      return true
+    }
+    if (req?.kind === 'local_stop_ack') {
+      if (pendingLocalStops > 0) pendingLocalStops--
+      if (coreId && !syncCoreId(coreId)) {
+        stopEventEpoch++
+        clearEpoch++
+        if (pendingLocalStops === 0) {
+          awaitingLocalStop = false
+          localStopFailed = true
+        }
+        if (req.notify !== false) onStopState?.(true)
+        return false
+      }
+      stopEventEpoch++
+      clearEpoch++
+      localStopFailed = false
+      if (gen !== null) {
+        knownStopGen = Math.max(knownStopGen, gen)
+        if (pendingLocalStops === 0) localStopGenFloor = knownStopGen
+      }
+      if (pendingLocalStops === 0) awaitingLocalStop = false
+      if (req.notify !== false) onStopState?.(true)
+      return true
+    }
+    if (req?.kind === 'local_stop_failed') {
+      if (pendingLocalStops > 0) pendingLocalStops--
+      stopEventEpoch++
+      clearEpoch++
+      if (pendingLocalStops === 0) {
+        awaitingLocalStop = false
+        localStopFailed = true
+      }
+      if (req.notify !== false) onStopState?.(true)
+      return true
+    }
+    if (req?.kind === 'server_stop') {
+      if (coreId && !syncCoreId(coreId)) return false
+      stopEventEpoch++
+      clearEpoch++
+      localStopFailed = false
+      if (gen !== null) {
+        knownStopGen = Math.max(knownStopGen, gen)
+        if (pendingLocalStops === 0) {
+          if (gen >= localStopGenFloor) awaitingLocalStop = false
+          localStopGenFloor = Math.max(localStopGenFloor, gen)
+        }
+      }
+      onStopState?.(true)
+      return true
+    }
+    if (req?.kind === 'clear') {
+      if (req.ev !== stopEventEpoch || req.clear !== clearEpoch || pendingLocalStops > 0) return false
+      if (coreId && !syncCoreId(coreId)) return false
+      if (latched === false && !localStopFailed && gen !== null && gen < localStopGenFloor) return false
+      stopEventEpoch++
+      clearEpoch++
+      awaitingLocalStop = false
+      localStopFailed = false
+      if (gen !== null) {
+        knownStopGen = Math.max(knownStopGen, gen)
+        localStopGenFloor = gen
+      }
+      onStopState?.(latched)
+      return true
+    }
+    if (req?.kind === 'sse_clear') {
+      if (latched === false && pendingLocalStops > 0) return false
+      if (coreId && !syncCoreId(coreId)) return false
+      if (latched === false) {
+        if (localStopFailed) return false
+        if (gen !== null && (gen < localStopGenFloor || gen < knownStopGen)) return false
+        if (gen === null && (awaitingLocalStop || knownStopGen >= 1 || localStopGenFloor >= 1)) return false
+      }
+      stopEventEpoch++
+      clearEpoch++
+      awaitingLocalStop = false
+      if (gen !== null) {
+        knownStopGen = Math.max(knownStopGen, gen)
+        localStopGenFloor = Math.max(localStopGenFloor, gen)
+      }
+      onStopState?.(latched)
+      return true
+    }
+    if (req !== null) {
+      if (req.ev !== stopEventEpoch) return false
+      if (req.seq != null && req.seq <= appliedSnapshotSeq) return false
+      if (latched === false && pendingLocalStops > 0) return false
+      if (coreId && !syncCoreId(coreId)) return false
+      if (latched === false) {
+        if (localStopFailed) return false
+        if (gen !== null && gen < localStopGenFloor) return false
+        if (gen === null && awaitingLocalStop) return false
+      }
+      if (req.seq != null) appliedSnapshotSeq = req.seq
+      if (gen !== null) {
+        knownStopGen = Math.max(knownStopGen, gen)
+        if (latched === true) {
+          localStopGenFloor = Math.max(localStopGenFloor, gen)
+          localStopFailed = false
+          clearEpoch++
+        }
+        if (pendingLocalStops === 0 && gen >= localStopGenFloor) awaitingLocalStop = false
+      } else if (latched === true) {
+        localStopFailed = false
+        clearEpoch++
+      }
+      onStopState?.(latched)
+      return true
+    }
+    if (latched === true) return apply(true, {kind: 'local_stop'})
+    stopEventEpoch++
+    clearEpoch++
+    onStopState?.(latched)
+    return true
+  }
+
+  return {
+    apply,
+    nextSnapshotToken: () => ({seq: ++snapshotSeq, ev: stopEventEpoch}),
+    clearToken: () => ({kind: 'clear', ev: stopEventEpoch, clear: clearEpoch}),
+    observeCore: coreId => syncCoreId(coreId),
+    syncSnapshot: (snap, req = null) => apply(
+      extractStopLatched(snap),
+      req
+        ? {...req, gen: extractStopGen(snap), coreId: extractCoreId(snap)}
+        : {kind: 'snapshot', ev: stopEventEpoch, gen: extractStopGen(snap), coreId: extractCoreId(snap)},
+    ),
+  }
+}
+
 export function createCoordinatorClient({doc = globalThis.document, loc = globalThis.location, fetchImpl, kioskTransport} = {}) {
   const meta = readCoordinatorMeta(doc, loc)
   // The isolated adapter is initially inert and may be armed after the page starts.
@@ -87,12 +295,15 @@ export function createCoordinatorClient({doc = globalThis.document, loc = global
     const res = await fn(meta.baseUrl + path, init)
     if (!res.ok) {
       let detail = `HTTP ${res.status}`
+      let payload = null
       try {
         const j = await res.json()
+        if (j && typeof j === 'object') payload = j
         if (j?.detail) detail = String(j.detail)
       } catch {}
       const err = Error(detail)
       err.status = res.status
+      if (payload) err.payload = payload
       throw err
     }
     return rawResponse ? res : res.json()
@@ -185,14 +396,14 @@ export function createCoordinatorClient({doc = globalThis.document, loc = global
     // COMP-09 / COMP-10 Intent Bar, Resource Profiles, App Bridge, Model Packs & BYOK dry preview
     circles: () => req('/api/circles'),
     circleAction: body => req('/api/circles', {method:'POST',body}),
-    composeIntent: async (text, files=[], current=()=>true, settings) => {
+    composeIntent: async (text, files=[], current=()=>true, settings, clarificationContext=null) => {
       const inputs=await selectedInputs(files,current,Boolean(settings))
       if(!current())throw Error('Request changed. Try again.')
       return req('/api/comp/intent/compose',{method:'POST',body:{
-        text,data_class:'P0',...(inputs.length?{input_files:inputs}:{}),...(settings?{arguments:settings}:{})
+        text,data_class:'P0',...(inputs.length?{input_files:inputs}:{}),...(settings?{arguments:settings}:{}),...(clarificationContext?{clarification_context:clarificationContext}:{})
       }})
     },
-    planIntent: (text, dataClass = 'P0', parent) => req('/api/comp/intent/plan', {method: 'POST', body: {text, data_class: dataClass, ...(parent?{parent_task_id:parent}:{})}}),
+    planIntent: (text, dataClass = 'P0', parent, clarificationContext = null) => req('/api/comp/intent/plan', {method: 'POST', body: {text, data_class: dataClass, ...(parent?{parent_task_id:parent}:{}), ...(clarificationContext?{clarification_context:clarificationContext}:{})}}),
     async planRecipe(recipe, options={}, current=()=>true) {
       const {circle_use_id,input_files,parent_task_id}=options
     if(parent_task_id&&(circle_use_id||recipe?.action==='circle_slot'))throw Error('Reopen this tool in Circles.')
@@ -212,6 +423,9 @@ export function createCoordinatorClient({doc = globalThis.document, loc = global
       return {bytes:new Uint8Array(await res.arrayBuffer()),type}
     },
     confirmIntent: (proposalId, inputModality, planSha256) => req('/api/comp/intent/confirm', {method: 'POST', body: {proposal_id: proposalId, input_modality: inputModality, plan_sha256: planSha256}}),
+    desksInventory: () => req('/api/comp/desks'),
+    desksLive: () => req('/api/comp/desks/live'),
+    watchDesk: (archetypeId, watching) => req('/api/comp/desks/' + encodeURIComponent(archetypeId) + '/watch', {method: 'POST', body: {watching: Boolean(watching)}}),
     compProfileStatus: () => req('/api/comp/profiles/status'),
     switchCompProfile: profile => req('/api/comp/profiles/switch', {method: 'POST', body: {profile}}),
     listCompApps: () => req('/api/comp/apps'),
@@ -652,9 +866,13 @@ export function createCoordinatorClient({doc = globalThis.document, loc = global
       }
     },
 
-    connectEvents(onEvent, {onError, reconnectMs = 0} = {}) {
+    connectEvents(onEvent, {onError, reconnectMs = 0, getRequestToken = null} = {}) {
       if (kiosk) {
-        return pollKiosk(kiosk, async () => ({type: 'snapshot', snapshot: await kiosk.req('/api/snapshot')}), onEvent, {onError, reconnectMs})
+        return pollKiosk(kiosk, async () => {
+          const requestToken = getRequestToken?.()
+          const snapshot = await kiosk.req('/api/snapshot')
+          return requestToken !== undefined ? {type: 'snapshot', snapshot, requestToken} : {type: 'snapshot', snapshot}
+        }, onEvent, {onError, reconnectMs})
       }
       if (!meta) return () => {}
       const fn = fetchImpl ?? globalThis.fetch

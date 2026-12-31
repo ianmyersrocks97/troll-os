@@ -360,11 +360,13 @@ export function installSuiteControls({suite,canvas,standalone=false,hostSymbols=
     }
   },opts)
   dom.addEventListener('keydown',e=>{
+    if(/^F1[3-6]$/.test(e.code)) return
     if(panel.contains(e.target)) e.stopPropagation()
   },opts)
   for(const type of ['pointerdown','pointerup','wheel','contextmenu']) dom.addEventListener(type,e=>e.stopPropagation(),opts)
   const keys = {Digit1:'palm',Digit2:'wand',Digit3:'hammer',Digit4:'summon',Digit5:'charge',Digit6:'flash',KeyF:'place',KeyR:'restyle',KeyU:'undo',KeyB:'piece',KeyI:'impact'}
   window.addEventListener('keydown',e=>{
+    if(/^F1[3-6]$/.test(e.code)) return
     if(host.hidden||e.altKey||e.metaKey||e.ctrlKey||e.repeat) return
     const code=e.code
     if(code==='Escape' && (!panel.hidden || !radial.hidden)) {e.preventDefault();e.stopImmediatePropagation();run('close');return}

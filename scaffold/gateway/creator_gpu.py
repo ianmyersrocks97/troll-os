@@ -15,10 +15,11 @@ import os
 from pathlib import Path
 import re
 import subprocess
+import time
 import uuid
 
 from scaffold.capabilities.core import Blocked, RecoveryRequired
-from . import big_model, creator, lms_lane, media_lane, vram_swap as vram
+from . import big_model, creator, lms_lane, local_llm_fallback, media_lane, vram_swap as vram
 
 HANDSFREE_LEVEL = "H1"
 DATA_CLASS_MAX = "P0"
@@ -193,42 +194,60 @@ def lease(engine, stop):
             if (sample["total_mib"] < need or
                     big_model.available_commit() < creator.COMMIT_GIB[engine] << 30):
                 raise Blocked(creator.ERRORS["memory"])
-            rows = inventory(engine)
-            if rows == [] and sample["free_mib"] < need:
-                raise Blocked(creator.ERRORS["busy"])
-            if rows != [] and not vram.restorable(rows):
-                raise Blocked(creator.ERRORS["busy"])
-            path = media_lane._data_dir() / media_lane.GPU_STATE
-            state = _identity(engine, uuid.uuid4().hex, bool(rows))
-            if stop():
-                raise InterruptedError
-            _write(path, state)
-            retired = False
+            # Pre-yield Sandbox WebGL2 context and evict resident llama-swap (:8080) if needed
+            # so a heavy creator engine does not collide with the live 3D sandbox or 3B model.
+            local_llm_fallback.notify_gpu_lease("requested", engine=engine, need_mib=need)
+            lease_notified = True
             try:
-                if rows:
+                if sample["free_mib"] < need and local_llm_fallback.loopback_port_open(vram.SWAP_BASE):
                     try:
-                        if stop():
-                            raise InterruptedError
-                        # This helper repeats the inventory and priority check
-                        # immediately before unloading only the exact incumbent.
-                        if vram.unload_lmstudio() is False:
-                            raise vram.GpuBusy("Desktop inventory changed")
-                    except (vram.GpuBusy, InterruptedError):
-                        _retire(path, state)
-                        retired = True
-                        raise
-                if stop():
-                    raise InterruptedError
-                if vram._wait_for_free(need)["free_mib"] < need or inventory(engine) != []:
+                        vram.unload_llama_swap()
+                        sample = vram._wait_for_free(need, timeout=10.0)
+                    except (OSError, RuntimeError, PermissionError):
+                        pass
+                elif sample["free_mib"] < need + 1024:
+                    # Brief settle window for the Sandbox to release its WebGL2 context after SSE pre-yield.
+                    time.sleep(0.35)
+                    sample = vram.sample_vram_mib()
+                rows = inventory(engine)
+                if rows == [] and sample["free_mib"] < need:
                     raise Blocked(creator.ERRORS["busy"])
-                vram._check_priority()
-                _ours(path, state)
+                if rows != [] and not vram.restorable(rows):
+                    raise Blocked(creator.ERRORS["busy"])
+                path = media_lane._data_dir() / media_lane.GPU_STATE
+                state = _identity(engine, uuid.uuid4().hex, bool(rows))
                 if stop():
                     raise InterruptedError
-                yield state["owner"]
+                _write(path, state)
+                retired = False
+                try:
+                    if rows:
+                        try:
+                            if stop():
+                                raise InterruptedError
+                            # This helper repeats the inventory and priority check
+                            # immediately before unloading only the exact incumbent.
+                            if vram.unload_lmstudio() is False:
+                                raise vram.GpuBusy("Desktop inventory changed")
+                        except (vram.GpuBusy, InterruptedError):
+                            _retire(path, state)
+                            retired = True
+                            raise
+                    if stop():
+                        raise InterruptedError
+                    if vram._wait_for_free(need)["free_mib"] < need or inventory(engine) != []:
+                        raise Blocked(creator.ERRORS["busy"])
+                    vram._check_priority()
+                    _ours(path, state)
+                    if stop():
+                        raise InterruptedError
+                    yield state["owner"]
+                finally:
+                    if not retired:
+                        recover(path, state)
             finally:
-                if not retired:
-                    recover(path, state)
+                if lease_notified:
+                    local_llm_fallback.notify_gpu_lease("released", engine=engine, need_mib=0)
     except (Blocked, InterruptedError):
         raise
     except vram.GpuBusy:

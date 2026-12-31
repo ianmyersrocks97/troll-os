@@ -4,7 +4,7 @@ import {createBuildQueue} from '../../../scaffold/interface/genesis/arena/forge/
 import {estimateSec, speedFrom} from '../../../scaffold/interface/genesis/arena/forge/bake.mjs'
 import {CATALOG, catalogItem} from '../../../scaffold/interface/genesis/arena/forge/catalog.mjs'
 import {castIssue} from '../../../scaffold/interface/genesis/arena/clips.mjs'
-import {createCoordinatorClient} from '../../../scaffold/interface/genesis/coordinator-client.mjs'
+import {createCoordinatorClient, createStopStateGuard, extractCoreId, extractStopGen} from '../../../scaffold/interface/genesis/coordinator-client.mjs'
 import {DESK} from './plans.js'
 import {GODS} from '../../../scaffold/interface/genesis/arena/roster.mjs'
 
@@ -34,7 +34,7 @@ export function checkOrder(o) {
   return {cmd, detail: 'draft', ...a}
 }
 
-export async function createJobs({store, workerSource, onEvent, onLive, mayStart = () => {}}) {
+export async function createJobs({store, workerSource, onEvent, onLive, onStopState = null, onGpuLease = null, onDeskBuild = null, mayStart = () => {}}) {
   const jobs = [], byForge = new Map(), url = URL.createObjectURL(new Blob([workerSource], {type: 'text/javascript'})), client = createCoordinatorClient(), seen = new Map()
   let worker = null, speed = await store.get('speed', 'here').catch(() => null), task = null, live = false, count = 0, saved = ''
   const log = (job, text) => { job.lines.push(`${new Date().toISOString().slice(11, 23)}  ${text}`); if (job.lines.length > EVENTS) job.lines.shift() }
@@ -137,18 +137,39 @@ export async function createJobs({store, workerSource, onEvent, onLive, mayStart
       link(true)
     } catch { if (seq === latest) { clearPrivate(); link(false) } }
   }
-  let close = () => {}, retryHive = 0
-  if (client.isLive()) {
-    list(); retryHive = setInterval(() => { if (!live) list() }, 5000)
+  const stopGuard = createStopStateGuard(v => onStopState?.(v))
+  const applyStop = (latched, req = null) => stopGuard.apply(latched, req)
+  const syncStop = (snap, req = null) => stopGuard.syncSnapshot(snap, req)
+  const fetchStop = () => {
+    const req = stopGuard.nextSnapshotToken()
+    return client.snapshot?.().then(s => syncStop(s, req)).catch(() => {})
+  }
+  let close = () => {}, retryHive = 0, started = false, disposed = false
+  const startLive = () => {
+    if (started || disposed) return
+    started = true
+    list(); fetchStop(); retryHive = setInterval(() => { if (!live) list() }, 5000)
     close = client.connectEvents(e => {
       if (e?.type === 'profile_changed') {
         epoch++; clearPrivate(); api.stream.length = 0; onLive(live)
       }
       api.stream.push(JSON.stringify(e).slice(0, 600)); if (api.stream.length > EVENTS) api.stream.shift()
+      if (e?.type === 'snapshot') syncStop(e.snapshot, e.requestToken ?? null)
       if (['ready', 'intent_tasks_changed', 'profile_changed', 'stop'].includes(e?.type)) list()
+      if (e?.type === 'ready') { stopGuard.observeCore(extractCoreId(e)); fetchStop() }
+      if (e?.type === 'gpu_lease') onGpuLease?.(e)
+      if (e?.type === 'desk_build') onDeskBuild?.(e)
       if (e?.type === 'task' && e.task && !privateTask(e.task)) hear(e.task)
-      if (e?.type === 'stop') api.stopAll() }, {reconnectMs: 3000, onError: () => link(false)})
+      if (e?.type === 'stop' || (e?.type === 'voice' && e.payload?.command === 'stop') || (e?.type === 'override' && e.result?.override === 'stop')) {
+        applyStop(true, {kind: 'server_stop', gen: extractStopGen(e), coreId: extractCoreId(e)})
+        if (e?.type === 'stop') queue.stopAll()
+      }
+      if (e?.type === 'override' && e.kind === 'clear_stop') applyStop(typeof e.control_state?.stop_latched === 'boolean' ? e.control_state.stop_latched : (typeof e.stop_latched === 'boolean' ? e.stop_latched : null), {kind: 'sse_clear', gen: extractStopGen(e), coreId: extractCoreId(e)})
+    }, {reconnectMs: 3000, getRequestToken: () => stopGuard.nextSnapshotToken(), onError: () => link(false)})
   }
+  const cancelReady = client.whenReady
+    ? client.whenReady(startLive)
+    : (client.isLive() ? (startLive(), () => {}) : () => {})
   const mustHive = j => { if (!client.isLive()) throw Error('HIVE is not connected'); return j.hiveId }
   const api = {
     list: jobs, stream: [], order, get live() { return live }, get hive() { return client.isLive() }, get speed() { return speed },
@@ -183,11 +204,24 @@ export async function createJobs({store, workerSource, onEvent, onLive, mayStart
       tell(j, 'again'); bind(j)
     },
     forget(j) { if (isOpen(j)) return; j.told = true; j.let = j.source === 'hive'; j.state = 'cancelled'; keep(); trim() },
-    stopAll: () => queue.stopAll(), async stopHive() { if (client.isLive()) await client.stopNow() },
+    stopAll: () => { stopGuard.apply(true, {kind: 'local_stop', notify: false}); return queue.stopAll() },
+    async stopHive() {
+      if (!client.isLive()) return
+      stopGuard.apply(true, {kind: 'local_stop', expectAck: true, notify: false})
+      try {
+        const res = await client.stopNow()
+        stopGuard.apply(true, {kind: 'local_stop_ack', gen: extractStopGen(res), coreId: extractCoreId(res), notify: false})
+      } catch (err) {
+        const g = extractStopGen(err?.payload)
+        const c = extractCoreId(err?.payload)
+        stopGuard.apply(true, g !== null ? {kind: 'local_stop_ack', gen: g, coreId: c, notify: false} : {kind: 'local_stop_failed', notify: false})
+        throw err
+      }
+    },
     async restore() { for (const o of await store.get('queue', 'orders').catch(() => null) ?? []) { try { checkOrder(o.order); if (catalogItem(o.extra?.item ?? 'chair')) order({...o, item: o.extra.item}) } catch { /* an old order of another shape */ } } },
     /** Tests only: the workshop fails as if the disk or the worker had. */
     fail(j, reason) { queue.markFailed(j.forgeId, reason) },
-    dispose() { clearInterval(beat); clearInterval(retryHive); close(); worker?.terminate(); URL.revokeObjectURL(url) },
+    dispose() { disposed = true; cancelReady?.(); clearInterval(beat); clearInterval(retryHive); close(); worker?.terminate(); URL.revokeObjectURL(url) },
   }
   return api
 }

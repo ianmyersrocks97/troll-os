@@ -15,12 +15,13 @@ import forms from './shapes.json'
 import genieForms from './genie-forms.json'
 import {createHold} from './orb-hold.mjs'
 import {createPhoto} from './photo-task.mjs'
-import {createCoordinatorClient} from './coordinator-client.mjs'
+import {createCoordinatorClient,createStopStateGuard,extractCoreId,extractStopGen,extractStopLatched} from './coordinator-client.mjs'
 import {startFrameHook} from './kiosk-perf.mjs'
 import {createGenie} from './genie/index.mjs'
 import {askedPage} from './genie/menu.mjs'
 import {createRoleRegistry} from './role-registry.mjs'
 import {detectGpuGuardrails,bindContextRecovery,applyAgUiEvent,createInitialAgUiState,connectAgUiStream} from './powervr-agui-adapter.mjs'
+import {createUnifiedController,PADDLE_KEY_FALLBACKS} from './unified-input.mjs'
 
 const html=document.documentElement
 const reduced=matchMedia('(prefers-reduced-motion:reduce)')
@@ -48,6 +49,53 @@ const coordinator=createCoordinatorClient()
 const genieRunner=createIntentRunner(coordinator,navigate,state)
 const speech=attachSpeech(coordinator,genieRunner)
 const roleRegistry=createRoleRegistry()
+let stopGuard
+const applyStopState=(latched,req=null)=>stopGuard.apply(latched,req)
+function stopWithCore(){
+  const live=coordinator.isLive()
+  stopLocal({expectAck:live,offline:!live})
+  if(!live)return
+  const ackStop=obj=>applyStopState(true,{kind:'local_stop_ack',gen:extractStopGen(obj),coreId:extractCoreId(obj)})
+  coordinator.voiceBargeIn(state.activeSelection)
+    .then(r=>{ackStop(r);photo.refreshLive?.()})
+    .catch(err=>{
+      if(extractStopGen(err?.payload)!==null){ackStop(err.payload);photo.refreshLive?.();return}
+      coordinator.stopNow()
+        .then(r=>{ackStop(r);photo.refreshLive?.()})
+        .catch(err2=>{
+          if(extractStopGen(err2?.payload)!==null){ackStop(err2.payload);photo.refreshLive?.();return}
+          applyStopState(true,{kind:'local_stop_failed'})
+        })
+    })
+}
+const unifiedInput=createUnifiedController({
+  context:'everywhere',
+  onStop(){
+    stopWithCore()
+    signal('rest','Stopped immediately.')
+  },
+  onAction(ev){
+    if(ev.action==='voice_ptt_hold'&&ev.phase==='down'){
+      helper?.ring.close()
+      cmd.focus({preventScroll:true})
+      signal('listen','Voice draft active. Nothing runs without Plan Review.')
+    }else if(ev.action==='clarify_or_readback'){
+      helper?.ring.close()
+      cmd.focus({preventScroll:true})
+      signal('explain',ev.mode==='edit_draft'?'Edit your draft in Ask Trollie. Nothing runs until you confirm.':'Readback / clarify requested in Ask Trollie.')
+    }else if(ev.action==='toggle_gesture_bridge'){
+      navigate('motionstudio')
+    }else if(ev.action==='context_actions'){
+      menu()
+    }else if(ev.action==='cancel_or_back'){
+      if(state.menu)helper?.ring.close(true);else home()
+    }else if(ev.action==='toggle_inspector'){
+      navigate('controls')
+    }else if(ev.action==='undo_or_prev'){
+      navigate('control')
+    }
+  }
+})
 // Home's long-press timer. Module level so a page change clears it (SF-G5-2).
 let longPress=0
 // interact() shadows `hold` with its long-press timer.
@@ -163,7 +211,9 @@ function mockPlay(id){
 }
 // SF-4: stopping a recording ends its session; the bus does not stay asleep.
 // Stop playback and pending local reads before a network round trip or SSE event.
-function stopLocal(){
+stopGuard=createStopStateGuard(v=>unifiedInput.setStopped(v))
+function stopLocal(opts={}){
+  applyStopState(true,{kind:'local_stop',...opts})
   panels?.resetPrivate('stop')
   speech.cancel()
   genieRunner.reset()
@@ -318,8 +368,7 @@ function run(){
   if(pageTitle(key)&&Object.hasOwn({create:1,circles:1,settings:1,messages:1,phone:1,clock:1,map:1,work:1,packs:1,forge:1,skills:1,resources:1,workorders:1,controls:1,hold:1,photo:1,control:1,setup:1,help:1,sleep:1,inbox:1,text:1,tiers:1,docs:1,memory:1,voice:1,audio:1,story:1,learning:1,studio3d:1,profiles:1,2048:1,games:1,sort:1,covers:1,planning:1,inspect:1,holding:1,models:1,onboarding:1,sensors:1,projection:1,coverage:1,reforge:1,mesh:1,foundry:1,publish:1,sidetask:1,files:1,office:1,comms:1,utils:1,photo2:1,nle:1,mediagen:1,gameforge:1,pipeline3d:1,motionstudio:1,avatarstudio:1,teachstudio:1,professions:1,ops:1,scout:1,selftune:1,workmap:1,hearth:1},key))return navigate(key)
   // Charter §3.3 closed-grammar commands (works offline; wired to HIVE + Membrane when live).
   if(key==='stop'||key==='cancel'||key==='pause'){
-    stopLocal()
-    if(coordinator.isLive())coordinator.voiceBargeIn(state.activeSelection).then(()=>photo.refreshLive?.()).catch(()=>coordinator.stopNow().then(()=>photo.refreshLive?.()).catch(()=>{}))
+    stopWithCore()
     return signal('rest','Stopped immediately.')
   }
   if(key==='go quiet'){
@@ -481,8 +530,18 @@ function interact(){
     helper.ring.close()
     cmd.focus({preventScroll:true})
   })
+  addEventListener('keydown',e=>{
+    if(e.isComposing||!Object.hasOwn(PADDLE_KEY_FALLBACKS,e.code))return
+    e.preventDefault()
+    if(!e.repeat)unifiedInput.handleKey(e.code,true,0)
+  },true)
+  addEventListener('keyup',e=>{
+    if(!Object.hasOwn(PADDLE_KEY_FALLBACKS,e.code))return
+    unifiedInput.handleKey(e.code,false,0)
+  },true)
   document.addEventListener('keydown',e=>{
     if(e.isComposing||e.defaultPrevented)return
+    if(Object.hasOwn(PADDLE_KEY_FALLBACKS,e.code))return
     if((e.ctrlKey||e.metaKey)&&e.key===' '){
       e.preventDefault()
       helper.ring.close()
@@ -498,6 +557,11 @@ function interact(){
     if(e.key==='Home'&&kiosk()){e.preventDefault();home();return}
     if(e.key.length===1&&e.key!==' '){helper.ring.close();cmd.focus()}
   })
+  document.addEventListener('keyup',e=>{
+    if(Object.hasOwn(PADDLE_KEY_FALLBACKS,e.code))return
+  })
+  window.addEventListener?.('blur',()=>unifiedInput.clearKeyboard())
+  window.addEventListener?.('gamepaddisconnected',e=>unifiedInput.disconnectGamepad(e.gamepad?.index))
   cmd.oninput=()=>{
     if(!state.page)signal('listen','Press Enter to shape your words.')
   }
@@ -526,7 +590,7 @@ async function start(createRoom){
   refresh()
   engine=await createEngine(document.querySelector('canvas'),()=>state,text=>signal('rest',text),
     {clock:/^\d{1,9}$/.test(clockParam||'')?+clockParam:null,hold:hold.hooks})
-  panels=places({genieRunner,speech,stopLocal,runRecipe:genieRunner.runRecipe,runIntent:genieRunner.runIntent,state,refresh,navigate,signal,home,engine,bus,library,saveShapes,recordings,mockPlay,mockStop,hold,photo,heart,coordinator,roleRegistry})
+  panels=places({genieRunner,speech,stopLocal,onStopState:applyStopState,getStopEpoch:()=>stopGuard.clearToken(),runRecipe:genieRunner.runRecipe,runIntent:genieRunner.runIntent,state,refresh,navigate,signal,home,engine,bus,library,saveShapes,recordings,mockPlay,mockStop,hold,photo,heart,coordinator,roleRegistry})
   hold.bind({engine,state,refresh,navigate,signal,heart})
   photo.bind({engine,state,refresh,navigate,signal,hold,coordinator})
   if(createRoom){
@@ -549,10 +613,13 @@ async function start(createRoom){
   })
   const waiting=await photo.open()
   let aguiState=createInitialAgUiState()
+  const syncStopSnapshot=(snap,req=null)=>stopGuard.syncSnapshot(snap,req)
   if(coordinator.isLive()&&!coordinator.isKiosk()){
+    const req=stopGuard.nextSnapshotToken()
     try{
       const snap=await coordinator.snapshot()
       if(snap?.roles)roleRegistry.sync(snap.roles)
+      syncStopSnapshot(snap,req)
     }catch{}
   }
   const cancelInstall=coordinator.whenReady(()=>{
@@ -570,9 +637,18 @@ async function start(createRoom){
     connectAgUi()
     const closeSse=coordinator.connectEvents(ev=>{
       if(!ev||typeof ev!=='object')return
-      if(ev.type==='snapshot'&&coordinator.isKiosk()){
-        connectAgUi()
+      if(ev.type==='ready'){
+        stopGuard.observeCore(extractCoreId(ev))
+        const req=stopGuard.nextSnapshotToken()
+        coordinator.snapshot().then(snap=>{
+          if(snap?.roles)roleRegistry.sync(snap.roles)
+          syncStopSnapshot(snap,req)
+        }).catch(()=>{})
+      }
+      if(ev.type==='snapshot'){
+        if(coordinator.isKiosk())connectAgUi()
         if(ev.snapshot?.roles)roleRegistry.sync(ev.snapshot.roles)
+        syncStopSnapshot(ev.snapshot,ev.requestToken??null)
       }
       if(ev.type==='intent_tasks_changed'){
         photo.refreshLive?.()
@@ -583,9 +659,13 @@ async function start(createRoom){
       // Calm mode redraws and then returns to idle stillness.
       if(ev.type==='proposal'||ev.type==='task'||ev.type==='biological_state'||ev.type==='override'||ev.type==='voice'||ev.type==='wind_down')engine.wake()
       if(ev.type==='stop'||(ev.type==='voice'&&ev.payload?.command==='stop')||(ev.type==='override'&&ev.result?.override==='stop')){
+        applyStopState(true,{kind:'server_stop',gen:extractStopGen(ev),coreId:extractCoreId(ev)})
         genieRunner.reset()
         panels.resetPrivate('stop')
         room?.reset('stop')
+      }
+      if(ev.type==='override'&&ev.kind==='clear_stop'){
+        applyStopState(extractStopLatched(ev),{kind:'sse_clear',gen:extractStopGen(ev),coreId:extractCoreId(ev)})
       }
       if(ev.type==='stop'||ev.type==='sensor_kill'||ev.type==='voice'&&(ev.payload?.mic_enabled===false||ev.payload?.command==='stop'))speech.cancel()
       if(ev.type==='voice')panels.voicePanel?.handleVoiceEvent?.(ev)
@@ -604,7 +684,7 @@ async function start(createRoom){
       }else if(ev.type==='biological_state'||ev.type==='intent'||ev.type==='override'){
         if(state.page==='controls')navigate('controls',false)
       }
-    },{reconnectMs:1000})
+    },{reconnectMs:1000,getRequestToken:()=>stopGuard.nextSnapshotToken()})
     window.addEventListener?.('pagehide',()=>{closeSse();aguiStream?.close()},{once:true})
   })
   window.addEventListener?.('pagehide',cancelInstall,{once:true})
@@ -618,7 +698,16 @@ async function start(createRoom){
   document.addEventListener('hexgenie-tier-change',refresh)
   tick();setInterval(tick,1000)
   setInterval(idleAct,45000)
-  document.addEventListener('visibilitychange',()=>{if(document.hidden){clearTimeout(longPress);longPress=0}else{tick();engine.wake()}})
+  let lastGamepadAt=performance.now()
+  const gamepadTimer=setInterval(()=>{
+    if(document.hidden){lastGamepadAt=performance.now();unifiedInput.clearKeyboard();unifiedInput.pollGamepad(null,0);return}
+    const now=performance.now(),dtMs=Math.min(250,Math.max(0,now-lastGamepadAt));lastGamepadAt=now
+    const gp=globalThis.navigator?.getGamepads?.()?.find?.(Boolean)??null
+    unifiedInput.pollGamepad(gp,dtMs)
+    unifiedInput.tick(dtMs)
+  },60)
+  window.addEventListener?.('pagehide',()=>clearInterval(gamepadTimer),{once:true})
+  document.addEventListener('visibilitychange',()=>{if(document.hidden){clearTimeout(longPress);longPress=0;unifiedInput.clearKeyboard();unifiedInput.pollGamepad(null,0)}else{tick();engine.wake()}})
   document.body.dataset.ready='true'
   if(waiting)signal('steps',waiting)
   if(room&&location.hash!=='#desk')navigate('room',false)

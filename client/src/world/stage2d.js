@@ -358,6 +358,8 @@ export function createFallback2DStage({canvas, onFrame, onLost: _onLost, THREE, 
       if (onResize && typeof globalThis.removeEventListener === 'function') { globalThis.removeEventListener('resize', onResize); onResize = null }
     },
     get running() { return running },
+    get settled() { return true },
+    setCanStart() {},
     get yielded() { return yielded },
     get tier() { return tier },
     get back() { return Promise.resolve(running) },

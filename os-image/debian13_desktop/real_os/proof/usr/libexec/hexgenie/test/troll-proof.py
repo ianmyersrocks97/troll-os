@@ -150,6 +150,23 @@ def page():
     return got["room"] == "true" and got["frames"] > 0 and got["ok"], got
 
 
+def watchers(rows, name):
+    """(how many cameras with this name there are, the process of each program that takes its picture), from pw-dump."""
+    info = {r["id"]: r.get("info") or {} for r in rows}
+    props = lambda i: info.get(i, {}).get("props") or {}
+    cameras = {i for i in info if props(i).get("node.name") == name}
+    ends = [i["input-node-id"] for r in rows if r.get("type", "").endswith(":Link") and (i := info[r["id"]]).get("output-node-id") in cameras]
+    return len(cameras), [props(props(n).get("client.id")).get("application.process.id") for n in ends]
+
+
+def inside(pid, group):
+    """The process belongs to this service, or to something the service started."""
+    try:
+        return (Path(f"/proc/{int(pid)}/cgroup").read_text().strip().rpartition(":")[2] + "/").startswith(group + "/")
+    except (OSError, TypeError, ValueError):
+        return False
+
+
 def main_pid():
     return int(show("troll-home.service", "MainPID") or 0)
 
@@ -372,8 +389,20 @@ from pathlib import Path
 from scaffold import hive_root
 sys.path.insert(0, str(hive_root.HIVE_SRC))
 from scaffold.coordinator import operation_intent
-from scaffold.voice.local_speech import readiness
-report = {"pack": readiness()}
+from scaffold.voice import local_speech as voice
+report = {"pack": voice.readiness()}
+# each step of that answer by itself, so a no names the step
+seen = {}
+def ask(name, work):
+    try:
+        seen[name] = work()
+    except Exception as exc:
+        seen[name] = repr(exc)[:200]
+ask("files", lambda: bool(voice._inventory()))
+ask("package", lambda: voice._package_identity())
+ask("asr", lambda: any(row.split()[1:2] == [b"asr"] for row in voice._run(["/usr/bin/ffmpeg", "-hide_banner", "-filters"]).splitlines()))
+ask("whole", lambda: voice._linux_installed())
+report["steps"] = seen
 for key in ("HIVE-334", "HIVE-408"):
     try:
         job = operation_intent.resolve_request("Run an example of " + key, {})["params"]
@@ -385,6 +414,25 @@ for key in ("HIVE-334", "HIVE-408"):
         report[key] = str(exc)[:160]
 print(json.dumps(report))
 """
+
+
+HEARS = {"Zira-2.wav": "create a game with a violet rose with eight petals",
+         "Zira-20.wav": "show an example of tool number one hundred and twenty nine", "Zira-25.wav": None}
+
+
+def hears():
+    """The running AI core turns made-up recordings into text. The last one is a near miss that it must refuse."""
+    said = {"ready": core("GET", "/api/health")["speech_input"]}
+    for name, text in HEARS.items():
+        data = base64.b64encode((Path(__file__).resolve().parent / name).read_bytes()).decode()
+        try:
+            got = core("POST", "/api/voice/utterance", {"mode": "draft", "guide": "creator", "generation": said["ready"]["generation"],
+                                                       "audio_b64": data, "sample_rate": 16000})
+            said[name] = got.get("text")
+        except Exception as exc:
+            said[name] = f"refused: {exc}"[:200]
+        said[name + "_right"] = said[name] == text if text else "guided request" in said[name]
+    return said
 
 
 def libs():
@@ -536,13 +584,14 @@ def dialog():
 
 
 def password(how="type", shot=None, asks="wants to download"):
-    """Read the password window, then type the password or press Esc, on the real keyboard."""
+    """Read the password window, then type the password or press Esc, on the real keyboard. how: "none" leaves it to somebody else."""
     words = until(lambda: (asks in (w := dialog()), w), 60)
     time.sleep(2)
     if shot:
         serial("HX_TROLL_SHOT:" + shot)
         time.sleep(5)
-    serial("HX_TROLL_KEY:" + (" ".join(SECRET) + " ret" if how == "type" else "esc"))
+    if how != "none":
+        serial("HX_TROLL_KEY:" + (" ".join(SECRET) + " ret" if how == "type" else "esc"))
     until(lambda: (asks not in dialog(), 1), 40)
     return re.sub(r"\s+", " ", words)[:500]
 
@@ -857,38 +906,48 @@ def door():
             time.sleep(4)
 
     def camera():
-        """The way a person turns the camera on: Trollie's page, its button, and GNOME's own question if there is one. The camera is made up."""
-        test, name = str(Path(__file__).resolve().parent), "HX Proof Camera A"
-        person("systemd-run", "--user", "--collect", "--unit=hx-camera", "python3", "-B", test + "/troll-senses-proof.py", "--camera", name, test + "/palm.jpg")
+        """The way a person turns the camera on and off again: Trollie's page and its button. The camera is made up, and its own program
+        can crash when a page opens it a second time. Only when it did, it is started anew, at most three times. Every try is kept."""
+        test, name, tries = str(Path(__file__).resolve().parent), "HX Proof Camera A", []
+        group = show("troll-home.service", "ControlGroup")
 
         def seen():
-            """(how many of it there are, how many programs take its picture)"""
-            rows = json.loads(person("pw-dump") or "[]")
-            ids = {r["id"] for r in rows if ((r.get("info") or {}).get("props") or {}).get("node.name") == name}
-            return len(ids), sum(r.get("type", "").endswith(":Link") and (r.get("info") or {}).get("output-node-id") in ids for r in rows)
+            """[how many of it there are, who takes its picture: "trollie" for a program inside her own service]"""
+            count, pids = watchers(json.loads(person("pw-dump") or "[]"), name)
+            return [count, ["trollie" if group and inside(p, group) else str(p) for p in pids]]
 
-        got = {"there": until(lambda: ((s := seen())[0] == 1, s), 60)}
-        serial("HX_TROLL_KEY:meta_l+spc")
-        until(front("troll-home.desktop", "Ask Trollie"), 40)
-        time.sleep(3)
-        for press in ("alt+c", "shift+tab", "shift+tab", "ret"):
-            serial("HX_TROLL_KEY:" + press)
-            time.sleep(2)
-        got["question"] = until(lambda: ("camera" in (d := dialog()).lower(), d), 25)
-        serial("HX_TROLL_SHOT:camera-asks")
-        time.sleep(5)
-        if "camera" in got["question"].lower():
-            serial("HX_TROLL_KEY:tab ret")
-        got["used"] = until(lambda: ((s := seen())[1] > 0, s), 50)
-        time.sleep(4)
-        serial("HX_TROLL_SHOT:camera-on")
-        time.sleep(5)
-        got["windows"] = windows()
-        got["kept"] = person("busctl", "--user", "--json=short", "call", "org.freedesktop.impl.portal.PermissionStore", "/org/freedesktop/impl/portal/PermissionStore",
-                             "org.freedesktop.impl.portal.PermissionStore", "Lookup", "ss", "devices", "camera")
-        got["log"] = sh(f"journalctl -b --no-pager -o short _UID={UID} | grep -iE 'portal|camera|troll-home' | tail -15")[1][-2500:]
-        person("systemctl", "--user", "stop", "hx-camera")
-        return got
+        def page(*keys):
+            serial("HX_TROLL_KEY:meta_l+spc")
+            until(front("troll-home.desktop", "Ask Trollie"), 40)
+            time.sleep(3)
+            for press in ("alt+c", *keys, "ret"):
+                serial("HX_TROLL_KEY:" + press)
+                time.sleep(2)
+
+        while True:
+            person("systemd-run", "--user", "--collect", "--unit=hx-camera", "python3", "-B", test + "/troll-senses-proof.py", "--camera", name, test + "/palm.jpg")
+            got = {"before": until(lambda: ((s := seen())[0] == 1, s), 60)}
+            page("shift+tab", "shift+tab")
+            got["used"] = until(lambda: (bool((s := seen())[1]), s), 90)
+            time.sleep(20)
+            got["still"], got["windows"] = seen(), windows()
+            serial("HX_TROLL_SHOT:camera-on")     # after the look: taking a picture can hold up a PC without a graphics card
+            time.sleep(12)
+            died = got["still"][0] == 0 and person("systemctl", "--user", "is-active", "hx-camera").strip() != "active"
+            if not died:
+                page("shift+tab")
+                got["after"] = until(lambda: (not (s := seen())[1], s), 30)
+                time.sleep(4)
+                serial("HX_TROLL_SHOT:camera-off")
+                time.sleep(5)
+            tries.append({k: got.get(k) for k in ("before", "used", "still", "after")})
+            log = sh(f"journalctl -b --no-pager -o short _UID={UID} | grep -E 'hx-camera|pipewire[.]service' | cut -c1-180 | tail -8")[1]
+            person("systemctl", "--user", "stop", "hx-camera")
+            if not died or len(tries) == 3:
+                break
+            time.sleep(40)     # her page says that the camera is gone, and then that it is off
+        return {**got, "tries": tries, "camera_log": log,
+                "log": sh(f"journalctl -b --no-pager -o short _UID={UID} | grep -iE 'portal|camera|troll-home' | tail -15")[1][-2500:]}
 
     step("pages", pages)
     step("camera", camera)
@@ -963,6 +1022,7 @@ def update(first):
     step("libs", libs)
     if Path("/usr/share/hexgenie/local-tools.lock").is_file():
         step("speech", lambda: as_core(SPEECH, 180))
+        step("hears", hears)
     if first:
         step("rows", replay_examples)
     if first:
@@ -982,6 +1042,12 @@ def update(first):
     step("flight_at_end", lambda: (time.sleep(3), flight())[1])
     step("kept_on", lambda: [sh("findmnt -no SOURCE -T " + p)[1].split("[")[0]
                              for p in ("/state", CORE + "/flight", CORE + "/coordinator/self_tune", CORE + "/coordinator")])
+    step("printer_actions", lambda: sh("pkaction | grep -i -E 'cups|printer'; ls /usr/libexec/cups-pk-helper-mechanism /usr/lib/x86_64-linux-gnu/cups-pk-helper-mechanism")[1])
+    if "speech" in u or "speech_error" in u:
+        step("hears_later", hears)   # minutes after the first time
+        if not first:
+            sh("systemctl restart hexgenie-coordinator")
+            step("hears_restarted", lambda: until(lambda: (False, "") if "speech_input" not in core("GET", "/api/health") else (True, hears()), 180))
     return u
 
 

@@ -1,0 +1,7 @@
+# The safe screen has no desktop, so troll-proof.service does not begin there. This one only does a part that was asked for.
+[Unit]
+After=multi-user.target
+ConditionKernelCommandLine=systemd.unit=multi-user.target
+[Service]
+Type=oneshot
+ExecStart=/usr/libexec/hexgenie/test/safety-guest.py safe-screen

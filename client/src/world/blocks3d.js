@@ -21,7 +21,7 @@ else{float bar=step(rim,.1)+step(abs(f.x-.5),.045)+step(abs(f.y-.5),.045);if(kin
 diffuseColor.rgb*=k*mix(.74,1.,smoothstep(.0,.05,rim));`})
 }
 export function createBlocks({room, lean}) {
-  let size = 12_000, mesh = null, kinds = null
+  let size = 12_000, mesh = null, kinds = null, drawLayers = null
   const group = new THREE.Group(), box = new THREE.BoxGeometry(1, 1, 1), material = blockMaterial(), m = new THREE.Matrix4(), lanterns = []
   function make() {
     mesh?.geometry.dispose(); mesh?.dispose(); mesh?.removeFromParent()
@@ -30,6 +30,14 @@ export function createBlocks({room, lean}) {
     mesh.setColorAt(0, COLOURS[1]); group.add(mesh)
   }
   make()
+  function markActive(attribute, count) {
+    // Each rebuild supersedes any earlier edit waiting for this frame. A new
+    // context still gets the full backing store on the first bufferData call.
+    attribute.clearUpdateRanges()
+    if (count === 0) return
+    attribute.addUpdateRange(0, count * attribute.itemSize)
+    attribute.needsUpdate = true
+  }
   const open = (b, x, y, z) => x < 0 || x >= W || y >= H || z < 0 || z >= D || y >= 0 && !b[at(x, y, z)]
   return {
     group, lanterns, get count() { return mesh.count },
@@ -44,7 +52,20 @@ export function createBlocks({room, lean}) {
         m.makeTranslation(x + .5, y + .5, z + .5); mesh.setMatrixAt(n, m); mesh.setColorAt(n, COLOURS[id]); kinds.array[n] = id; n++
         if (id === 10) lanterns.push(new THREE.Vector3(x + .5, y + .5, z + .5))
       }
-      mesh.count = n; mesh.instanceMatrix.needsUpdate = mesh.instanceColor.needsUpdate = kinds.needsUpdate = true
+      mesh.count = n
+      // An undrawn edit can leave a dirty attribute version. With no ranges
+      // r187 would upload the whole array. Skip all camera and shadow layers
+      // while empty, keeping this mesh discoverable by the wizard's pick cache.
+      if (!n) {
+        drawLayers ??= mesh.layers.mask
+        mesh.layers.disableAll()
+      } else if (drawLayers !== null) {
+        mesh.layers.mask = drawLayers
+        drawLayers = null
+      }
+      markActive(mesh.instanceMatrix, n)
+      markActive(mesh.instanceColor, n)
+      markActive(kinds, n)
     },
   }
 }

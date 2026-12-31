@@ -23,13 +23,14 @@ CAMS = ("HX Proof Camera A", "HX Proof Camera B")
 
 
 def fake_camera(name, picture):
-    """A PipeWire camera made of one picture. The GStreamer library is used directly: its Python parts are not in the image."""
+    """A PipeWire camera made of one picture. The GStreamer library is used directly: its Python parts are not in the image.
+    Five pictures a second, because this kind of camera stops for good once a slow reader has all its buffers, and without a graphics card every reader is slow."""
     g = ctypes.CDLL("libgstreamer-1.0.so.0")
     g.gst_parse_launch.restype = ctypes.c_void_p
     g.gst_init(None, None)
     error = ctypes.c_void_p()
-    line = (f'multifilesrc location="{picture}" loop=true caps="image/jpeg,framerate=20/1" ! jpegdec ! videoconvert ! '
-            'video/x-raw,format=YUY2,width=640,height=480,framerate=20/1 ! pipewiresink mode=provide '
+    line = (f'multifilesrc location="{picture}" loop=true caps="image/jpeg,framerate=5/1" ! jpegdec ! videoconvert ! '
+            'video/x-raw,format=YUY2,width=640,height=480,framerate=5/1 ! pipewiresink mode=provide '
             f'stream-properties="props,media.class=(string)Video/Source,media.role=(string)Camera,node.name=(string)\\"{name}\\",'
             f'node.description=(string)\\"{name}\\""')
     pipe = g.gst_parse_launch(line.encode(), ctypes.byref(error))

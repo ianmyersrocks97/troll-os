@@ -104,9 +104,11 @@ def app_query(request):
     if re.fullmatch(
             r"(?:(?:hey|yo),? )?(?:trollie,? )?(?:(?:can|could|would) (?:you|i) )?(?:please )?"
             r"(?:open|launch|pull up|take me to|bring up|start|test|try|practice) (?:the |my )?"
-            r"(?:hand )?(?:gesture lab|gesture test(?:ing)?(?: page)?|gestures|hand signs)"
-            r"(?: with (?:the |my )?camera)?(?: please| real quick)?[.?!]?", " ".join(request.casefold().split())):
-        return "Gesture Lab"
+            r"(?:(?:hand )?(?:gesture lab|gesture test(?:ing)?(?: page)?|gestures|hand signs)"
+            r"(?: with (?:the |my )?camera)?|controller(?: settings)?|xbox controller(?: settings)?|gamepad(?: settings)?)"
+            r"(?: please| real quick)?[.?!]?", " ".join(request.casefold().split())):
+        low = request.casefold()
+        return "Settings" if any(w in low for w in ("controller", "xbox", "gamepad")) and "gesture" not in low else "Gesture Lab"
     match = re.fullmatch(
         r"(?:(?:hey|yo),? )?(?:trollie,? )?(?:(?:can|could|would) you )?(?:please )?"
         r"(?:open|launch|pull up|take me to|bring up|start) (?:the )?"
@@ -139,7 +141,11 @@ def with_apps(base, sock):
             self._apps_find.connect("activate", lambda *_: self._open_first())
             self._apps_list.connect("row-activated", lambda _, row: self._open_app(row.app))
             back = Gtk.Button(label="_Back", use_underline=True)
-            back.connect("clicked", lambda *_: self._stack.set_visible_child_name("ask"))
+            def _back_to_ask(*_):
+                self._stack.set_visible_child_name("ask")
+                self._controls()
+                self.entry.grab_focus()
+            back.connect("clicked", _back_to_ask)
             scroll = Gtk.ScrolledWindow()
             scroll.add(self._apps_list)
             page = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
@@ -167,14 +173,17 @@ def with_apps(base, sock):
                 self._apps_wait_release = False
             return False
 
-        def _app_review(self, request, modality):
-            query = app_query(request)
-            if query is None:
-                return False
+        def _open_apps_picker(self, query, modality):
             self._apps_wait_release = modality == "keyboard"
             self._apps_find.set_text(query)
             self._show_apps()
             return True
+
+        def _app_review(self, request, modality):
+            query = app_query(request)
+            if query is None:
+                return False
+            return self._open_apps_picker(query, modality)
 
         def _show_apps(self):
             self._stack.set_visible_child_name("apps")
@@ -274,6 +283,32 @@ def main():
             pass
 
     threading.Thread(target=today, daemon=True, name="troll-day").start()
+    if os.environ.get("HX_DISABLE_GAMEPAD") != "1" and Path("/dev/input").is_dir():
+        import kiosk_contract
+        import troll_gamepad
+
+        def _gamepad_action(ev):
+            action = ev.get("action")
+            if (action == "voice_ptt_hold" and ev.get("phase") == "down") or action == "clarify_or_readback":
+                try:
+                    Path(kiosk_contract.INTENT_FOCUS_FLAG).touch()
+                except OSError:
+                    pass
+
+        # Only the confined troll-stop-keys service can assert privileged STOP.
+        # One background monitor probes disk marks so the evdev poll loop never blocks
+        # and fail-closed timeouts never report as verified STOP acknowledgements.
+        stop_monitor = kiosk_contract.StopStateMonitor().start()
+
+        threading.Thread(
+            target=lambda: troll_gamepad.watch(
+                on_action=_gamepad_action,
+                on_stop=lambda _ev: stop_monitor.is_verified(),
+                is_stopped=stop_monitor.is_stopped,
+            ),
+            daemon=True,
+            name="troll-gamepad",
+        ).start()
     # At login the door may open a moment after this starts. Without the core the room still opens and says so.
     end = time.monotonic() + 15
     while not os.access(kiosk.READY_FILE, os.R_OK) and time.monotonic() < end:

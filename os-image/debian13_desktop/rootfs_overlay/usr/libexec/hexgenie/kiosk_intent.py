@@ -99,16 +99,107 @@ class Outcome:
     review: Review | StopReview | None = None
     task_id: str | None = None
     state: str | None = None
+    clarification: dict | None = None
+    desktop_picker_query: str | None = None
 
     @property
     def pending_id(self):
         return self.task_id if self.state in ("queued", "running") else None
 
 
+def _safe_clarification(raw) -> dict | None:
+    """Strictly validate bounded plain-text clarification data; never coerce or truncate malformed input."""
+    if not isinstance(raw, dict):
+        return None
+    if not set(raw).issubset({"draft_id", "round", "candidates", "question", "missing_fields", "can_answer_by_voice", "destructive_warning"}):
+        return None
+    draft_id = raw.get("draft_id")
+    cands = raw.get("candidates")
+    if (not isinstance(draft_id, str) or not re.fullmatch(r"[a-f0-9]{16,32}", draft_id)
+            or not isinstance(cands, list) or not 1 <= len(cands) <= 6):
+        return None
+    allowed_cand = {"index", "id", "label", "category", "summary", "canonical_prompt"}
+    cleaned = []
+    for idx, entry in enumerate(cands, start=1):
+        if not isinstance(entry, dict) or not set(entry).issubset(allowed_cand):
+            return None
+        entry_idx = entry.get("index")
+        if type(entry_idx) is not int or entry_idx != idx:
+            return None
+        raw_id = entry.get("id")
+        raw_label = entry.get("label")
+        raw_cat = entry.get("category", "general")
+        raw_summary = entry.get("summary", "")
+        raw_canon = entry.get("canonical_prompt")
+        if (not isinstance(raw_id, str) or not isinstance(raw_label, str)
+                or not isinstance(raw_cat, str) or not isinstance(raw_summary, str)
+                or not isinstance(raw_canon, str)):
+            return None
+        if (len(raw_id) > 64 or len(raw_label) > 120 or len(raw_cat) > 40
+                or len(raw_summary) > 240 or len(raw_canon) > 512):
+            return None
+        try:
+            cid = draft(raw_id).strip()
+            label = draft(raw_label).strip()
+            cat = draft(raw_cat).strip()
+            summary = draft(raw_summary).strip()
+            canon = draft(raw_canon).strip()
+        except IntentError:
+            return None
+        if not cid or not label or not canon or not cat:
+            return None
+        cleaned.append({"index": idx, "id": cid, "label": label,
+                        "category": cat, "summary": summary,
+                        "canonical_prompt": canon})
+    rnd = raw.get("round", 1)
+    if type(rnd) is not int or not 1 <= rnd <= 5:
+        return None
+    if "question" in raw:
+        q = raw["question"]
+        if not isinstance(q, str) or len(q) > 360:
+            return None
+        try:
+            if not draft(q).strip():
+                return None
+        except IntentError:
+            return None
+    if "missing_fields" in raw:
+        mf = raw["missing_fields"]
+        if not isinstance(mf, list) or len(mf) > 8:
+            return None
+        for item in mf:
+            if not isinstance(item, str) or len(item) > 40:
+                return None
+            try:
+                if not draft(item).strip():
+                    return None
+            except IntentError:
+                return None
+    for flag in ("can_answer_by_voice", "destructive_warning"):
+        if flag in raw and type(raw[flag]) is not bool:
+            return None
+    return {"draft_id": draft_id, "round": rnd, "candidates": cleaned}
+
+
 def _plan_result(row: dict, profile: str) -> Outcome:
-    if row.get("status") == "declined" or row.get("requires_approval") is False:
+    if row.get("status") in ("declined", "needs_input") or row.get("requires_approval") is False:
         why = row.get("why_line")
-        return Outcome(why if isinstance(why, str) and why else "There is no action to approve.")
+        clar = _safe_clarification(row.get("clarification")) if row.get("status") == "needs_input" else None
+        dpq = row.get("desktop_picker_query") if row.get("status") == "needs_input" else None
+        if isinstance(dpq, str):
+            try:
+                dpq = draft(dpq).strip()
+            except IntentError:
+                dpq = None
+            if dpq is not None and len(dpq) > 120:
+                dpq = None
+        else:
+            dpq = None
+        return Outcome(
+            why if isinstance(why, str) and why else "There is no action to approve.",
+            clarification=clar,
+            desktop_picker_query=dpq,
+        )
     t2 = row.get("t2_proposal")
     graph = row.get("graph")
     if (row.get("status") != "planned" or row.get("requires_approval") is not True or
@@ -232,7 +323,7 @@ class NativeIntent:
             if path != _RELEASE and not recovery and not reduce_hive and stop_marked(HARDWARE_STOP):
                 raise IntentError("Hardware STOP is active. No request was sent.")
             data = json.dumps(body, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
-            if len(data) > {_SPEECH: 700000, _COMPOSE: 44 << 20}.get(path, 8192):
+            if len(data) > {_SPEECH: 700000, _COMPOSE: 44 << 20, "/api/comp/intent/plan": 16384}.get(path, 8192):
                 raise IntentError("Shorten the request to fit the local planner.")
             headers["Content-Type"] = "application/json"
         conn = UnixHTTPConnection(COORD_SOCK, timeout=210 if path == _SPEECH else 600 if path == "/api/comp/intent/plan" else 170 if path == _RELEASE else 30 if body else 5)
@@ -547,7 +638,7 @@ class NativeIntent:
         except CaptureError as exc:
             return None, str(exc)
 
-    def plan(self, text: str, selection=None, *, version=None) -> Outcome:
+    def plan(self, text: str, selection=None, *, version=None, clarification_context=None) -> Outcome:
         self._review = None
         self._pending = None
         text = draft(text).strip()
@@ -583,7 +674,13 @@ class NativeIntent:
             if result.review is not None:
                 return Outcome(result.message + "\nSelected on this device · " + selection.summary, result.review)
             return result
-        return self._proposal({"text": text})
+        payload = {"text": text}
+        if clarification_context is not None:
+            safe_ctx = _safe_clarification(clarification_context)
+            if safe_ctx is None:
+                raise IntentError("The clarification choices could not be verified. Start a new request.")
+            payload["clarification_context"] = safe_ctx
+        return self._proposal(payload)
 
     def plan_slot(self, recipe, use_id, selection) -> Outcome:
         """Rebind a shared tool to files explicitly chosen in this native session."""

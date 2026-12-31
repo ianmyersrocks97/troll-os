@@ -386,12 +386,24 @@ export function places(api){
       }catch(e){say(e.message)}
     }
     const stopBtn=button('Stop everything (M4)',async()=>{
-      if(api.stopLocal)api.stopLocal()
-      else {resetPrivate('stop');api.hold?.rest?.('stop')}
+      if(api.stopLocal)api.stopLocal({expectAck:live,offline:!live})
+      else {api.onStopState?.(true,{kind:'local_stop',expectAck:live,offline:!live});resetPrivate('stop');api.hold?.rest?.('stop')}
       if(live){
-        const r=await coord.stopNow()
-        signal('rest','Stopped immediately.')
-        say('Stopped immediately. Paused tasks: '+(r.paused_tasks?.length||0)+'.')
+        try{
+          const r=await coord.stopNow()
+          const stopGen=typeof r?.stop_generation==='number'&&Number.isFinite(r.stop_generation)?r.stop_generation:(typeof r?.control_state?.stop_generation==='number'&&Number.isFinite(r.control_state.stop_generation)?r.control_state.stop_generation:null)
+          const coreId=typeof r?.core_id==='string'&&r.core_id?r.core_id:(typeof r?.control_state?.core_id==='string'&&r.control_state.core_id?r.control_state.core_id:null)
+          api.onStopState?.(true,{kind:'local_stop_ack',gen:stopGen,coreId})
+          signal('rest','Stopped immediately.')
+          say('Stopped immediately. Paused tasks: '+(r.paused_tasks?.length||0)+'.')
+        }catch(e){
+          const p=e?.payload
+          const stopGen=typeof p?.stop_generation==='number'&&Number.isFinite(p.stop_generation)?p.stop_generation:(typeof p?.control_state?.stop_generation==='number'&&Number.isFinite(p.control_state.stop_generation)?p.control_state.stop_generation:null)
+          const coreId=typeof p?.core_id==='string'&&p.core_id?p.core_id:(typeof p?.control_state?.core_id==='string'&&p.control_state.core_id?p.control_state.core_id:null)
+          api.onStopState?.(true,stopGen!==null?{kind:'local_stop_ack',gen:stopGen,coreId}:{kind:'local_stop_failed'})
+          signal('rest','Stopped locally.')
+          say('Stopped locally. '+e.message)
+        }
       }else{
         signal('rest','Stopped immediately.')
         say('Active gestures stopped.')
@@ -401,10 +413,21 @@ export function places(api){
     const clearStopBtn=button('Clear stop',async()=>{
       api.hold?.rest?.('clear')
       if(!live)return say('Clear stop requires the loopback Coordinator.')
+      const reqEpoch=api.getStopEpoch?.()??null
       try{
-        await coord.clearStop()
+        const res=await coord.clearStop()
+        const latched=typeof res?.control_state?.stop_latched==='boolean'
+          ?res.control_state.stop_latched
+          :(typeof res?.stop_latched==='boolean'?res.stop_latched:null)
+        const stopGen=typeof res?.stop_generation==='number'&&Number.isFinite(res.stop_generation)
+          ?res.stop_generation
+          :(typeof res?.control_state?.stop_generation==='number'&&Number.isFinite(res.control_state.stop_generation)?res.control_state.stop_generation:null)
+        const coreId=typeof res?.core_id==='string'&&res.core_id
+          ?res.core_id
+          :(typeof res?.control_state?.core_id==='string'&&res.control_state.core_id?res.control_state.core_id:null)
+        const applied=latched!==null?api.onStopState?.(latched,reqEpoch?{...reqEpoch,gen:stopGen,coreId}:{kind:'clear',ev:0,clear:0,gen:stopGen,coreId}):false
         refreshControls()
-        say('Stop latch cleared; local writes resumed.')
+        say(applied&&latched===false?'Stop latch cleared; local writes resumed.':'Stop state refreshed.')
       }catch(e){say(e.message)}
     });clearStopBtn.id='hgClearStop'
     const whyBtn=button('Why?',loadWhy);whyBtn.id='harmoniaWhy'

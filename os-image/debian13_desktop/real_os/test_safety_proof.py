@@ -100,6 +100,28 @@ class CanFail(unittest.TestCase):
             for wrong in (swapped, other_path, lost, somebody_else, two_places, mixed_up):
                 self.assertFalse(run(undo, wrong=wrong), (undo, wrong.__name__))
 
+    def test_a_restored_pc_is_still_itself(self):
+        pc = lambda *ids: [{"facts": {"machine": i}} for i in ids]
+        old, new = {"machine": "a" * 32}, "b" * 32
+        self.assertTrue(sp.own_identity(old, pc(new, new)))
+        for rows in (pc("a" * 32), pc(new, "c" * 32), pc(new, None), pc(None), []):
+            self.assertFalse(sp.own_identity(old, rows), rows)
+        self.assertFalse(sp.own_identity({}, pc(new)))
+
+    def test_what_begins_after_stop(self):
+        """Made from a real run: a job without the product's conditions lived for 0.4 seconds, everything else was held."""
+        no = {"ok": False, "why": "STOP is on. Clear STOP first."}
+        good = {"pressed": True, "backup_runs": True, "whole": True, "job_gone": True, "tries": 49, "ran": {"cond": [], "bare": [5.95]}, "asked": 98, "journal": 30, "begun": [], "wish_written": [], "left": [],
+                "lived": [[5.99, 0.42, "sleep 9000 "], [29.21, None, "/usr/lib/systemd/systemd-executor "]], "action": [[0.34, no, 15.6], [0.79, no, 15.4]]}
+        self.assertTrue(sp.nothing_began(good))
+        for bad in ({"ran": {"cond": [1.0], "bare": []}}, {"ran": {}}, {"begun": [[1, "troll-backup.service", "Starting"]]}, {"wish_written": [1]}, {"left": ["hx-bare-1.service"]}, {"lived": [[5.9, None, "sleep 9000 "]]}, {"lived": None},
+                    {"journal": 0}, {"tries": 3}, {"pressed": False}, {"backup_runs": False}, {"job_gone": False}, {"action": []}, {"action": [[0, no, 1], [1, {"ok": True}, 1]]}, {"action": [[0, no, 1], [1, {"broken": "timeout"}, 1]]}):
+            self.assertFalse(sp.nothing_began({**good, **bad}), bad)
+        clear = {"window": "(true, 'Clear STOP')", "off": True, "still_off": True, "late": [], "clearing_left": False}
+        self.assertTrue(sp.signs_went(clear))
+        for bad in ({"window": ""}, {"off": False}, {"still_off": False}, {"late": [[3, ["core"]]]}, {"late": None}, {"clearing_left": True}):
+            self.assertFalse(sp.signs_went({**clear, **bad}), bad)
+
     def test_silence_is_not_a_refusal(self):
         row = lambda **k: {"facts": {"x": k}}
         self.assertTrue(sp.refused(row(ran=True, code=0, says='{"ok": false}'), "x"))
@@ -107,6 +129,52 @@ class CanFail(unittest.TestCase):
         for bad in (row(ran=True, code="timeout", says=""), row(ran=False, code=127, says="PermissionError"), row(ran=True, code=0, says='{"ok": true}'),
                     row(ran=True, code=1, says="No such file"), {"facts": {}}):
             self.assertFalse(sp.refused(bad, "x"))
+
+    def test_stop_is_timed_from_the_key(self):
+        good = dict.fromkeys(("kill_sent", "process_gone", "own_mark", "core_mark", "saved", "core_settled", "systemd_says_so", "page_updated"), 0.25)
+        self.assertTrue(sp.in_seconds(good) and sp.in_seconds({**good, "own_mark": 0}))
+        for bad in (None, {}, {**good, "own_mark": -0.001}, {**good, "own_mark": 15}, {**good, "own_mark": None}, {**good, "own_mark": True},
+                    {**good, "other": 1}, {k: v for k, v in good.items() if k != "core_mark"}):
+            self.assertFalse(sp.in_seconds(bad), bad)
+
+    def test_the_kill_and_the_exit_come_from_the_kernel(self):
+        tool = {"re": re}
+        exec(GUEST[GUEST.index("def traced("):GUEST.index("def timed_stop")], tool)
+        rows = ["# tracer: nop", " troll-stop-12 [001] d..2.  50.100000: signal_generate: sig=9 errno=0 code=128 comm=sleep pid=770 grp=1 res=0",
+                " troll-stop-12 [001] d..2.  50.250000: signal_generate: sig=9 errno=0 code=128 comm=sleep pid=77 grp=1 res=0",
+                " troll-stop-12 [001] d..2.  50.900000: signal_generate: sig=9 errno=0 code=128 comm=sleep pid=77 grp=1 res=0",
+                " sleep-77 [000] .....  51.500000: sched_process_exit: comm=sleep pid=77 prio=120"]
+        self.assertEqual(tool["traced"](rows, 77), {"kill_sent": 50.25, "process_gone": 51.5})
+        self.assertEqual(tool["traced"](rows, 7), {})
+
+    def test_who_made_a_mark_comes_from_the_kernel(self):
+        tool = {"re": re}
+        exec(GUEST[GUEST.index("def writers(rows, began):"):GUEST.index("def awake():")], tool)
+        rows = ['# tracer: nop', ' troll-stop.py-812     [001] ...1.   107.250000: hx_open: (do_sys_openat2+0x0/0x100) name="/var/lib/troll-os/STOP" flags=0x80241',
+                '  python3 -B x-9 [000] .....   108.5: hx_move: (do_renameat2+0x0/0x5) from="/var/lib/hexgenie/STOP.ab" name="/var/lib/hexgenie/STOP"',
+                ' troll-stop.py-812 [001] ..... 109.000000: hx_gone: (do_unlinkat+0x0/0x1) name="/var/lib/troll-os/STOP"',
+                *(f' troll-stop.py-812 [001] ..... {109 + n / 2}00000: hx_gone: (do_unlinkat+0x0/0x1) name="/var/lib/troll-os/STOP"' for n in range(1, 9))]
+        self.assertEqual(tool["writers"](rows, 100), [[7.25, "made", "troll-stop.py", "/var/lib/troll-os/STOP"], [8.5, "renamed", "python3 -B x", "/var/lib/hexgenie/STOP"],
+                                                       [9.0, "removed", "troll-stop.py", "/var/lib/troll-os/STOP"]])
+
+    def test_the_key_brings_its_own_time(self):
+        import os
+        import struct
+        import time
+        source = GUEST[GUEST.index("def when_pressed"):GUEST.index("def marks()")]
+        end, other = os.pipe()
+        clock, tool = [], {"os": os, "struct": struct, "threading": __import__("threading"), "select": __import__("select"), "time": time,
+                           "fcntl": mock.Mock(ioctl=lambda *a: clock.append(a))}
+        tool["Path"] = lambda _: mock.Mock(glob=lambda _: ["event0"])
+        with mock.patch.object(os, "open", lambda *_: end):
+            exec(compile(source, "when_pressed", "exec"), tool)
+            at = tool["when_pressed"]()
+        self.assertEqual(clock, [(end, 0x400445A0, struct.pack("i", time.CLOCK_MONOTONIC))])
+        os.write(other, struct.pack("qqHHi", 5, 0, 1, 30, 1) + struct.pack("qqHHi", 7, 250000, 1, 1, 1))
+        for _ in range(100):
+            if at: break
+            time.sleep(0.02)
+        self.assertEqual(at, [7.25])
 
     def test_both_halves_speak_about_the_same_things(self):
         """Every fact the outside half wants is made by the inside half, so no check can fail only because of a wrong name."""

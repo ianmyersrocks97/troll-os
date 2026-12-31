@@ -93,7 +93,39 @@ export function createEffects(T,renderer,{lean=false,depthRange=34,sun=[-.14,.32
     else t.setSize(w,h)
     return t
   }
+  function releaseStage(name) {
+    const t = chain.get(name)
+    if (!t) return
+    if (uniforms.source.value === t.texture) uniforms.source.value = null
+    chain.delete(name)
+    t.dispose()
+  }
+  function releaseClouds() {
+    clouds?.dispose()
+    clouds = uniforms.cloudMap.value = uniforms.shafts.value = null
+  }
+  // Detach r187's per-resource listeners with the old context. Keeping a
+  // wrapper across restore makes the next toggle delete stale GL handles.
+  function loseContext() {
+    releaseClouds()
+    for (const name of [...chain.keys()]) {
+      releaseStage(name)
+      if (uniforms[name]) uniforms[name].value = null
+    }
+    pixels.release()
+    gBuffer?.dispose()
+    gBuffer = uniforms.surfaces.value = uniforms.coordinates.value = uniforms.features.value = null
+  }
+  renderer.domElement?.addEventListener?.('webglcontextlost', loseContext)
+  function trimStages(print) {
+    // The host may supply a final print even in standard mode. Keep capacity
+    // for enabled impact frames so a hit never reallocates an idle target.
+    const passes = Number(options.clouds) + Number(print || mode !== RenderMode.STANDARD) + Number(options.impact)
+    if (passes < 2) releaseStage('stage0')
+    if (passes < 3) releaseStage('stage1')
+  }
   function releaseUnused() {
+    trimStages(uniforms.hasMarks.value)
     if(!options.impact) nextFrame=current=0
     if(!options.ascii && !options.hybrid) {
       uniforms.tRealmAtlas.value?.dispose()
@@ -103,10 +135,7 @@ export function createEffects(T,renderer,{lean=false,depthRange=34,sun=[-.14,.32
       profiles.dispose()
       uniforms.typeCases.value=uniforms.msdf.value=uniforms.patterns.value=uniforms.profiles.value=null
     }
-    if(!options.clouds) {
-      clouds?.dispose()
-      clouds=uniforms.cloudMap.value=uniforms.shafts.value=null
-    }
+    if(!options.clouds) releaseClouds()
     if(!options.ascii && !options.paper && !pixels.active && !options.clouds) {
       gBuffer?.dispose()
       gBuffer=uniforms.surfaces.value=uniforms.coordinates.value=uniforms.features.value=null
@@ -211,6 +240,7 @@ export function createEffects(T,renderer,{lean=false,depthRange=34,sun=[-.14,.32
     u.zBuffer.value = depth
     u.keepColor.value=source
     u.crop.value.set(1,1,0,0)
+    if (u.hasMarks.value !== Boolean(print)) trimStages(Boolean(print))
     u.hasMarks.value=Boolean(print)
     const portablePress = !print && (options.ascii || options.hybrid)
     const outW = frame?.outputWidth ?? w, outH = frame?.outputHeight ?? h
@@ -333,6 +363,7 @@ export function createEffects(T,renderer,{lean=false,depthRange=34,sun=[-.14,.32
     dispose() {
       if(inactive) return
       inactive=true
+      renderer.domElement?.removeEventListener?.('webglcontextlost', loseContext)
       pixels.dispose()
       for(const k of Object.keys(options)) options[k]=false
       releaseUnused()

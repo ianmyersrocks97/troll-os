@@ -27774,16 +27774,43 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 				}
 			};
 			const stopBtn = button("Stop everything (M4)", async () => {
-				if (api.stopLocal) api.stopLocal();
+				if (api.stopLocal) api.stopLocal({
+					expectAck: live,
+					offline: !live
+				});
 				else {
+					api.onStopState?.(true, {
+						kind: "local_stop",
+						expectAck: live,
+						offline: !live
+					});
 					resetPrivate("stop");
 					api.hold?.rest?.("stop");
 				}
-				if (live) {
+				if (live) try {
 					const r = await coord.stopNow();
+					const stopGen = typeof r?.stop_generation === "number" && Number.isFinite(r.stop_generation) ? r.stop_generation : typeof r?.control_state?.stop_generation === "number" && Number.isFinite(r.control_state.stop_generation) ? r.control_state.stop_generation : null;
+					const coreId = typeof r?.core_id === "string" && r.core_id ? r.core_id : typeof r?.control_state?.core_id === "string" && r.control_state.core_id ? r.control_state.core_id : null;
+					api.onStopState?.(true, {
+						kind: "local_stop_ack",
+						gen: stopGen,
+						coreId
+					});
 					signal("rest", "Stopped immediately.");
 					say("Stopped immediately. Paused tasks: " + (r.paused_tasks?.length || 0) + ".");
-				} else {
+				} catch (e) {
+					const p = e?.payload;
+					const stopGen = typeof p?.stop_generation === "number" && Number.isFinite(p.stop_generation) ? p.stop_generation : typeof p?.control_state?.stop_generation === "number" && Number.isFinite(p.control_state.stop_generation) ? p.control_state.stop_generation : null;
+					const coreId = typeof p?.core_id === "string" && p.core_id ? p.core_id : typeof p?.control_state?.core_id === "string" && p.control_state.core_id ? p.control_state.core_id : null;
+					api.onStopState?.(true, stopGen !== null ? {
+						kind: "local_stop_ack",
+						gen: stopGen,
+						coreId
+					} : { kind: "local_stop_failed" });
+					signal("rest", "Stopped locally.");
+					say("Stopped locally. " + e.message);
+				}
+				else {
 					signal("rest", "Stopped immediately.");
 					say("Active gestures stopped.");
 				}
@@ -27792,10 +27819,25 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 			const clearStopBtn = button("Clear stop", async () => {
 				api.hold?.rest?.("clear");
 				if (!live) return say("Clear stop requires the loopback Coordinator.");
+				const reqEpoch = api.getStopEpoch?.() ?? null;
 				try {
-					await coord.clearStop();
+					const res = await coord.clearStop();
+					const latched = typeof res?.control_state?.stop_latched === "boolean" ? res.control_state.stop_latched : typeof res?.stop_latched === "boolean" ? res.stop_latched : null;
+					const stopGen = typeof res?.stop_generation === "number" && Number.isFinite(res.stop_generation) ? res.stop_generation : typeof res?.control_state?.stop_generation === "number" && Number.isFinite(res.control_state.stop_generation) ? res.control_state.stop_generation : null;
+					const coreId = typeof res?.core_id === "string" && res.core_id ? res.core_id : typeof res?.control_state?.core_id === "string" && res.control_state.core_id ? res.control_state.core_id : null;
+					const applied = latched !== null ? api.onStopState?.(latched, reqEpoch ? {
+						...reqEpoch,
+						gen: stopGen,
+						coreId
+					} : {
+						kind: "clear",
+						ev: 0,
+						clear: 0,
+						gen: stopGen,
+						coreId
+					}) : false;
 					refreshControls();
-					say("Stop latch cleared; local writes resumed.");
+					say(applied && latched === false ? "Stop latch cleared; local writes resumed." : "Stop state refreshed.");
 				} catch (e) {
 					say(e.message);
 				}
@@ -28867,7 +28909,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 			"aria-live": "polite"
 		});
 		$("prompt").before(box);
-		let epoch = 0, timer = null, parent = null, previewURL = null;
+		let epoch = 0, timer = null, parent = null, previewURL = null, pendingClarification = null;
 		const kiosk = () => coordinator.baseUrl === "kiosk://native";
 		const clearPreview = () => {
 			for (const media of box.querySelectorAll("audio,video")) {
@@ -28882,6 +28924,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 			epoch++;
 			clearTimeout(timer);
 			clearPreview();
+			pendingClarification = null;
 			box.replaceChildren();
 			box.hidden = true;
 		}
@@ -28905,7 +28948,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		}
 		coordinator.onProfileChange(reset);
 		$("command").addEventListener("input", () => {
-			if (!box.hidden && !parent) close();
+			if (!box.hidden && !parent && !pendingClarification) close();
 		});
 		window.addEventListener("pagehide", reset);
 		function show(...children) {
@@ -29150,6 +29193,33 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 				if (token !== epoch) return;
 				if (proposal?.status !== "planned" || !proposal.t2_proposal?.id) {
 					const text = proposal?.result?.reply || proposal?.result?.text || proposal?.why_line || "I need more detail to choose a local tool.";
+					if (proposal?.status === "needs_input" && proposal.clarification) {
+						const clar = proposal.clarification;
+						const cands = Array.isArray(clar.candidates) ? clar.candidates : [];
+						pendingClarification = {
+							draft_id: clar.draft_id,
+							round: clar.round,
+							candidates: cands.map((c) => ({
+								index: c.index,
+								id: c.id,
+								label: c.label,
+								category: c.category,
+								summary: c.summary,
+								canonical_prompt: c.canonical_prompt
+							}))
+						};
+						const choices = row(...cands.map((c) => button(`${c.index}. ${c.label}`, (e) => {
+							if (!e.isTrusted || token !== epoch) return;
+							$("command").value = String(c.index);
+							runIntent(String(c.index));
+						})), button("Start over", () => {
+							reset();
+							$("command").value = "";
+							$("command").focus();
+						}));
+						show(p(String(text)), choices);
+						return;
+					}
 					show(p(String(text)), row(button("See examples", () => {
 						close();
 						navigate("create");
@@ -29182,10 +29252,12 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 			}
 			if (!coordinator.isLive()) return;
 			const from = parent;
+			const clar = pendingClarification;
 			parent = null;
+			pendingClarification = null;
 			const files = inputs.take();
-			if (files.length) return plan((current) => coordinator.composeIntent(text, files, current), null, files);
-			return plan(() => coordinator.planIntent(text, dataClass, from));
+			if (files.length) return plan((current) => coordinator.composeIntent(text, files, current, void 0, clar), null, files);
+			return plan(() => coordinator.planIntent(text, dataClass, from, clar));
 		}
 		function runRecipe(recipe, onDone, options = {}) {
 			if (kiosk()) {
@@ -44339,6 +44411,218 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 			token
 		});
 	}
+	function extractStopLatched(obj) {
+		if (!obj || typeof obj !== "object") return null;
+		if (typeof obj.control_state?.stop_latched === "boolean") return obj.control_state.stop_latched;
+		if (typeof obj.stop_latched === "boolean") return obj.stop_latched;
+		return null;
+	}
+	function extractStopGen(obj) {
+		if (!obj || typeof obj !== "object") return null;
+		for (const v of [
+			obj.stop_generation,
+			obj.control_state?.stop_generation,
+			obj.result?.stop_generation
+		]) if (typeof v === "number" && Number.isFinite(v)) return v;
+		return null;
+	}
+	function extractCoreId(obj) {
+		if (!obj || typeof obj !== "object") return null;
+		for (const v of [
+			obj.core_id,
+			obj.control_state?.core_id,
+			obj.result?.core_id
+		]) if (typeof v === "string" && v.length > 0 && v.length <= 64) return v;
+		return null;
+	}
+	function createStopStateGuard(onStopState) {
+		let stopEventEpoch = 0;
+		let clearEpoch = 0;
+		let snapshotSeq = 0;
+		let appliedSnapshotSeq = 0;
+		let knownCoreId = null;
+		const retiredCoreIds = /* @__PURE__ */ new Set();
+		let knownStopGen = -1;
+		let localStopGenFloor = -1;
+		let pendingLocalStops = 0;
+		let awaitingLocalStop = false;
+		let localStopFailed = false;
+		function retireCore(id) {
+			if (!id || retiredCoreIds.has(id)) return;
+			if (retiredCoreIds.size >= 32) {
+				const oldest = retiredCoreIds.values().next().value;
+				retiredCoreIds.delete(oldest);
+			}
+			retiredCoreIds.add(id);
+		}
+		function syncCoreId(coreId) {
+			if (!coreId) return true;
+			if (retiredCoreIds.has(coreId)) return false;
+			if (knownCoreId !== null && coreId !== knownCoreId) {
+				retireCore(knownCoreId);
+				knownCoreId = coreId;
+				knownStopGen = -1;
+				localStopGenFloor = pendingLocalStops > 0 ? 1 : -1;
+				if (pendingLocalStops === 0) awaitingLocalStop = false;
+				return true;
+			}
+			if (knownCoreId === null) knownCoreId = coreId;
+			return true;
+		}
+		function apply(latched, req = null) {
+			if (typeof latched !== "boolean") return false;
+			const gen = req && typeof req.gen === "number" && Number.isFinite(req.gen) ? req.gen : null;
+			const coreId = req && typeof req.coreId === "string" && req.coreId.length > 0 ? req.coreId : null;
+			if (req?.kind === "local_stop") {
+				stopEventEpoch++;
+				clearEpoch++;
+				if (req.expectAck) {
+					pendingLocalStops++;
+					localStopFailed = false;
+				} else if (pendingLocalStops === 0 && req.offline) localStopFailed = true;
+				awaitingLocalStop = true;
+				localStopGenFloor = Math.max(localStopGenFloor, knownStopGen + 1, 1);
+				if (req.notify !== false) onStopState?.(true);
+				return true;
+			}
+			if (req?.kind === "local_stop_ack") {
+				if (pendingLocalStops > 0) pendingLocalStops--;
+				if (coreId && !syncCoreId(coreId)) {
+					stopEventEpoch++;
+					clearEpoch++;
+					if (pendingLocalStops === 0) {
+						awaitingLocalStop = false;
+						localStopFailed = true;
+					}
+					if (req.notify !== false) onStopState?.(true);
+					return false;
+				}
+				stopEventEpoch++;
+				clearEpoch++;
+				localStopFailed = false;
+				if (gen !== null) {
+					knownStopGen = Math.max(knownStopGen, gen);
+					if (pendingLocalStops === 0) localStopGenFloor = knownStopGen;
+				}
+				if (pendingLocalStops === 0) awaitingLocalStop = false;
+				if (req.notify !== false) onStopState?.(true);
+				return true;
+			}
+			if (req?.kind === "local_stop_failed") {
+				if (pendingLocalStops > 0) pendingLocalStops--;
+				stopEventEpoch++;
+				clearEpoch++;
+				if (pendingLocalStops === 0) {
+					awaitingLocalStop = false;
+					localStopFailed = true;
+				}
+				if (req.notify !== false) onStopState?.(true);
+				return true;
+			}
+			if (req?.kind === "server_stop") {
+				if (coreId && !syncCoreId(coreId)) return false;
+				stopEventEpoch++;
+				clearEpoch++;
+				localStopFailed = false;
+				if (gen !== null) {
+					knownStopGen = Math.max(knownStopGen, gen);
+					if (pendingLocalStops === 0) {
+						if (gen >= localStopGenFloor) awaitingLocalStop = false;
+						localStopGenFloor = Math.max(localStopGenFloor, gen);
+					}
+				}
+				onStopState?.(true);
+				return true;
+			}
+			if (req?.kind === "clear") {
+				if (req.ev !== stopEventEpoch || req.clear !== clearEpoch || pendingLocalStops > 0) return false;
+				if (coreId && !syncCoreId(coreId)) return false;
+				if (latched === false && !localStopFailed && gen !== null && gen < localStopGenFloor) return false;
+				stopEventEpoch++;
+				clearEpoch++;
+				awaitingLocalStop = false;
+				localStopFailed = false;
+				if (gen !== null) {
+					knownStopGen = Math.max(knownStopGen, gen);
+					localStopGenFloor = gen;
+				}
+				onStopState?.(latched);
+				return true;
+			}
+			if (req?.kind === "sse_clear") {
+				if (latched === false && pendingLocalStops > 0) return false;
+				if (coreId && !syncCoreId(coreId)) return false;
+				if (latched === false) {
+					if (localStopFailed) return false;
+					if (gen !== null && (gen < localStopGenFloor || gen < knownStopGen)) return false;
+					if (gen === null && (awaitingLocalStop || knownStopGen >= 1 || localStopGenFloor >= 1)) return false;
+				}
+				stopEventEpoch++;
+				clearEpoch++;
+				awaitingLocalStop = false;
+				if (gen !== null) {
+					knownStopGen = Math.max(knownStopGen, gen);
+					localStopGenFloor = Math.max(localStopGenFloor, gen);
+				}
+				onStopState?.(latched);
+				return true;
+			}
+			if (req !== null) {
+				if (req.ev !== stopEventEpoch) return false;
+				if (req.seq != null && req.seq <= appliedSnapshotSeq) return false;
+				if (latched === false && pendingLocalStops > 0) return false;
+				if (coreId && !syncCoreId(coreId)) return false;
+				if (latched === false) {
+					if (localStopFailed) return false;
+					if (gen !== null && gen < localStopGenFloor) return false;
+					if (gen === null && awaitingLocalStop) return false;
+				}
+				if (req.seq != null) appliedSnapshotSeq = req.seq;
+				if (gen !== null) {
+					knownStopGen = Math.max(knownStopGen, gen);
+					if (latched === true) {
+						localStopGenFloor = Math.max(localStopGenFloor, gen);
+						localStopFailed = false;
+						clearEpoch++;
+					}
+					if (pendingLocalStops === 0 && gen >= localStopGenFloor) awaitingLocalStop = false;
+				} else if (latched === true) {
+					localStopFailed = false;
+					clearEpoch++;
+				}
+				onStopState?.(latched);
+				return true;
+			}
+			if (latched === true) return apply(true, { kind: "local_stop" });
+			stopEventEpoch++;
+			clearEpoch++;
+			onStopState?.(latched);
+			return true;
+		}
+		return {
+			apply,
+			nextSnapshotToken: () => ({
+				seq: ++snapshotSeq,
+				ev: stopEventEpoch
+			}),
+			clearToken: () => ({
+				kind: "clear",
+				ev: stopEventEpoch,
+				clear: clearEpoch
+			}),
+			observeCore: (coreId) => syncCoreId(coreId),
+			syncSnapshot: (snap, req = null) => apply(extractStopLatched(snap), req ? {
+				...req,
+				gen: extractStopGen(snap),
+				coreId: extractCoreId(snap)
+			} : {
+				kind: "snapshot",
+				ev: stopEventEpoch,
+				gen: extractStopGen(snap),
+				coreId: extractCoreId(snap)
+			})
+		};
+	}
 	function createCoordinatorClient({ doc = globalThis.document, loc = globalThis.location, fetchImpl, kioskTransport } = {}) {
 		const meta = readCoordinatorMeta(doc, loc);
 		const marked = !meta && ["0", "1"].includes(doc?.documentElement?.getAttribute?.("data-hg-kiosk"));
@@ -44365,12 +44649,15 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 			const res = await fn(meta.baseUrl + path, init);
 			if (!res.ok) {
 				let detail = `HTTP ${res.status}`;
+				let payload = null;
 				try {
 					const j = await res.json();
+					if (j && typeof j === "object") payload = j;
 					if (j?.detail) detail = String(j.detail);
 				} catch {}
 				const err = Error(detail);
 				err.status = res.status;
+				if (payload) err.payload = payload;
 				throw err;
 			}
 			return rawResponse ? res : res.json();
@@ -44502,7 +44789,7 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 				method: "POST",
 				body
 			}),
-			composeIntent: async (text, files = [], current = () => true, settings) => {
+			composeIntent: async (text, files = [], current = () => true, settings, clarificationContext = null) => {
 				const inputs = await selectedInputs(files, current, Boolean(settings));
 				if (!current()) throw Error("Request changed. Try again.");
 				return req("/api/comp/intent/compose", {
@@ -44511,16 +44798,18 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 						text,
 						data_class: "P0",
 						...inputs.length ? { input_files: inputs } : {},
-						...settings ? { arguments: settings } : {}
+						...settings ? { arguments: settings } : {},
+						...clarificationContext ? { clarification_context: clarificationContext } : {}
 					}
 				});
 			},
-			planIntent: (text, dataClass = "P0", parent) => req("/api/comp/intent/plan", {
+			planIntent: (text, dataClass = "P0", parent, clarificationContext = null) => req("/api/comp/intent/plan", {
 				method: "POST",
 				body: {
 					text,
 					data_class: dataClass,
-					...parent ? { parent_task_id: parent } : {}
+					...parent ? { parent_task_id: parent } : {},
+					...clarificationContext ? { clarification_context: clarificationContext } : {}
 				}
 			}),
 			async planRecipe(recipe, options = {}, current = () => true) {
@@ -44565,6 +44854,12 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 					input_modality: inputModality,
 					plan_sha256: planSha256
 				}
+			}),
+			desksInventory: () => req("/api/comp/desks"),
+			desksLive: () => req("/api/comp/desks/live"),
+			watchDesk: (archetypeId, watching) => req("/api/comp/desks/" + encodeURIComponent(archetypeId) + "/watch", {
+				method: "POST",
+				body: { watching: Boolean(watching) }
 			}),
 			compProfileStatus: () => req("/api/comp/profiles/status"),
 			switchCompProfile: (profile) => req("/api/comp/profiles/switch", {
@@ -45491,11 +45786,19 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 					} catch {}
 				};
 			},
-			connectEvents(onEvent, { onError, reconnectMs = 0 } = {}) {
-				if (kiosk) return pollKiosk(kiosk, async () => ({
-					type: "snapshot",
-					snapshot: await kiosk.req("/api/snapshot")
-				}), onEvent, {
+			connectEvents(onEvent, { onError, reconnectMs = 0, getRequestToken = null } = {}) {
+				if (kiosk) return pollKiosk(kiosk, async () => {
+					const requestToken = getRequestToken?.();
+					const snapshot = await kiosk.req("/api/snapshot");
+					return requestToken !== void 0 ? {
+						type: "snapshot",
+						snapshot,
+						requestToken
+					} : {
+						type: "snapshot",
+						snapshot
+					};
+				}, onEvent, {
 					onError,
 					reconnectMs
 				});
@@ -53841,7 +54144,7 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 			}
 		}
 		function size() {
-			dpr = Math.min(globalThis.devicePixelRatio || 1, lean ? 1.5 : 2);
+			dpr = Math.min(globalThis.devicePixelRatio || 1, lean ? 1.25 : 1.5);
 			canvas.width = Math.round(innerWidth * dpr);
 			canvas.height = Math.round(innerHeight * dpr);
 			unit = clamp$2(Math.min(innerWidth, innerHeight) * .0105, 6, 13);
@@ -55457,7 +55760,8 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 		const loop = (now) => {
 			if (stopped) return;
 			const dt = Math.min(calm && !roams ? .25 : .05, (now - last) / 1e3);
-			if (lean && now - last < 30) return next(false);
+			const passiveOverlay = roams && !held() && !model && !body.rippling;
+			if ((lean || passiveOverlay) && now - last < 32) return next(false);
 			last = now;
 			next(dt > 0 && frame(dt));
 		};
@@ -55896,6 +56200,567 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 			close
 		};
 	}
+	// interface/genesis/unified-input.mjs
+	var XBOX_BUTTONS = Object.freeze({
+		A: 0,
+		B: 1,
+		X: 2,
+		Y: 3,
+		LB: 4,
+		RB: 5,
+		LT: 6,
+		RT: 7,
+		View: 8,
+		Menu: 9,
+		LS: 10,
+		RS: 11,
+		DUp: 12,
+		DDown: 13,
+		DLeft: 14,
+		DRight: 15
+	});
+	var DEFAULT_PADDLE_INDICES = Object.freeze({
+		P1: 16,
+		P2: 17,
+		P3: 18,
+		P4: 19
+	});
+	var PADDLE_KEY_FALLBACKS = Object.freeze({
+		F13: "P1",
+		F14: "P2",
+		F15: "P3",
+		F16: "P4"
+	});
+	var GESTURE_TO_ACTION = Object.freeze({
+		G01: "aim_pointer",
+		G02: "cancel_or_back",
+		G03: "grab_edit",
+		G04: "select_primary",
+		G05: "orbit_or_scroll",
+		G06: "pan_view",
+		G07: "select_primary",
+		G08: "context_actions",
+		G09: "drag_handle",
+		G10: "grab_edit",
+		G11: "release_edit",
+		G12: "toggle_inspector",
+		G13: "zoom_in",
+		G14: "zoom_out"
+	});
+	var CONTEXT_BINDINGS = Object.freeze({
+		everywhere: Object.freeze({
+			select_primary: "activate_focused",
+			cancel_or_back: "back_or_close",
+			context_actions: "open_menu",
+			toggle_inspector: "toggle_details",
+			undo_or_prev: "undo_or_prev",
+			redo_or_next: "redo_or_next",
+			pan_view: "move_focus",
+			orbit_or_scroll: "scroll_view",
+			zoom_in: "zoom_in",
+			zoom_out: "zoom_out"
+		}),
+		"3d_sandbox": Object.freeze({
+			select_primary: "interact_or_place",
+			cancel_or_back: "clear_or_back",
+			context_actions: "open_ring_menu",
+			toggle_inspector: "toggle_zones",
+			undo_or_prev: "undo",
+			redo_or_next: "cycle_look_next",
+			pan_view: "move_player",
+			orbit_or_scroll: "orbit_or_look",
+			zoom_in: "zoom_in",
+			zoom_out: "zoom_out"
+		}),
+		document: Object.freeze({
+			select_primary: "select_block",
+			cancel_or_back: "clear_selection",
+			context_actions: "format_menu",
+			toggle_inspector: "toggle_outline",
+			undo_or_prev: "undo",
+			redo_or_next: "redo",
+			pan_view: "scroll_page",
+			orbit_or_scroll: "scroll_horizontal",
+			zoom_in: "zoom_in",
+			zoom_out: "zoom_out"
+		}),
+		video: Object.freeze({
+			select_primary: "play_pause_or_select_clip",
+			cancel_or_back: "deselect_clip",
+			context_actions: "clip_menu",
+			toggle_inspector: "toggle_properties",
+			undo_or_prev: "prev_frame_or_undo",
+			redo_or_next: "next_frame_or_redo",
+			pan_view: "scrub_timeline",
+			orbit_or_scroll: "scroll_tracks",
+			zoom_in: "zoom_timeline_in",
+			zoom_out: "zoom_timeline_out"
+		}),
+		audio: Object.freeze({
+			select_primary: "toggle_region_or_play",
+			cancel_or_back: "deselect_region",
+			context_actions: "track_menu",
+			toggle_inspector: "toggle_mixer",
+			undo_or_prev: "undo_or_prev_bar",
+			redo_or_next: "redo_or_next_bar",
+			pan_view: "scrub_playhead",
+			orbit_or_scroll: "adjust_level",
+			zoom_in: "zoom_waveform_in",
+			zoom_out: "zoom_waveform_out"
+		})
+	});
+	var BUTTON_TO_ACTION = Object.freeze([
+		[XBOX_BUTTONS.A, "select_primary"],
+		[XBOX_BUTTONS.B, "cancel_or_back"],
+		[XBOX_BUTTONS.X, "context_actions"],
+		[XBOX_BUTTONS.Y, "toggle_inspector"],
+		[XBOX_BUTTONS.View, "toggle_inspector"],
+		[XBOX_BUTTONS.Menu, "context_actions"],
+		[XBOX_BUTTONS.LS, "grab_edit"],
+		[XBOX_BUTTONS.RS, "release_edit"]
+	]);
+	var DEFERRED_TAP_BUTTONS = Object.freeze([["LB", "undo_or_prev"], ["RB", "redo_or_next"]]);
+	var CHORD_BUTTONS = Object.freeze([
+		"LB",
+		"RB",
+		"P1",
+		"P4"
+	]);
+	var GESTURE_NUMERIC_FIELDS = Object.freeze([
+		"dx",
+		"dy",
+		"dz",
+		"value",
+		"x",
+		"y"
+	]);
+	var clampAxis = (v, dz, scale) => {
+		if (!Number.isFinite(v)) return 0;
+		const mag = Math.abs(v);
+		if (mag < dz) return 0;
+		const norm = Math.min(1, (mag - dz) / Math.max(.01, 1 - dz));
+		return Math.sign(v) * norm * scale;
+	};
+	var btnPressed = (gp, idx) => {
+		const b = gp?.buttons?.[idx];
+		return Boolean(b && (b.pressed || typeof b.value === "number" && b.value > .5));
+	};
+	var btnValue = (gp, idx) => {
+		const b = gp?.buttons?.[idx];
+		if (!b) return 0;
+		if (typeof b.value === "number" && Number.isFinite(b.value)) return Math.max(0, Math.min(1, b.value));
+		return b.pressed ? 1 : 0;
+	};
+	var makeChannel = () => ({
+		prev: /* @__PURE__ */ new Set(),
+		validDown: /* @__PURE__ */ new Set(),
+		chordUsed: /* @__PURE__ */ new Set(),
+		precisionHeld: false,
+		voiceHeld: false,
+		stopHoldElapsed: 0,
+		stopFired: false,
+		p3Down: false,
+		p3Elapsed: 0,
+		p3HoldFired: false
+	});
+	var gamepadIdentity = (gp) => gp ? `${gp.index ?? 0}:${typeof gp.id === "string" ? gp.id : ""}` : null;
+	function createUnifiedController({ onAction = null, onStop = null, context = "everywhere", deadzone = .14, precisionScale = .25, stopHoldMs = 1200, p3HoldMs = 450, paddleIndices = DEFAULT_PADDLE_INDICES } = {}) {
+		const paddles = {
+			P1: paddleIndices?.P1 ?? DEFAULT_PADDLE_INDICES.P1,
+			P2: paddleIndices?.P2 ?? DEFAULT_PADDLE_INDICES.P2,
+			P3: paddleIndices?.P3 ?? DEFAULT_PADDLE_INDICES.P3,
+			P4: paddleIndices?.P4 ?? DEFAULT_PADDLE_INDICES.P4
+		};
+		const dz = Math.max(0, Math.min(.45, Number.isFinite(deadzone) ? deadzone : .14));
+		const prec = Math.max(.05, Math.min(1, Number.isFinite(precisionScale) ? precisionScale : .25));
+		const stopMs = Math.max(200, Number.isFinite(stopHoldMs) ? stopHoldMs : 1200);
+		const p3Ms = Math.max(150, Number.isFinite(p3HoldMs) ? p3HoldMs : 450);
+		let activeContext = Object.hasOwn(CONTEXT_BINDINGS, context) ? context : "everywhere";
+		let stopped = false;
+		let grabbing = false;
+		let lastGpId = null;
+		let lastGpIndex = null;
+		const gpState = makeChannel();
+		const keyState = makeChannel();
+		const keyPaddles = /* @__PURE__ */ new Set();
+		const precisionHeld = () => gpState.precisionHeld || keyState.precisionHeld;
+		const voiceHeld = () => gpState.voiceHeld || keyState.voiceHeld;
+		function emit(action, source, extra = {}) {
+			if (stopped && action !== "emergency_stop") return null;
+			const ctxMap = CONTEXT_BINDINGS[activeContext] || CONTEXT_BINDINGS.everywhere;
+			const evt = {
+				...extra,
+				action,
+				binding: ctxMap[action] ?? action,
+				source,
+				context: activeContext,
+				precision: precisionHeld(),
+				canApproveT2: false
+			};
+			onAction?.(evt);
+			return evt;
+		}
+		function commitPrev(ch, curr) {
+			ch.prev.clear();
+			for (const k of curr) ch.prev.add(k);
+		}
+		function resetGamepadState(source = "gamepad") {
+			const hadVoice = gpState.voiceHeld;
+			const hadPrec = gpState.precisionHeld;
+			gpState.prev.clear();
+			gpState.validDown.clear();
+			gpState.chordUsed.clear();
+			gpState.precisionHeld = false;
+			gpState.voiceHeld = false;
+			gpState.stopHoldElapsed = 0;
+			gpState.stopFired = false;
+			gpState.p3Down = false;
+			gpState.p3Elapsed = 0;
+			gpState.p3HoldFired = false;
+			grabbing = false;
+			if (hadVoice && !stopped) emit("voice_ptt_hold", source, {
+				phase: "up",
+				cancelled: true
+			});
+			if (hadPrec && !keyState.precisionHeld && !stopped) emit("edit_precision_hold", source, {
+				phase: "up",
+				scale: 1
+			});
+		}
+		function clearKeyboard() {
+			const hadVoice = keyState.voiceHeld;
+			const hadPrec = keyState.precisionHeld;
+			keyPaddles.clear();
+			keyState.prev.clear();
+			keyState.validDown.clear();
+			keyState.chordUsed.clear();
+			keyState.precisionHeld = false;
+			keyState.voiceHeld = false;
+			keyState.stopHoldElapsed = 0;
+			keyState.stopFired = false;
+			keyState.p3Down = false;
+			keyState.p3Elapsed = 0;
+			keyState.p3HoldFired = false;
+			if (hadVoice && !stopped) emit("voice_ptt_hold", "keyboard_paddle", {
+				phase: "up",
+				cancelled: true
+			});
+			if (hadPrec && !gpState.precisionHeld && !stopped) emit("edit_precision_hold", "keyboard_paddle", {
+				phase: "up",
+				scale: 1
+			});
+		}
+		function disconnectGamepad(index = null) {
+			if (index == null || lastGpIndex === index || lastGpId !== null && String(lastGpId).startsWith(`${index}:`)) {
+				resetGamepadState("gamepad");
+				lastGpId = null;
+				lastGpIndex = null;
+			}
+		}
+		function stepChannel(ch, curr, dtMs, source) {
+			const p1 = curr.has("P1");
+			const p2 = curr.has("P2");
+			const p3 = curr.has("P3");
+			const p4 = curr.has("P4");
+			const lb = curr.has("LB");
+			const rb = curr.has("RB");
+			if (lb && rb && p4 || p1 && p4) {
+				for (const name of CHORD_BUTTONS) if (curr.has(name)) {
+					ch.chordUsed.add(name);
+					if (!stopped) ch.validDown.add(name);
+				}
+				if (ch.voiceHeld) {
+					ch.voiceHeld = false;
+					emit("voice_ptt_hold", source, {
+						phase: "up",
+						cancelled: true
+					});
+				}
+				ch.p3Down = false;
+				ch.p3Elapsed = 0;
+				ch.p3HoldFired = false;
+				ch.stopHoldElapsed += Math.max(0, dtMs);
+				if (ch.stopHoldElapsed >= stopMs && !ch.stopFired) {
+					ch.stopFired = true;
+					stopped = true;
+					gpState.voiceHeld = false;
+					keyState.voiceHeld = false;
+					gpState.precisionHeld = false;
+					keyState.precisionHeld = false;
+					gpState.validDown.clear();
+					keyState.validDown.clear();
+					gpState.p3Down = false;
+					gpState.p3Elapsed = 0;
+					gpState.p3HoldFired = false;
+					keyState.p3Down = false;
+					keyState.p3Elapsed = 0;
+					keyState.p3HoldFired = false;
+					grabbing = false;
+					const evt = {
+						action: "emergency_stop",
+						binding: "emergency_stop",
+						source,
+						chord: lb && rb && p4 ? "LB+RB+P4" : "P1+P4",
+						context: activeContext,
+						precision: false,
+						canApproveT2: false
+					};
+					onStop?.(evt);
+					onAction?.(evt);
+				}
+				const prevPrecChord = precisionHeld();
+				const wasP2Chord = ch.prev.has("P2");
+				if (!p2 || stopped) {
+					ch.precisionHeld = false;
+					ch.validDown.delete("P2");
+				} else if (!wasP2Chord && !stopped) {
+					ch.precisionHeld = true;
+					ch.validDown.add("P2");
+				}
+				const nextPrecChord = precisionHeld();
+				if (nextPrecChord !== prevPrecChord && !stopped) emit("edit_precision_hold", source, {
+					phase: nextPrecChord ? "down" : "up",
+					scale: nextPrecChord ? prec : 1
+				});
+				return true;
+			}
+			ch.stopHoldElapsed = 0;
+			ch.stopFired = false;
+			const prevPrecAll = precisionHeld();
+			const wasP2 = ch.prev.has("P2");
+			if (p2 && !wasP2) {
+				if (!stopped) {
+					ch.validDown.add("P2");
+					ch.precisionHeld = true;
+				}
+			} else if (!p2 || stopped) {
+				ch.validDown.delete("P2");
+				ch.precisionHeld = false;
+			}
+			const nextPrecAll = precisionHeld();
+			if (nextPrecAll !== prevPrecAll && !stopped) emit("edit_precision_hold", source, {
+				phase: nextPrecAll ? "down" : "up",
+				scale: nextPrecAll ? prec : 1
+			});
+			if (p1 !== ch.prev.has("P1")) {
+				if (p1) {
+					if (!stopped) ch.validDown.add("P1");
+					if (!stopped && !ch.chordUsed.has("P1")) {
+						ch.voiceHeld = true;
+						emit("voice_ptt_hold", source, { phase: "down" });
+					}
+				} else {
+					ch.validDown.delete("P1");
+					ch.chordUsed.delete("P1");
+					if (ch.voiceHeld) {
+						ch.voiceHeld = false;
+						emit("voice_ptt_hold", source, { phase: "up" });
+					}
+				}
+			}
+			const wasP3 = ch.prev.has("P3");
+			if (p3 && !wasP3) {
+				if (!stopped) {
+					ch.validDown.add("P3");
+					ch.p3Down = true;
+					ch.p3Elapsed = 0;
+					ch.p3HoldFired = false;
+				}
+			} else if (p3 && ch.p3Down) {
+				ch.p3Elapsed += Math.max(0, dtMs);
+				if (ch.p3Elapsed >= p3Ms && !ch.p3HoldFired) {
+					ch.p3HoldFired = true;
+					emit("clarify_or_readback", source, {
+						phase: "hold",
+						mode: "edit_draft"
+					});
+				}
+			} else if (!p3 && wasP3) {
+				if (ch.validDown.delete("P3") && ch.p3Down && !ch.p3HoldFired) emit("clarify_or_readback", source, {
+					phase: "tap",
+					mode: "readback"
+				});
+				ch.p3Down = false;
+				ch.p3Elapsed = 0;
+				ch.p3HoldFired = false;
+			}
+			const wasP4 = ch.prev.has("P4");
+			if (p4 && !wasP4) {
+				if (!stopped) ch.validDown.add("P4");
+			} else if (!p4 && wasP4) {
+				const hadDown = ch.validDown.delete("P4");
+				const usedInChord = ch.chordUsed.delete("P4");
+				if (hadDown && !usedInChord) emit("toggle_gesture_bridge", source, { phase: "tap" });
+			}
+			return false;
+		}
+		function snapshotGamepadButtons(gp) {
+			const curr = /* @__PURE__ */ new Set();
+			if (gp) {
+				for (const [name, idx] of Object.entries(XBOX_BUTTONS)) if (btnPressed(gp, idx)) curr.add(name);
+				for (const [name, idx] of Object.entries(paddles)) if (btnPressed(gp, idx)) curr.add(name);
+			}
+			return curr;
+		}
+		function pollGamepad(gp, dtMs = 16.67) {
+			const gpId = gamepadIdentity(gp);
+			if (!gp || gpId !== lastGpId) {
+				if (lastGpId !== null) resetGamepadState("gamepad");
+				lastGpId = gpId;
+				lastGpIndex = gp ? gp.index ?? 0 : null;
+				if (!gp) return;
+			}
+			const curr = snapshotGamepadButtons(gp);
+			if (stepChannel(gpState, curr, dtMs, "gamepad") || stopped) {
+				commitPrev(gpState, curr);
+				return;
+			}
+			for (const [idx, action] of BUTTON_TO_ACTION) {
+				const name = Object.keys(XBOX_BUTTONS).find((k) => XBOX_BUTTONS[k] === idx);
+				if (!name) continue;
+				if (curr.has(name) && !gpState.prev.has(name)) {
+					if (action === "grab_edit") grabbing = true;
+					if (action === "release_edit") grabbing = false;
+					emit(action, "gamepad", {
+						button: name,
+						phase: "down"
+					});
+				}
+			}
+			for (const [name, action] of DEFERRED_TAP_BUTTONS) {
+				const isDown = curr.has(name);
+				const wasDown = gpState.prev.has(name);
+				if (isDown && !wasDown) gpState.validDown.add(name);
+				else if (!isDown && wasDown) {
+					const hadDown = gpState.validDown.delete(name);
+					const usedInChord = gpState.chordUsed.delete(name);
+					if (hadDown && !usedInChord) emit(action, "gamepad", {
+						button: name,
+						phase: "tap"
+					});
+				}
+			}
+			const dpadX = (curr.has("DRight") ? 1 : 0) - (curr.has("DLeft") ? 1 : 0);
+			const dpadY = (curr.has("DDown") ? 1 : 0) - (curr.has("DUp") ? 1 : 0);
+			const dpadChanged = [
+				"DUp",
+				"DDown",
+				"DLeft",
+				"DRight"
+			].some((k) => curr.has(k) && !gpState.prev.has(k));
+			const scale = precisionHeld() ? prec : 1;
+			if (dpadChanged && (dpadX !== 0 || dpadY !== 0)) emit("aim_pointer", "gamepad", {
+				dx: dpadX,
+				dy: dpadY,
+				dpad: true,
+				scale
+			});
+			const axes = Array.isArray(gp.axes) ? gp.axes : [];
+			const lx = clampAxis(axes[0] ?? 0, dz, scale);
+			const ly = clampAxis(axes[1] ?? 0, dz, scale);
+			const rx = clampAxis(axes[2] ?? 0, dz, scale);
+			const ry = clampAxis(axes[3] ?? 0, dz, scale);
+			if (lx !== 0 || ly !== 0) emit("pan_view", "gamepad", {
+				dx: lx,
+				dy: ly,
+				scale
+			});
+			if (rx !== 0 || ry !== 0) emit(grabbing ? "drag_handle" : "orbit_or_scroll", "gamepad", {
+				dx: rx,
+				dy: ry,
+				scale
+			});
+			const lt = btnValue(gp, XBOX_BUTTONS.LT);
+			const rt = btnValue(gp, XBOX_BUTTONS.RT);
+			if (lt >= dz) emit("zoom_out", "gamepad", {
+				value: Math.min(1, lt) * scale,
+				scale
+			});
+			if (rt >= dz) emit("zoom_in", "gamepad", {
+				value: Math.min(1, rt) * scale,
+				scale
+			});
+			commitPrev(gpState, curr);
+		}
+		function handleKey(code, pressed, dtMs = 0) {
+			const paddle = PADDLE_KEY_FALLBACKS[code];
+			if (!paddle) return false;
+			if (pressed) keyPaddles.add(paddle);
+			else keyPaddles.delete(paddle);
+			stepChannel(keyState, keyPaddles, dtMs, "keyboard_paddle");
+			commitPrev(keyState, keyPaddles);
+			return true;
+		}
+		function tick(dtMs = 16.67) {
+			if (!keyPaddles.size && !keyState.prev.size) return;
+			stepChannel(keyState, keyPaddles, dtMs, "keyboard_paddle");
+			commitPrev(keyState, keyPaddles);
+		}
+		function ingestGesture(gestureId, payload = {}) {
+			const action = GESTURE_TO_ACTION[gestureId];
+			if (!action) return null;
+			if (stopped) return null;
+			const scale = precisionHeld() ? prec : 1;
+			const safe = {
+				gestureId,
+				scale
+			};
+			if (payload && typeof payload === "object") {
+				for (const key of GESTURE_NUMERIC_FIELDS) {
+					const v = payload[key];
+					if (typeof v === "number" && Number.isFinite(v)) safe[key] = key === "dx" || key === "dy" || key === "dz" || key === "value" ? v * scale : v;
+				}
+				if (payload.hand === "left" || payload.hand === "right" || payload.hand === "both") safe.hand = payload.hand;
+			}
+			if (action === "grab_edit") grabbing = true;
+			if (action === "release_edit") grabbing = false;
+			return emit(action, "gesture", safe);
+		}
+		return {
+			setContext(next) {
+				if (Object.hasOwn(CONTEXT_BINDINGS, next)) activeContext = next;
+				return activeContext;
+			},
+			setStopped(flag) {
+				stopped = Boolean(flag);
+				if (stopped) {
+					gpState.voiceHeld = false;
+					keyState.voiceHeld = false;
+					gpState.precisionHeld = false;
+					keyState.precisionHeld = false;
+					gpState.validDown.clear();
+					keyState.validDown.clear();
+					gpState.p3Down = false;
+					gpState.p3Elapsed = 0;
+					gpState.p3HoldFired = false;
+					keyState.p3Down = false;
+					keyState.p3Elapsed = 0;
+					keyState.p3HoldFired = false;
+					grabbing = false;
+				}
+				return stopped;
+			},
+			isPrecisionHeld: precisionHeld,
+			isVoiceHeld: voiceHeld,
+			isStopped: () => stopped,
+			pollGamepad,
+			disconnectGamepad,
+			clearKeyboard,
+			handleKey,
+			tick,
+			ingestGesture,
+			snapshot: () => ({
+				context: activeContext,
+				stopped,
+				precisionHeld: precisionHeld(),
+				voiceHeld: voiceHeld(),
+				grabbing,
+				gamepadId: lastGpId,
+				stopHoldElapsed: Math.max(gpState.stopHoldElapsed, keyState.stopHoldElapsed),
+				paddleIndices: { ...paddles }
+			})
+		};
+	}
 	// interface/genesis/main.mjs
 	var html = document.documentElement;
 	var reduced = matchMedia("(prefers-reduced-motion:reduce)");
@@ -55944,6 +56809,66 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 	var genieRunner = createIntentRunner(coordinator, navigate, state);
 	var speech = attachSpeech(coordinator, genieRunner);
 	var roleRegistry = createRoleRegistry();
+	var stopGuard;
+	var applyStopState = (latched, req = null) => stopGuard.apply(latched, req);
+	function stopWithCore() {
+		const live = coordinator.isLive();
+		stopLocal({
+			expectAck: live,
+			offline: !live
+		});
+		if (!live) return;
+		const ackStop = (obj) => applyStopState(true, {
+			kind: "local_stop_ack",
+			gen: extractStopGen(obj),
+			coreId: extractCoreId(obj)
+		});
+		coordinator.voiceBargeIn(state.activeSelection).then((r) => {
+			ackStop(r);
+			photo.refreshLive?.();
+		}).catch((err) => {
+			if (extractStopGen(err?.payload) !== null) {
+				ackStop(err.payload);
+				photo.refreshLive?.();
+				return;
+			}
+			coordinator.stopNow().then((r) => {
+				ackStop(r);
+				photo.refreshLive?.();
+			}).catch((err2) => {
+				if (extractStopGen(err2?.payload) !== null) {
+					ackStop(err2.payload);
+					photo.refreshLive?.();
+					return;
+				}
+				applyStopState(true, { kind: "local_stop_failed" });
+			});
+		});
+	}
+	var unifiedInput = createUnifiedController({
+		context: "everywhere",
+		onStop() {
+			stopWithCore();
+			signal("rest", "Stopped immediately.");
+		},
+		onAction(ev) {
+			if (ev.action === "voice_ptt_hold" && ev.phase === "down") {
+				helper?.ring.close();
+				cmd.focus({ preventScroll: true });
+				signal("listen", "Voice draft active. Nothing runs without Plan Review.");
+			} else if (ev.action === "clarify_or_readback") {
+				helper?.ring.close();
+				cmd.focus({ preventScroll: true });
+				signal("explain", ev.mode === "edit_draft" ? "Edit your draft in Ask Trollie. Nothing runs until you confirm." : "Readback / clarify requested in Ask Trollie.");
+			} else if (ev.action === "toggle_gesture_bridge") navigate("motionstudio");
+			else if (ev.action === "context_actions") menu();
+			else if (ev.action === "cancel_or_back") {
+				if (state.menu) helper?.ring.close(true);
+				else home();
+			} else if (ev.action === "toggle_inspector") navigate("controls");
+			else if (ev.action === "undo_or_prev") navigate("control");
+		}
+	});
 	var longPress = 0;
 	var holdTap = () => hold.tap();
 	var holdPointer = (e, gen) => hold.pointer(e, gen);
@@ -56122,7 +57047,12 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 			$("notice").textContent = "Mock recording finished · " + results.length + " events, " + refused.length + " refused" + (refused.length ? " (" + [...new Set(refused.map((r) => r.reason))].join(" ") + ")" : "") + ".";
 		});
 	}
-	function stopLocal() {
+	stopGuard = createStopStateGuard((v) => unifiedInput.setStopped(v));
+	function stopLocal(opts = {}) {
+		applyStopState(true, {
+			kind: "local_stop",
+			...opts
+		});
 		panels?.resetPrivate("stop");
 		speech.cancel();
 		genieRunner.reset();
@@ -56370,8 +57300,7 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 			hearth: 1
 		}, key)) return navigate(key);
 		if (key === "stop" || key === "cancel" || key === "pause") {
-			stopLocal();
-			if (coordinator.isLive()) coordinator.voiceBargeIn(state.activeSelection).then(() => photo.refreshLive?.()).catch(() => coordinator.stopNow().then(() => photo.refreshLive?.()).catch(() => {}));
+			stopWithCore();
 			return signal("rest", "Stopped immediately.");
 		}
 		if (key === "go quiet") {
@@ -56584,8 +57513,18 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 			helper.ring.close();
 			cmd.focus({ preventScroll: true });
 		});
+		addEventListener("keydown", (e) => {
+			if (e.isComposing || !Object.hasOwn(PADDLE_KEY_FALLBACKS, e.code)) return;
+			e.preventDefault();
+			if (!e.repeat) unifiedInput.handleKey(e.code, true, 0);
+		}, true);
+		addEventListener("keyup", (e) => {
+			if (!Object.hasOwn(PADDLE_KEY_FALLBACKS, e.code)) return;
+			unifiedInput.handleKey(e.code, false, 0);
+		}, true);
 		document.addEventListener("keydown", (e) => {
 			if (e.isComposing || e.defaultPrevented) return;
+			if (Object.hasOwn(PADDLE_KEY_FALLBACKS, e.code)) return;
 			if ((e.ctrlKey || e.metaKey) && e.key === " ") {
 				e.preventDefault();
 				helper.ring.close();
@@ -56614,6 +57553,11 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 				cmd.focus();
 			}
 		});
+		document.addEventListener("keyup", (e) => {
+			if (Object.hasOwn(PADDLE_KEY_FALLBACKS, e.code)) return;
+		});
+		window.addEventListener?.("blur", () => unifiedInput.clearKeyboard());
+		window.addEventListener?.("gamepaddisconnected", (e) => unifiedInput.disconnectGamepad(e.gamepad?.index));
 		cmd.oninput = () => {
 			if (!state.page) signal("listen", "Press Enter to shape your words.");
 		};
@@ -56710,6 +57654,8 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 			genieRunner,
 			speech,
 			stopLocal,
+			onStopState: applyStopState,
+			getStopEpoch: () => stopGuard.clearToken(),
 			runRecipe: genieRunner.runRecipe,
 			runIntent: genieRunner.runIntent,
 			state,
@@ -56782,10 +57728,15 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 		});
 		const waiting = await photo.open();
 		let aguiState = createInitialAgUiState();
-		if (coordinator.isLive() && !coordinator.isKiosk()) try {
-			const snap = await coordinator.snapshot();
-			if (snap?.roles) roleRegistry.sync(snap.roles);
-		} catch {}
+		const syncStopSnapshot = (snap, req = null) => stopGuard.syncSnapshot(snap, req);
+		if (coordinator.isLive() && !coordinator.isKiosk()) {
+			const req = stopGuard.nextSnapshotToken();
+			try {
+				const snap = await coordinator.snapshot();
+				if (snap?.roles) roleRegistry.sync(snap.roles);
+				syncStopSnapshot(snap, req);
+			} catch {}
+		}
 		const cancelInstall = coordinator.whenReady(() => {
 			let aguiStream;
 			function connectAgUi() {
@@ -56801,9 +57752,18 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 			connectAgUi();
 			const closeSse = coordinator.connectEvents((ev) => {
 				if (!ev || typeof ev !== "object") return;
-				if (ev.type === "snapshot" && coordinator.isKiosk()) {
-					connectAgUi();
+				if (ev.type === "ready") {
+					stopGuard.observeCore(extractCoreId(ev));
+					const req = stopGuard.nextSnapshotToken();
+					coordinator.snapshot().then((snap) => {
+						if (snap?.roles) roleRegistry.sync(snap.roles);
+						syncStopSnapshot(snap, req);
+					}).catch(() => {});
+				}
+				if (ev.type === "snapshot") {
+					if (coordinator.isKiosk()) connectAgUi();
 					if (ev.snapshot?.roles) roleRegistry.sync(ev.snapshot.roles);
+					syncStopSnapshot(ev.snapshot, ev.requestToken ?? null);
 				}
 				if (ev.type === "intent_tasks_changed") {
 					photo.refreshLive?.();
@@ -56812,10 +57772,20 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 				if (ev.type === "roles" && ev.roles) roleRegistry.sync(ev.roles);
 				if (ev.type === "proposal" || ev.type === "task" || ev.type === "biological_state" || ev.type === "override" || ev.type === "voice" || ev.type === "wind_down") engine.wake();
 				if (ev.type === "stop" || ev.type === "voice" && ev.payload?.command === "stop" || ev.type === "override" && ev.result?.override === "stop") {
+					applyStopState(true, {
+						kind: "server_stop",
+						gen: extractStopGen(ev),
+						coreId: extractCoreId(ev)
+					});
 					genieRunner.reset();
 					panels.resetPrivate("stop");
 					room?.reset("stop");
 				}
+				if (ev.type === "override" && ev.kind === "clear_stop") applyStopState(extractStopLatched(ev), {
+					kind: "sse_clear",
+					gen: extractStopGen(ev),
+					coreId: extractCoreId(ev)
+				});
 				if (ev.type === "stop" || ev.type === "sensor_kill" || ev.type === "voice" && (ev.payload?.mic_enabled === false || ev.payload?.command === "stop")) speech.cancel();
 				if (ev.type === "voice") panels.voicePanel?.handleVoiceEvent?.(ev);
 				if (ev.type === "task") {
@@ -56842,7 +57812,10 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 				} else if (ev.type === "biological_state" || ev.type === "intent" || ev.type === "override") {
 					if (state.page === "controls") navigate("controls", false);
 				}
-			}, { reconnectMs: 1e3 });
+			}, {
+				reconnectMs: 1e3,
+				getRequestToken: () => stopGuard.nextSnapshotToken()
+			});
 			window.addEventListener?.("pagehide", () => {
 				closeSse();
 				aguiStream?.close();
@@ -56863,10 +57836,27 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 		tick();
 		setInterval(tick, 1e3);
 		setInterval(idleAct, 45e3);
+		let lastGamepadAt = performance.now();
+		const gamepadTimer = setInterval(() => {
+			if (document.hidden) {
+				lastGamepadAt = performance.now();
+				unifiedInput.clearKeyboard();
+				unifiedInput.pollGamepad(null, 0);
+				return;
+			}
+			const now = performance.now(), dtMs = Math.min(250, Math.max(0, now - lastGamepadAt));
+			lastGamepadAt = now;
+			const gp = globalThis.navigator?.getGamepads?.()?.find?.(Boolean) ?? null;
+			unifiedInput.pollGamepad(gp, dtMs);
+			unifiedInput.tick(dtMs);
+		}, 60);
+		window.addEventListener?.("pagehide", () => clearInterval(gamepadTimer), { once: true });
 		document.addEventListener("visibilitychange", () => {
 			if (document.hidden) {
 				clearTimeout(longPress);
 				longPress = 0;
+				unifiedInput.clearKeyboard();
+				unifiedInput.pollGamepad(null, 0);
 			} else {
 				tick();
 				engine.wake();

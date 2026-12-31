@@ -267,7 +267,7 @@ export function createPixels(T,renderer,{lean=false,sun=EYE}={}) {
     })
   }
   return {
-    configure, setPalette, prepare, resolve,
+    configure, setPalette, prepare, resolve, release,
     tick(dt) {
       if (Number.isFinite(dt) && dt>0) clockTime=(clockTime+dt)%4096
     },

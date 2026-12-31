@@ -43,7 +43,20 @@ export function createBillboards({THREE, parentGroup, arenaWorld, bytesOf = null
   const screens = [], heads = [], towers = arenaWorld.getCitySkyscrapers?.() ?? [], o = new THREE.Object3D()
   let ads = [], names = [], round = 0, clock = 0, night = true
 
-  const bars = (g, list, mat) => { const m = new THREE.InstancedMesh(box, mat, list.length); list.forEach(([x, y, z, a, b, c, r = 0], i) => { o.position.set(x, y, z); o.rotation.set(0, 0, r); o.scale.set(a, b, c); o.updateMatrix(); m.setMatrixAt(i, o.matrix) }); m.castShadow = !lean; m.frustumCulled = false; g.add(m) }
+  function bars(g, list, mat) {
+    const m = new THREE.InstancedMesh(box, mat, list.length)
+    list.forEach(([x, y, z, a, b, c, r = 0], i) => {
+      o.position.set(x, y, z)
+      o.rotation.set(0, 0, r)
+      o.scale.set(a, b, c)
+      o.updateMatrix()
+      m.setMatrixAt(i, o.matrix)
+    })
+    // Static local bounds let the scene and shadow cameras cull independently.
+    m.computeBoundingSphere()
+    m.castShadow = !lean
+    g.add(m)
+  }
   function screen({x, y, z, yaw, w, tower = null, big = false, low = 0, ground = 0}) {
     const h = w * .5625, t = Math.max(.18, w * .012), g = new THREE.Group(); g.position.set(x, y, z); g.rotation.y = yaw; root.add(g)
     const mat = new THREE.ShaderMaterial({vertexShader: VERT, fragmentShader: FRAG, uniforms: {tArt: {value: blank}, tWords: {value: blank}, uFrame: {value: 0}, uGain: {value: 1}, uPower: {value: 1}, uTime: {value: 0}, uCut: {value: 0}}})

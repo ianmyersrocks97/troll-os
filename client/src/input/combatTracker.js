@@ -186,71 +186,135 @@ onmessage = async ({data: d}) => {
     }
     const next = !models.pose || turn++ % 2 ? 'hand' : 'pose'
     for (const k of ['face', next]) if (models[k]) seen[k] = models[k].detectForVideo(d.picture, d.now)
-    d.picture.close()
     postMessage({now: d.now, aspect: d.aspect, fresh: next === 'pose', seen: {face: {facialTransformationMatrixes: seen.face?.facialTransformationMatrixes}, pose: {landmarks: seen.pose?.landmarks}, hand: {landmarks: seen.hand?.landmarks, handednesses: seen.hand?.handednesses}}})
   } catch (e) {
     const msg = String(e?.message ?? e)
     postMessage({error: msg.includes('data:') ? 'Could not load the embedded camera model.' : msg.slice(0,240)})
-  } finally { if (urls) for (const url of urls) URL.revokeObjectURL(url) }
+  } finally {
+    d.picture?.close()
+    if (urls) for (const url of urls) URL.revokeObjectURL(url)
+  }
 }`
 const MAKE = [['face', 'FaceLandmarker', {numFaces: 1, outputFacialTransformationMatrixes: true}], ['pose', 'PoseLandmarker', {numPoses: 1}], ['hand', 'HandLandmarker', {numHands: 2}]]
 
 export const NO_FACE = 'The head model (face_landmarker.task) is not in this build. Lean with Z and X.'
-/** The webcam. files: {module, loader, wasm, face, pose, hand} as URLs. onBody(readBody(), seconds, whether the arms were looked at this time) comes at most 20 times a second. */
+// Allow a cold WASM boot after permission and the first slow CPU sample.
+const START_MS = 30000, FRAME_MS = 6000
+/** The webcam. The full tracker samples up to 20 Hz. The lighter hand-only path keeps its 32 ms gate. */
 export function createCombatCamera({files, offlineFiles, onBody, onEnd, onHand}) {
-  let media = null, video = null, loop = 0, last = 0, run = 0, worker = null, busy = false, head = false
-  let cancelLoad = null, hasPose = false
+  let media = null, video = null, worker = null, head = false, pending = false, run = 0
+  let loop = null, callback = null, timer = null, cancelLoad = null, unlisten = null
   function stop() {
+    run++
+    clearTimeout(timer); timer = null
+    if (loop !== null) cancelAnimationFrame(loop)
+    if (callback !== null) video.cancelVideoFrameCallback?.(callback)
+    loop = callback = null
     cancelLoad?.()
-    cancelLoad = null
-    run++; cancelAnimationFrame(loop); busy = head = false
-    worker?.terminate(); worker = null
+    unlisten?.()
+    cancelLoad = unlisten = null
+    pending = head = false
+    if (worker) {
+      worker.onmessage = worker.onerror = worker.onmessageerror = null
+      worker.terminate(); worker = null
+    }
     media?.getTracks().forEach(t => t.stop()); media = null
     if (video) video.srcObject = null
   }
-  const fail = why => { stop(); onEnd?.(Error(why)) }
-  function tick(now) {
-    loop = requestAnimationFrame(tick)
-    if (busy || video.readyState < 2 || now - last < (hasPose ? 50 : 32)) return
-    last = now; busy = true
-    const mine = run, aspect = video.videoWidth / Math.max(1, video.videoHeight)
-    createImageBitmap(video).then(picture => { if (mine === run) worker.postMessage({picture, now, aspect}, [picture]); else picture.close() }, () => { if (mine === run) busy = false })
-  }
   return {
-    get on() { return !!media }, get head() { return head }, stop,
+    get on() { return !!media }, get pending() { return pending }, get head() { return head }, stop,
     async start() {
       stop()
-      const mine = run, late = () => { if (mine !== run) throw Error('Switched off') }
       if (!(offlineFiles?.available ?? files?.module)) throw Error('The camera models are not in this build')
-      const got = await navigator.mediaDevices.getUserMedia({audio: false, video: {facingMode: 'user', width: {ideal: 640}, height: {ideal: 480}, frameRate: {ideal: 30}}})
-      if (mine !== run) { got.getTracks().forEach(t => t.stop()); return false }
-      media = got
+      const mine = run
+      const fail = why => {
+        if (mine !== run) return
+        stop()
+        onEnd?.(Error(why))
+      }
+      const deadline = (ms, why) => {
+        clearTimeout(timer)
+        const id = timer = setTimeout(() => { if (id === timer) fail(why) }, ms)
+      }
+      pending = true
       try {
-        media.getVideoTracks()[0].addEventListener('ended', () => { if (mine === run) fail('The camera was unplugged') }, {once: true})
+        const got = await navigator.mediaDevices.getUserMedia({audio: false, video: {facingMode: 'user', width: {ideal: 640}, height: {ideal: 480}, frameRate: {ideal: 30}}})
+        if (mine !== run) { got.getTracks().forEach(t => t.stop()); return false }
+        media = got
+        const track = media.getVideoTracks()[0], unplug = () => fail('The camera was unplugged')
+        track.addEventListener('ended', unplug, {once: true})
+        unlisten = () => track.removeEventListener('ended', unplug)
+        const stopped = new Promise(done => { cancelLoad = () => done(null) })
+        deadline(START_MS, 'The camera did not start in time.')
+        let ready
         const url = URL.createObjectURL(new Blob([DETECTOR], {type: 'text/javascript'}))
         try {
           worker = new Worker(url)
-          const ready = await new Promise((done, no) => {
-            cancelLoad = () => done(null)
+          worker.onmessageerror = () => fail('The camera models sent an unreadable response.')
+          ready = await Promise.race([stopped, new Promise((done, no) => {
             worker.onmessage = ({data}) => data.ready ? done(data.ready) : no(Error(data.error))
             worker.onerror = e => { e.preventDefault(); no(Error(e.message || 'The camera models did not start')) }
             const assets = offlineFiles ? offlineFiles.read() : Object.fromEntries(['module', 'loader', 'wasm', 'face', 'pose', 'hand'].map(k => [k, files[k]]))
             const buffers = new Set(Object.values(assets).filter(v => v instanceof Uint8Array).map(v => v.buffer))
             worker.postMessage({make: MAKE, files: assets}, [...buffers])
-          })
+          })])
           if (mine !== run || !ready) return false
           head = ready.includes('face')
-          hasPose = ready.includes('pose')
         } finally {
-          if (mine === run) cancelLoad = null
           URL.revokeObjectURL(url)
         }
-        worker.onmessage = ({data}) => { if (mine !== run) return; if (data.error) return fail(data.error); busy = false
+        let inFlight = null, latest, sampled, last = 0
+        const gap = ready.includes('pose') ? 50 : 32
+        worker.onmessage = ({data}) => {
+          if (mine !== run) return
+          if (data.error) return fail(data.error)
+          if (inFlight === null || data.now !== inFlight) return
+          inFlight = null
+          deadline(FRAME_MS, 'The camera stopped sending pictures.')
           if (!data.fresh) onHand?.(data.seen.hand.landmarks?.[0] ?? null, data.now)
-          onBody?.(readBody(data.seen, data.aspect), data.now / 1000, data.fresh) }
-        worker.onerror = e => { e.preventDefault(); if (mine === run) fail(e.message || 'The camera models stopped') }
+          if (mine !== run) return // onHand may stop the camera
+          onBody?.(readBody(data.seen, data.aspect), data.now / 1000, data.fresh)
+        }
+        worker.onerror = e => { e.preventDefault(); fail(e.message || 'The camera models stopped') }
         video ??= Object.assign(document.createElement('video'), {muted: true, playsInline: true})
-        video.srcObject = media; await video.play(); late()
+        video.srcObject = media
+        await Promise.race([stopped, video.play()])
+        if (mine !== run) return false
+        cancelLoad = null
+        pending = false
+        deadline(FRAME_MS, 'The camera stopped sending pictures.')
+        // A new frame may arrive between rate gates. Keep only its token and
+        // sample the latest picture when due, even on a 30 Hz source at 20 Hz.
+        const presented = typeof video.requestVideoFrameCallback === 'function'
+        function fresh(_, info) {
+          if (mine !== run) return
+          latest = info.presentedFrames ?? info.mediaTime
+          callback = video.requestVideoFrameCallback(fresh)
+        }
+        if (presented) callback = video.requestVideoFrameCallback(fresh)
+        async function capture(now) {
+          let picture
+          try {
+            const aspect = video.videoWidth / Math.max(1, video.videoHeight)
+            picture = await createImageBitmap(video)
+            if (mine !== run) return
+            worker.postMessage({picture, now, aspect}, [picture])
+            picture = null // ownership passed to the worker
+          } catch {
+            fail('Could not send a picture to the camera models.')
+          } finally { picture?.close() }
+        }
+        function tick(now) {
+          if (mine !== run) return
+          loop = requestAnimationFrame(tick)
+          if (inFlight !== null || video.readyState < 2 || !video.videoWidth || now - last < gap) return // no size yet, or the camera is changing mode
+          const frame = presented ? latest : video.getVideoPlaybackQuality?.().totalVideoFrames || video.currentTime
+          if (frame === undefined || frame === sampled) return
+          sampled = frame
+          last = inFlight = now
+          deadline(FRAME_MS, 'The camera models stopped responding.')
+          capture(now)
+        }
         loop = requestAnimationFrame(tick)
         return true
       } catch (e) { if (mine !== run) return false; stop(); throw e }

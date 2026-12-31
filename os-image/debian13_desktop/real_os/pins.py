@@ -37,8 +37,8 @@ INPUTS = {
     "vmlinuz": "1d041a799fbe403db42d6f7f5b446bf8f8ae61266b7884690fab0d84dcb144b0",
     "root.cpio.gz": "9dd0a1e9154ecd0e943992a86ca0931289581fdc25a62b5101def028c3c66bce",
     "modules.json": "62bc50fafebfb579d3df2fd564d0761ec607f6174a4993b67e05ae0713688919",
-    "HexGenieOS.html": "58efd1aad24b4b6249d38a6a8599257d55891c5ad96adca14082dcab64ffe09d",
-    "hive-ai": "04914bfc98610fddef6666928e63615d4792d987",
+    "HexGenieOS.html": "b6ff0d0012391a050face27891afdb93fabf3121a85a89b32638081dfe78215f",
+    "hive-ai": "16bc2d952a75c4a9b5195ddef32c998355a75b88",
 }
 FIRMWARE = ("firmware-sof-signed", "firmware-realtek", "firmware-mediatek", "amd64-microcode")
 ROOTS = {
