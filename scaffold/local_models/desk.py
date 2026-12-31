@@ -153,10 +153,9 @@ class Models:
         return ("No model is running now. I start one when you ask something, and stop it after five quiet minutes. You have: " + ", ".join(names) + "."
                 if names else "You have no local model yet. Open Models and add one you already have, or say “look for new models”.")
 
-    def talk(self, text, router, data_class=None):
-        """What Trollie says to a plain question, or None when this is not one and the planner should look at it."""
-        words = " ".join(text.split()).strip()
-        plain = words.rstrip("?.! ")
+    def command(self, text):
+        """Exact local-model status or unload commands (zero model calls), or None."""
+        plain = " ".join(text.split()).strip().rstrip("?.! ")
         if _WHICH.fullmatch(plain):
             return {"why_line": self.describe(), "model_calls": 0}
         if _END.fullmatch(plain):
@@ -165,6 +164,13 @@ class Models:
             except (OSError, ValueError):
                 return {"why_line": OFF, "model_calls": 0}
             return {"why_line": "I stopped the local model and gave its memory back.", "model_calls": 0}
+        return None
+
+    def talk(self, text, router, data_class=None):
+        """What Trollie says to a plain question, or None when this is not one and the planner should look at it."""
+        if exact := self.command(text):
+            return exact
+        words = " ".join(text.split()).strip()
         if not _QUESTION.fullmatch(words):
             return None
         said = router.route(text, payload_class=data_class or "P0", confidence=1.0)

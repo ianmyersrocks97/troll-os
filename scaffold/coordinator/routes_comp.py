@@ -371,10 +371,13 @@ def build_router(ctx: dict[str, Any]) -> APIRouter:
                     return {"status": "needs_input", "requires_approval": False, "why_line": scouted["say"], "model_calls": 0}, {}
                 recipe = {"version": 1, "action": "scout", "params": scouted["params"]}
             else:
-                from .operation_intent import example_help, resolve_request
+                from .operation_intent import example_help, explicit_operation, resolve_request
                 if not custom:
+                    cmd_fn = getattr(ctx.get("models"), "command", None)
+                    if callable(cmd_fn) and (said := cmd_fn(text)):
+                        return {"status": "needs_input", "requires_approval": False, **said}, {}
                     from .layman_clarifier import is_abort_request
-                    if is_abort_request(text):
+                    if not explicit_operation(text) and is_abort_request(text):
                         return {
                             "status": "needs_input",
                             "requires_approval": False,

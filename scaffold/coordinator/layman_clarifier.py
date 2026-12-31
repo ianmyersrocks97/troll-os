@@ -653,7 +653,7 @@ def _build_clarification(
         question = "A few tools could match that. Which one did you mean?"
     lines = [question]
     for c in candidates:
-        lines.append(f"{c['index']}. {c['label']} — {c['summary']}")
+        lines.append(f"{c['index']}. {c['label']} - {c['summary']}")
     lines.append("Say a number (or describe it in more detail), or say cancel. Nothing will run until you clarify and approve the plan.")
     bounded_round = min(round_num, 5)
     return {

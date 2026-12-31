@@ -488,3 +488,73 @@ def test_simulated_troll_os_own_stop_marker_does_not_double_bump_stop_gen(tmp_pa
             assert snap2.json()["stop_generation"] == 2, snap2.json()
         finally:
             c.app.state.hub.listeners.remove(events.append)
+
+
+def test_explicit_tool_rejection_em_dash_and_local_model_commands(tmp_path: Path, monkeypatch):
+    from scaffold.local_models import desk
+
+    class FakeModels(desk.Models):
+        def __init__(self):
+            super().__init__("nowhere")
+            self.ended = 0
+
+        def _ask(self, path, body=None, timeout=10, *, stop=None):
+            if path == "/end":
+                self.ended += 1
+                return 200, {"ok": True}
+            return 200, {"running": False, "stopped": False, "data": []}
+
+    fake = FakeModels()
+    monkeypatch.setattr(desk, "from_environment", lambda: fake)
+    html = tmp_path / "HexGenieOS.html"
+    html.write_text("<title>layman-models</title>", encoding="utf-8")
+    app = create_app(
+        tmp_path / "state",
+        token=USER["X-HG-Token"],
+        hive_token=HIVE["X-HG-Token"],
+        html_path=html,
+        use_dbos=False,
+    )
+    with TestClient(app, base_url="http://127.0.0.1:8765") as c:
+        # Explicit tool-ID negation must still be rejected with 400 and create zero plans.
+        r_reject = c.post("/api/comp/intent/plan", headers=USER, json={"text": "Do not run HIVE-001"})
+        assert r_reject.status_code == 400, r_reject.text
+        assert not list((tmp_path / "state").rglob("plans/*.json"))
+        assert not list((tmp_path / "state").rglob("plans/*.enc"))
+
+        # Clarifier output must not contain em-dashes.
+        r_clar = c.post("/api/comp/intent/plan", headers=USER, json={"text": "make some audio"})
+        assert r_clar.status_code == 200, r_clar.text
+        assert "\u2014" not in r_clar.json()["why_line"]
+        clar = r_clar.json()["clarification"]
+        clar_ctx = {
+            "draft_id": clar["draft_id"],
+            "round": clar["round"],
+            "candidates": [
+                {k: cand[k] for k in ("index", "id", "label", "category", "summary", "canonical_prompt")}
+                for cand in clar["candidates"]
+            ],
+        }
+
+        # Exact local-model commands work outside clarification.
+        r_which = c.post("/api/comp/intent/plan", headers=USER, json={"text": "which model are you using?"})
+        assert r_which.status_code == 200, r_which.text
+        assert "no local model yet" in r_which.json()["why_line"]
+        assert r_which.json()["model_calls"] == 0
+
+        r_end = c.post("/api/comp/intent/plan", headers=USER, json={"text": "stop answering"})
+        assert r_end.status_code == 200, r_end.text
+        assert "stopped the local model" in r_end.json()["why_line"]
+        assert fake.ended == 1
+
+        # Inside an active clarification, "stop answering" aborts clarification without calling end().
+        r_abort_clar = c.post(
+            "/api/comp/intent/plan",
+            headers=USER,
+            json={"text": "stop answering", "clarification_context": clar_ctx},
+        )
+        assert r_abort_clar.status_code == 200, r_abort_clar.text
+        body = r_abort_clar.json()
+        assert body["clarification"] is None
+        assert "did nothing" in body["why_line"].lower()
+        assert fake.ended == 1
