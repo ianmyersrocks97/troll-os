@@ -483,7 +483,7 @@ def test_payload_drops_tests_and_genesis_sources():
     assert not payload_packager.is_test("workspace/forge_desk.py")
     rows = payload_packager.entries()
     scaffold = [p for p in rows if p.startswith("usr/lib/hexgenie/scaffold/")]
-    assert not [p for p in scaffold if "/interface/genesis/" in p or "/launcher/" in p]
+    assert not [p for p in scaffold if "/interface/genesis/" in p or "/launcher/" in p or "/desktop-companion/" in p]
     assert "usr/lib/hexgenie/scaffold/interface/poses.mts" in rows
     assert "usr/lib/hexgenie/interface/genesis/HexGenieOS.html" in rows
 

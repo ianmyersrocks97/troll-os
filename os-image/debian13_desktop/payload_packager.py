@@ -432,7 +432,8 @@ def entries(scaffold=SCAFFOLD, hive=HIVE_SRC, html=GENESIS_HTML, overlay=OVERLAY
         need(path not in rows, "duplicate payload path " + path)
         rows[path] = (blob, source)
     # genesis/ is the client bundle: only the built HexGenieOS.html ships (below), not its vendored sources
-    for path, blob in git_tree(scaffold.parent, "scaffold", "usr/lib/hexgenie/scaffold/", drop=("interface/genesis/", "launcher/", *HOST_ONLY)):
+    # desktop-companion/ is host-only Tauri desktop companion source (Rust/Windows schemas) and stays out of the OS image
+    for path, blob in git_tree(scaffold.parent, "scaffold", "usr/lib/hexgenie/scaffold/", drop=("interface/genesis/", "launcher/", "desktop-companion/", *HOST_ONLY)):
         put(path, blob, "scaffold")
     for path, blob in hive_files(hive):
         put(path, blob, "hive-ai")
