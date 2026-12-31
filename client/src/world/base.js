@@ -376,6 +376,13 @@ export function createBase({lean, room, onState, stage = null, onSpellHit = null
     get isNight() { return isNightMode },
     setBiome,
     setTimeOfDay,
+    /** Boosts PBR reflections & directional shadow contrast when the AAA Realistic filter is active. */
+    setAaaLighting(on) {
+      place.envIntensity = on ? 0.85 : 0.45
+      if (place.scene) place.scene.environmentIntensity = place.envIntensity
+      place.sun.shadow.bias = on ? -0.00035 : -0.0006
+      place.sun.shadow.normalBias = on ? 0.032 : 0.05
+    },
     hasPunchTarget(origin, forward) {
       return gtaMonsters.hasTargetNear(origin, forward) || citizens.hasTargetNear(origin, forward) || coaches.hasTargetNear(origin, forward)
     },

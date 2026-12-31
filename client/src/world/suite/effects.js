@@ -1,4 +1,4 @@
-import {screenVertex, paper, windowGlow, ascii, hybrid, impact} from './shaders.js'
+import {screenVertex, paper, windowGlow, ascii, hybrid, impact, realistic, dof} from './shaders.js'
 import {createClouds, cloudCompose} from './clouds.js'
 import {createStructure} from '../../../../scaffold/interface/genesis/arena/ascii/structure.mjs'
 import {createProfiles, glyphUniforms} from '../../../../scaffold/interface/genesis/arena/ascii/profiles.mjs'
@@ -14,32 +14,34 @@ const clamp = (n,min,max) => Math.max(min,Math.min(max,n))
 
 export const RenderMode=Object.freeze({
   STANDARD:'standard',ASCII_MULTISCALE:'ascii',PIXEL_ART_3D:'pixel',
-  RIPPED_PAPER:'paper',HYBRID_MASK:'hybrid'
+  RIPPED_PAPER:'paper',HYBRID_MASK:'hybrid',AAA_REALISTIC:'realistic'
 })
 export function modeChanges(change,current='standard') {
   // Old callers can request a look with a boolean, but never stack looks.
   // Normalize old names here so an alias cannot secretly turn the pixel
   // camera, shadow or wind adjustments on behind another mode.
-  const {pixelMode,hybridMask,'3dPixelArt':pixel3d,...request}=change
+  const {pixelMode,hybridMask,'3dPixelArt':pixel3d,aaaRealistic,...request}=change
   let mode=request.mode
   if(!Object.values(RenderMode).includes(mode)) {
     if(pixelMode==='off')mode='standard'
+    else if(change.realistic || aaaRealistic)mode='realistic'
     else if(pixelMode==='hybrid' || change.hybrid || hybridMask)mode='hybrid'
     else if(pixelMode==='pixel' || change.pixelArt || pixel3d)mode='pixel'
     else if(change.paper)mode='paper'
     else if(change.ascii)mode='ascii'
     else if(change[current==='pixel'?'pixelArt':current]===false ||
-      current==='pixel' && pixel3d===false || current==='hybrid' && hybridMask===false) mode='standard'
+      current==='pixel' && pixel3d===false || current==='hybrid' && hybridMask===false ||
+      current==='realistic' && aaaRealistic===false) mode='standard'
     else mode=current
   }
-  return {...request,mode,ascii:mode==='ascii',paper:mode==='paper',pixelArt:mode==='pixel',hybrid:mode==='hybrid'}
+  return {...request,mode,ascii:mode==='ascii',paper:mode==='paper',pixelArt:mode==='pixel',hybrid:mode==='hybrid',realistic:mode==='realistic'}
 }
 
 export function createEffects(T,renderer,{lean=false,depthRange=34,sun=[-.14,.32,-.93],glyphs=null}={}) {
   const profiles = glyphs ?? createProfiles(T)
   const pixels = createPixels(T,renderer,{lean,sun})
   const v = value => ({value})
-  const options = {paper:false,ascii:false,clouds:false,impact:false,pixelArt:false,hybrid:false}
+  const options = {paper:false,ascii:false,clouds:false,impact:false,pixelArt:false,hybrid:false,realistic:false}
   const uniforms = {
     ...pressDefaults(T), ...glyphUniforms(T), uStructuralMix:v(0),
     warmLight:v(null), asciiLayer:v(null),paperLayer:v(null),pixelLayer:v(null),crop:v(new T.Vector4()),
@@ -53,8 +55,14 @@ export function createEffects(T,renderer,{lean=false,depthRange=34,sun=[-.14,.32
     palette:v(Array.from({length:5},()=>new T.Vector3())),
     cloudSize:v(new T.Vector2()), cloudMap:v(null),shafts:v(null),depthFade:v(4),
     sunDirection:v(new T.Vector3(...sun).normalize()),sunUV:v(new T.Vector2()),sunVisible:v(0),
+    sunViewDir:v(new T.Vector3(...sun).normalize()), cameraWorldPos:v(new T.Vector3()),
+    invViewProj:v(new T.Matrix4()), prevViewProj:v(new T.Matrix4()), hasPrevMatrix:v(false),
+    aaaShadows:v(.85), aaaReflections:v(.78), aaaAtmosphere:v(.75), motionBlur:v(.55), aaaNight:v(0),
+    dofStrength:v(0), dofFocus:v(10), dofRange:v(12), dofResolvedFocus:v(10),
     impactFrame:v(0), focus:v(new T.Vector2(.5,.5)),threshold:v(.48),crimson:v(false)
   }
+  let dofAutoFocus = true, dofUserTouched = false, liveFocusTarget = 10, motionBlurBase = .55, reducedMotion = false
+  const currViewProj = new T.Matrix4(), invWorld = new T.Matrix4(), viewRot = new T.Matrix3()
   let impactLength = 3, nextFrame = 0, current = 0, inactive = false
   let gBuffer,clouds,paletteName='parchment',mode=RenderMode.STANDARD,lastGrid=null
   const screen = new T.Scene(), projection = new T.Camera(), triangle = new T.BufferGeometry()
@@ -67,7 +75,7 @@ export function createEffects(T,renderer,{lean=false,depthRange=34,sun=[-.14,.32
     name, vertexShader:screenVertex, fragmentShader, glslVersion:T.GLSL3, defines,
     uniforms, blending:T.NoBlending, toneMapped:false, depthWrite:false, depthTest:false
   })
-  const shaders = {clouds:cloudCompose,windowGlow,paper,ascii,hybrid,impact}
+  const shaders = {clouds:cloudCompose,windowGlow,paper,ascii,hybrid,impact,realistic,dof}
   function draw(material,target) {
     fs.material = material
     renderer.setRenderTarget(target)
@@ -108,6 +116,7 @@ export function createEffects(T,renderer,{lean=false,depthRange=34,sun=[-.14,.32
   // wrapper across restore makes the next toggle delete stale GL handles.
   function loseContext() {
     releaseClouds()
+    uniforms.hasPrevMatrix.value = false
     for (const name of [...chain.keys()]) {
       releaseStage(name)
       if (uniforms[name]) uniforms[name].value = null
@@ -117,16 +126,18 @@ export function createEffects(T,renderer,{lean=false,depthRange=34,sun=[-.14,.32
     gBuffer = uniforms.surfaces.value = uniforms.coordinates.value = uniforms.features.value = null
   }
   renderer.domElement?.addEventListener?.('webglcontextlost', loseContext)
+  const hasDof = () => uniforms.dofStrength.value > .004
   function trimStages(print) {
     // The host may supply a final print even in standard mode. Keep capacity
     // for enabled impact frames so a hit never reallocates an idle target.
-    const passes = Number(options.clouds) + Number(print || mode !== RenderMode.STANDARD) + Number(options.impact)
+    const passes = Number(options.clouds) + Number(print || mode !== RenderMode.STANDARD) + Number(hasDof()) + Number(options.impact)
     if (passes < 2) releaseStage('stage0')
     if (passes < 3) releaseStage('stage1')
   }
   function releaseUnused() {
     trimStages(uniforms.hasMarks.value)
     if(!options.impact) nextFrame=current=0
+    if(!options.realistic) uniforms.hasPrevMatrix.value=false
     if(!options.ascii && !options.hybrid) {
       uniforms.tRealmAtlas.value?.dispose()
       uniforms.tRealmAtlas.value=null
@@ -136,16 +147,17 @@ export function createEffects(T,renderer,{lean=false,depthRange=34,sun=[-.14,.32
       uniforms.typeCases.value=uniforms.msdf.value=uniforms.patterns.value=uniforms.profiles.value=null
     }
     if(!options.clouds) releaseClouds()
-    if(!options.ascii && !options.paper && !pixels.active && !options.clouds) {
+    if(!options.ascii && !options.paper && !options.realistic && !hasDof() && !pixels.active && !options.clouds) {
       gBuffer?.dispose()
       gBuffer=uniforms.surfaces.value=uniforms.coordinates.value=uniforms.features.value=null
     }
     if(!pixels.active) lastGrid=null
-    if(!Object.values(options).some(Boolean)) {
+    const anyActive = Object.values(options).some(Boolean) || hasDof()
+    if(!anyActive) {
       uniforms.zBuffer.value=uniforms.source.value=uniforms.keepColor.value=null
     }
     for(const [name,t] of chain) {
-      if(!Object.values(options).some(Boolean) || (!options.hybrid && name.endsWith('Layer')) ||
+      if(!anyActive || (!options.hybrid && name.endsWith('Layer')) ||
          (name==='warmLight' && !options.ascii && !options.hybrid)) {
         t.dispose()
         chain.delete(name)
@@ -154,6 +166,7 @@ export function createEffects(T,renderer,{lean=false,depthRange=34,sun=[-.14,.32
     }
   }
   function configure(change) {
+    const prevMode = mode
     const changes=modeChanges(change,mode)
     mode=changes.mode
     let release=false
@@ -161,8 +174,36 @@ export function createEffects(T,renderer,{lean=false,depthRange=34,sun=[-.14,.32
       if(options[k] && !changes[k]) release=true
       options[k]=changes[k]
     }
+    if (mode !== prevMode) {
+      if (mode === RenderMode.AAA_REALISTIC && !dofUserTouched && !Number.isFinite(changes.dofStrength)) {
+        uniforms.dofStrength.value = .35
+      } else if (prevMode === RenderMode.AAA_REALISTIC && !dofUserTouched && !Number.isFinite(changes.dofStrength)) {
+        uniforms.dofStrength.value = 0
+        release = true
+      }
+      if (mode !== RenderMode.AAA_REALISTIC) uniforms.hasPrevMatrix.value = false
+    }
     profiles.configure(changes)
     pixels.configure(changes)
+    for(const [key,a,b] of [['aaaShadows',0,1],['aaaReflections',0,1],['aaaAtmosphere',0,1],['aaaNight',0,1],['dofFocus',1.2,80],['dofRange',1.5,45]]) {
+      if(Number.isFinite(changes[key])) uniforms[key].value = clamp(changes[key],a,b)
+    }
+    if(Number.isFinite(changes.motionBlur)) {
+      motionBlurBase = clamp(changes.motionBlur,0,1)
+      uniforms.motionBlur.value = reducedMotion ? 0 : motionBlurBase
+    }
+    if(Number.isFinite(changes.dofStrength)) {
+      const prevDof = hasDof()
+      uniforms.dofStrength.value = clamp(changes.dofStrength,0,1)
+      dofUserTouched = true
+      if(prevDof && !hasDof()) release = true
+    }
+    if(typeof changes.dofAutoFocus==='boolean') dofAutoFocus = changes.dofAutoFocus
+    if(typeof changes.reducedMotion==='boolean') {
+      reducedMotion = changes.reducedMotion
+      uniforms.motionBlur.value = reducedMotion ? 0 : motionBlurBase
+    }
+    if(Number.isFinite(changes.focusDistance)) liveFocusTarget = clamp(changes.focusDistance,1.2,85)
     if(release) releaseUnused()
     if(changes.palette) setPalette(changes.palette)
     if(typeof changes.skyStrips==='boolean') uniforms.skyStrips.value=changes.skyStrips
@@ -193,7 +234,7 @@ export function createEffects(T,renderer,{lean=false,depthRange=34,sun=[-.14,.32
     nextFrame = 1
     return true
   }
-  const active = () => !inactive && (options.clouds || mode!==RenderMode.STANDARD || nextFrame>0)
+  const active = () => !inactive && (options.clouds || mode!==RenderMode.STANDARD || hasDof() || nextFrame>0)
   const savedViewport = new T.Vector4(), savedScissor = new T.Vector4()
   function scoped(fn) {
     const target = renderer.getRenderTarget(), auto = renderer.autoClear
@@ -234,6 +275,17 @@ export function createEffects(T,renderer,{lean=false,depthRange=34,sun=[-.14,.32
     const p = camera.projectionMatrix.elements, m = camera.matrixWorld.elements
     u.rayScale.value.set(1/p[0],1/p[5],p[8],p[9])
     u.viewUp.value.set(m[1],m[5],m[9])
+    u.cameraWorldPos.value.set(m[12],m[13],m[14])
+    if (options.realistic) {
+      invWorld.copy(camera.matrixWorld).invert()
+      viewRot.setFromMatrix4(invWorld)
+      u.sunViewDir.value.copy(u.sunDirection.value).applyMatrix3(viewRot).normalize()
+      currViewProj.multiplyMatrices(camera.projectionMatrix, invWorld)
+      u.invViewProj.value.copy(currViewProj).invert()
+      u.motionBlur.value = reducedMotion ? 0 : motionBlurBase
+    }
+    const desiredFocus = dofAutoFocus ? liveFocusTarget : u.dofFocus.value
+    u.dofResolvedFocus.value += (desiredFocus - u.dofResolvedFocus.value) * .22
     u.cloudSemantics.value = options.clouds
     u.source.value = source
     u.encodeColor.value = !encoded
@@ -289,8 +341,10 @@ export function createEffects(T,renderer,{lean=false,depthRange=34,sun=[-.14,.32
       case RenderMode.RIPPED_PAPER: list.push('paper');break
       case RenderMode.PIXEL_ART_3D: list.push('pixel');break
       case RenderMode.HYBRID_MASK: list.push('hybrid');break
+      case RenderMode.AAA_REALISTIC: list.push('realistic');break
       default: if(print) list.push('print')
     }
+    if(hasDof()) list.push('dof')
     if(current) list.push('impact')
     for(let i=0;i<list.length;i++) {
       const k=list[i], last=i===list.length-1
@@ -317,12 +371,24 @@ export function createEffects(T,renderer,{lean=false,depthRange=34,sun=[-.14,.32
       renderPass(k,out)
       if(!last) { u.source.value=out.texture; u.encodeColor.value=false }
     }
+    if(options.realistic) {
+      u.prevViewProj.value.copy(currViewProj)
+      u.hasPrevMatrix.value = true
+    }
     if(nextFrame) nextFrame = current<impactLength ? current+1 : 0
     return list.length>0
   }
   const size=new T.Vector2()
   return {
     configure,trigger,setPalette,prepareFrame,
+    setFrameHints({focusDistance, isNight, reduced} = {}) {
+      if (Number.isFinite(focusDistance)) liveFocusTarget = clamp(focusDistance, 1.2, 85)
+      if (typeof isNight === 'boolean') uniforms.aaaNight.value = isNight ? 1 : 0
+      if (typeof reduced === 'boolean') {
+        reducedMotion = reduced
+        uniforms.motionBlur.value = reducedMotion ? 0 : motionBlurBase
+      }
+    },
     get active() { return active() },
     get mode() { return mode },
     get frozen() { return nextFrame>0 },
@@ -335,6 +401,10 @@ export function createEffects(T,renderer,{lean=false,depthRange=34,sun=[-.14,.32
         skyStrips:uniforms.skyStrips.value, paperShadow:uniforms.paperShadow.value, moonlight:uniforms.moonlight.value,
         fineSymbols:uniforms.uFineSymbols.value,
         fiber:uniforms.fiber.value, cell:uniforms.uAsciiCell.value.x, structuralMix:uniforms.uStructuralMix.value,
+        aaaShadows:uniforms.aaaShadows.value, aaaReflections:uniforms.aaaReflections.value,
+        aaaAtmosphere:uniforms.aaaAtmosphere.value, motionBlur:motionBlurBase,
+        dofStrength:uniforms.dofStrength.value, dofFocus:uniforms.dofFocus.value,
+        dofRange:uniforms.dofRange.value, dofAutoFocus, dofResolvedFocus:uniforms.dofResolvedFocus.value,
         debug:uniforms.debugMode.value}
     },
     tick(dt) {

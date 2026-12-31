@@ -5,6 +5,7 @@ import FORMS from '../genie-forms.json' with {type: 'json'}
 import CSS from './genie.css?raw'
 import {createPantheonStyleController} from './pantheon-styles.mjs'
 import {createScreenRippleOverlay} from './style-ripple.mjs'
+import {createMorphCursorOverlay} from './morph-cursors.mjs'
 // Vite inlines the second sheet into offline builds. Plain Node has no CSS loader for skins.
 const skins = import.meta.env ? import.meta.glob('./pantheon-skins.css', {query: '?raw', import: 'default', eager: true})['./pantheon-skins.css'] : ''
 import {createBlobStateMachine} from './state.mjs'
@@ -41,7 +42,7 @@ function stand(live) {
  *  onPoke(page): he was clicked, and page is what he had just offered, if anything. onRing(open): the ring came or went. busy(): the player has his hands full, so no small talk.
  *  reading(): a page is open under him, so no small talk that would cover it; news still shows.
  *  facts(): things he may mention. about(): a line for the middle of the ring. rect(): where the open page lies. */
-export function createGenie({place: where, menu: what, live: ear, lean, size, spot = null, still = () => false, onPoke, onWorldStyle, onAppearanceChange, onRing = () => {}, busy = () => false, reading = () => false, facts = () => [], about, rect, rng = Math.random}) {
+export function createGenie({place: where, menu: what, live: ear, lean, size, spot = null, still = () => false, onPoke, onWorldStyle, onAppearanceChange, onStyleChange, onRing = () => {}, busy = () => false, reading = () => false, facts = () => [], about, rect, rng = Math.random}) {
   const {canvas, root, note, button, bubble, live, edge} = stand(ear), wants = matchMedia('(prefers-reduced-motion: reduce)')
   let calm = wants.matches || still(), parked = store.get('hexgenie-park'), favourite = store.get('hexgenie-favourite'), picking = false, wasOpen = false, drawn = ''
   const body = createGenieBody({canvas, lean, calm: () => calm}), lines = createLines(rng, where), roams = where === 'tree'
@@ -226,9 +227,18 @@ export function createGenie({place: where, menu: what, live: ear, lean, size, sp
   // Keep full 60 FPS during active Trollie interactions (ring, speaking, 3D morph, ripple); pace passive idle overlay in 3D Sandbox to 30 FPS to protect WebGL2 frame pacing.
   const loop = now => { if (stopped) return; const dt = Math.min(calm && !roams ? .25 : .05, (now - last) / 1000); const passiveOverlay = roams && !held() && !model && !body.rippling; if ((lean || passiveOverlay) && now - last < 32) return next(false); last = now; next(dt > 0 && frame(dt)) }
   const held = () => ring.open || drag || brain.menu !== null || !!said
-  let storage, worldSymbols = true, explicitSymbols
+  let storage, worldSymbols = true, explicitSymbols, cursorOverride = null
   try { storage = globalThis.localStorage } catch { /* file: storage can be blocked */ }
+  let cursorEnabled = true
+  try { if (storage?.getItem('hexgenie-morph-cursor') === '0') cursorEnabled = false } catch { /* private browsing */ }
   const screen = createScreenRippleOverlay({doc: document})
+  const cursor = createMorphCursorOverlay({doc: document, win: globalThis, enabled: cursorEnabled, calm: () => calm})
+  function syncCursor(override = cursorOverride) {
+    cursorOverride = override
+    const cur = styles?.current
+    const hasPantheon = cur && (cur.morphEntity !== 'default' || cur.presetId !== 'default' || cur.trackA !== 'default' || cur.trackB !== 'default')
+    cursor.setStyle(hasPantheon ? cur : (override ?? cur ?? 'cursor_wireframe'))
+  }
   function syncSymbols() {
     screen.setSymbolsEnabled(explicitSymbols !== false)
     body.setSymbolsEnabled(explicitSymbols ?? (worldSymbols || !!body.style))
@@ -248,18 +258,36 @@ export function createGenie({place: where, menu: what, live: ear, lean, size, sp
         else root?.style.removeProperty('--pantheon-world-filter')
         onAppearanceChange?.()
       }
+      syncCursor()
+      onStyleChange?.(styles?.current ?? null)
+    },
+    onTrackB() {
+      syncCursor()
+      onStyleChange?.(styles?.current ?? null)
     },
     onEntity(style) {
       body.setStyle(style)
       if (where === 'home') { homeForm.style = style; onAppearanceChange?.() }
       syncSymbols()
+      syncCursor()
+      onStyleChange?.(styles?.current ?? null)
     },
   })
+  syncCursor()
   const api = {
-    styles, setStyle: styles.applyPreset, setTrackA: styles.setTrackA, setTrackB: styles.setTrackB,
+    styles, cursor, setStyle: styles.applyPreset, setTrackA: styles.setTrackA, setTrackB: styles.setTrackB,
     setEntityStyle: styles.setEntityStyle, nextStyle: styles.nextPreset, resetStyle: styles.reset,
     randomizeStyle: (random = rng) => styles.randomize(random),
     get currentStyle() { return styles.current },
+    get cursorEnabled() { return cursor.enabled },
+    setCursorStyle(next) { syncCursor(next); return cursor.style },
+    setCursorEnabled(next) {
+      cursorEnabled = Boolean(next)
+      cursor.setEnabled(cursorEnabled)
+      try { storage?.setItem('hexgenie-morph-cursor', cursorEnabled ? '1' : '0') } catch { /* private browsing */ }
+      ring.fresh()
+      return cursorEnabled
+    },
     repertoire, morphTo, clearMorph,
     get currentModel3D() { return model },
     morphNext(category) { return morphTo(repertoire.next(model?.id, category)?.id) },
@@ -307,7 +335,7 @@ export function createGenie({place: where, menu: what, live: ear, lean, size, sp
     },
     /** The player moves: he hangs behind a little. */
     drift(x, y) { if (calm || ring.open) return; turn.x = clamp(turn.x + x, -90, 90); turn.y = clamp(turn.y + y, -60, 60); if (Math.abs(x) + Math.abs(y) > .4) brain.activity() },
-    talk, dispose() { stopped = true; if (where === 'home') homeForm.entry = homeForm.pose = homeForm.style = null },
+    talk, dispose() { stopped = true; cursor.dispose(); if (where === 'home') homeForm.entry = homeForm.pose = homeForm.style = null },
   }
   const rooms = createMenu({...what, from: where === 'flat' ? 'arena' : where, genie: api})
   body.size(); [at.x, at.y] = goal(); wear(); requestAnimationFrame(loop)

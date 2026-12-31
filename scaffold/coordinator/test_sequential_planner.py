@@ -194,3 +194,103 @@ def test_r14_l2_word_document_resolves_to_docx():
     plan = sp.plan_sequential("Summarize this note: Hello team. Then make a word document called Memo", {}, router=None)
     assert plan is not None
     assert plan["params"]["steps"][1]["recipe"]["action"] == "docx"
+
+
+def test_r15_m1_colon_in_later_step_preserves_all_steps():
+    p1 = "data stats for 10, 20, 30, 100 then summarize this note: Release passed all tests today. Then create a PDF"
+    assert sp.is_compound_request(p1)
+    plan1 = sp.plan_sequential(p1, {}, router=None)
+    assert plan1 is not None
+    steps1 = plan1["params"]["steps"]
+    assert len(steps1) == 3
+    assert steps1[0]["recipe"]["action"] == "f18_studio"
+    assert steps1[1]["recipe"]["action"] == "summarize_note"
+    assert "Release passed all tests today" in steps1[1]["recipe"]["params"]["text"]
+    assert steps1[2]["recipe"]["action"] == "pdf"
+    assert steps1[2]["uses_previous_output"] is True
+
+    p2 = "data stats for 10, 20, 30, 100 and then summarize this note: Release passed all tests today."
+    plan2 = sp.plan_sequential(p2, {}, router=None)
+    assert plan2 is not None
+    assert len(plan2["params"]["steps"]) == 2
+    assert plan2["params"]["steps"][1]["recipe"]["action"] == "summarize_note"
+
+
+def test_r15_m2_fail_closed_end_to_end_and_step_limit(tmp_path: Path):
+    import contextlib
+    from fastapi.testclient import TestClient
+    from scaffold.coordinator.server import create_app
+    from scaffold.v4_runtime.router import DirectRouter
+
+    user_hdr = {"X-HG-Token": "r15-m2-token-000000"}
+    html = tmp_path / "HexGenieOS.html"
+    html.write_text("<title>m2</title>", encoding="utf-8")
+    app = create_app(
+        tmp_path / "state",
+        token=user_hdr["X-HG-Token"],
+        hive_token="r15-m2-hive-000000",
+        html_path=html,
+        use_dbos=False,
+    )
+    orig_choice = DirectRouter._local_choice
+    DirectRouter._local_choice = lambda self: contextlib.nullcontext({"endpoint": None, "model": None, "reason": "test_stub"})
+    try:
+        with TestClient(app, base_url="http://127.0.0.1:8765") as client:
+            # Unresolvable second step must NOT fall through to single-step Brand wordmark.
+            r1 = client.post(
+                "/api/comp/intent/plan",
+                headers=user_hdr,
+                json={"text": "Brand wordmark for Acme in #23534c then frobnicate the widget", "data_class": "P0"},
+            )
+            assert r1.status_code == 200, r1.text
+            assert r1.json()["status"] == "needs_input", r1.json()
+
+            # Forbidden verb in step 2 ("Launch") must refuse loudly (400), NEVER drop step 2 and run Brand alone.
+            r_launch = client.post(
+                "/api/comp/intent/plan",
+                headers=user_hdr,
+                json={"text": "Brand wordmark for Acme in #23534c then create a PDF called Launch: hello world this is it", "data_class": "P0"},
+            )
+            assert r_launch.status_code == 400, r_launch.text
+
+            # Valid brand + PDF with colon payload MUST plan 2 steps and preserve literal PDF body.
+            r2 = client.post(
+                "/api/comp/intent/plan",
+                headers=user_hdr,
+                json={"text": "Brand wordmark for Acme in #23534c then create a PDF called Release: hello world this is it", "data_class": "P0"},
+            )
+            assert r2.status_code == 200, r2.text
+            b2 = r2.json()
+            assert b2["status"] == "planned", b2
+            assert len(b2["schedule"]) == 2
+            assert b2["schedule"][1]["action"] == "pdf"
+
+            # 8-step request must fail loudly (400), never silently truncate to 6.
+            eight = " then ".join([
+                "calculate 1+1", "calculate 2+2", "calculate 3+3", "calculate 4+4",
+                "calculate 5+5", "calculate 6+6", "calculate 7+7", "create a PDF called End",
+            ])
+            r3 = client.post("/api/comp/intent/plan", headers=user_hdr, json={"text": eight, "data_class": "P0"})
+            assert r3.status_code == 400, r3.text
+            assert "at most 6" in r3.text.lower()
+    finally:
+        DirectRouter._local_choice = orig_choice
+
+
+def test_r15_l1_f18_colon_and_calculate_data_stats():
+    r1 = sp.recognize_f18_studio("data stats: 10, 20, 30, 100")
+    assert r1 and r1["action"] == "f18_studio" and r1["params"]["studio"] == "data"
+
+    r2 = sp.recognize_f18_studio("reconcile bookkeeping: opening 100 entries 25, -10 closing 115")
+    assert r2 and r2["action"] == "f18_studio" and r2["params"]["studio"] == "bookkeeping"
+
+    r3 = sp.recognize_f18_studio("calculate data stats for 10, 20, 30, 100")
+    assert r3 and r3["action"] == "f18_studio" and r3["params"]["studio"] == "data"
+
+    r4 = sp.recognize_f18_studio("cad box: 100 x 50 x 25 tolerance 0.5")
+    assert r4 and r4["action"] == "f18_studio" and r4["params"]["studio"] == "cad"
+
+    # Negative M1 cases must remain None.
+    assert sp.recognize_f18_studio("Summarize this note: data stats for 10, 20, 30, 100") is None
+    assert sp.recognize_f18_studio("Summarize this note: cad box 100 x 50 x 25") is None
+    assert sp.recognize_f18_studio("calculate 2 + 2") is None

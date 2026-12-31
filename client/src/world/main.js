@@ -25,6 +25,7 @@ import {effectiveViewYaw, pickFp2DBlock} from './fp25d-renderer.js'
 import {createFoes} from './foes.js'
 import {createSkyFight} from './sandbox/sky-fight.js'
 import {createCastCamera, tierFor} from './sandbox/cast-camera.js'
+import {createDynamicCamera, CAMERA_PERSPECTIVE} from './sandbox/dynamic-camera.js'
 import {HITSTOP} from './sandbox/arm-moves.js'
 import {createHoldables, PLACES} from './sandbox/holdables.js'
 import {placeToys, toyGeometry} from './sandbox/toys.js'
@@ -40,6 +41,7 @@ import {createKeeper} from './keeper.js'
 import {createLink, createGovernor} from './link.js'
 import {createPanels, createTags, $, el} from './panels.js'
 import {createGenie} from '../../../scaffold/interface/genesis/genie/index.mjs'
+import {createMorphCrosshairOverlay} from '../../../scaffold/interface/genesis/genie/morph-crosshair.mjs'
 import {createBlobMenuRegistry} from './genie/menus.js'
 import {CRATES, DESK, planOf, templeCells, templeSite, wingCells} from './plans.js'
 import {createHeadLean, createHold, createStanceGate, createClock, createSpeed, createWrists, createCombatCamera, readBody, NO_FACE, PALM_S} from '../input/combatTracker.js'
@@ -84,7 +86,9 @@ async function start() {
   let watchedDeskId = null
   let liveDeskSyncInflight = null
   let liveDeskSyncQueued = false
+  let liveDeskEpoch = 0
   function clearLiveDesks() {
+    liveDeskEpoch++
     liveDesks = null
     watchedDeskId = null
     if (panels?.open === 'deskView') panels.fresh()
@@ -149,9 +153,11 @@ async function start() {
       liveDeskSyncQueued = true
       return liveDeskSyncInflight
     }
+    const reqEpoch = liveDeskEpoch
     liveDeskSyncInflight = (async () => {
       try {
         const snap = await hive.desksLive()
+        if (reqEpoch !== liveDeskEpoch) return null
         liveDesks = snap
         if (typeof snap?.gpu_lease_active === 'boolean' && snap.gpu_lease_active !== gpuLeaseActive) {
           handleGpuLease({type: 'gpu_lease', phase: snap.gpu_lease_active ? 'requested' : 'released', engine: 'resync', resync: true})
@@ -160,8 +166,7 @@ async function start() {
         if (panels?.open === 'deskView') panels.fresh()
         return liveDesks
       } catch {
-        clearLiveDesks()
-        if (gpuLeaseActive) handleGpuLease({type: 'gpu_lease', phase: 'released', engine: 'resync', resync: true})
+        if (reqEpoch === liveDeskEpoch) clearLiveDesks()
         return null
       } finally {
         liveDeskSyncInflight = null
@@ -373,6 +378,7 @@ async function start() {
       by ? camera.setViewOffset(innerWidth, innerHeight, by, 0, innerWidth, innerHeight) : camera.clearViewOffset()
       player.on = level === 'base' && !on
       $('aim').hidden = level !== 'base' || on
+      if (!$('aim').hidden) crosshair?.wake?.()
     },
     pin(j, widget) {
       const again = j.order && ['order.furniture'].includes(j.order.cmd) ? j.order : j.source === 'hive' ? {hive: j.hiveId} : null
@@ -425,6 +431,9 @@ async function start() {
       syncPostAscii()
     },
     boxLook(mode) { if(level==='base') suiteControls?.configure({mode}) },
+    setDof(value) { if(level==='base' && Number.isFinite(value)) suiteControls?.configure({dofStrength: value}) },
+    setPerspective(next) { return setCameraPerspective(next) },
+    togglePerspective() { return setCameraPerspective(dynCam.perspective === CAMERA_PERSPECTIVE.THIRD ? CAMERA_PERSPECTIVE.FIRST : CAMERA_PERSPECTIVE.THIRD) },
     chat(v) { genie.setChat(v) },
     stopAll() { unifiedInput?.setStopped?.(true); jobs.stopAll(); jobs.stopHive().then(() => panels.say('Everything open was stopped.'), e => panels.say('This page’s jobs were stopped. HIVE did not answer: ' + e.message)) },
     async computeTier(next) {
@@ -564,12 +573,25 @@ async function start() {
     level, theme, themes: THEME_IDS.map(id => ({id, label: THEMES[id].label})), realmName: nameOf(realm?.god ?? panels.state.god), biomes: BIOME_ORDER.map(id => ({id, name: getBiomeSpec(id).name})), biome: base.biomeId, night: base.isNight,
     stars: base.gtaMonsters.stars, mobs: base.gtaMonsters.count, wanted: formatWantedStars(base.gtaMonsters.stars), building: buildMode, ascii: lookId === 'ascii' && (level === 'realm' ? realm.getAsciiSettings().asciiEnabled : worldAsciiOn), lookId, lookName: activeLookName(), lookAmt, lookSize, boxLooks:level==='base' && suite ? boxLooks : null, structuralMix, looks: GAME_LOOKS, lookGroups: LOOK_GROUPS, chat: genie.chat, is2D: Boolean(stage.is2D), viewMode: stage.viewMode ?? 'fp25d'})})
   // A saved preset may arrive before the tree, realm and panels exist.
-  let pantheonWorld = null
+  let pantheonWorld = null, crosshair = null
+  function activeReticleStyle() {
+    const cur = genie?.currentStyle
+    if (cur && (cur.morphEntity !== 'default' || cur.presetId !== 'default' || cur.trackA !== 'default' || cur.trackB !== 'default')) return cur
+    if (pantheonWorld?.id) return pantheonWorld.id
+    if (level === 'base' && boxMode && boxMode !== 'standard') return boxMode
+    return lookId ?? 'ascii'
+  }
+  function syncVisualReticles() {
+    const s = activeReticleStyle()
+    genie?.setCursorStyle?.(s)
+    crosshair?.setStyle?.(s)
+  }
   function onWorldStyle(style) {
     pantheonWorld = style
     if (genie) setLook(style?.lookId ?? 'ascii', {amt: 1, size: defaultLookSize(style?.lookId), silent: true, pantheon: true})
+    syncVisualReticles()
   }
-  genie = createGenie({place: 'tree', onWorldStyle, menu: {title: 'World Tree', own: () => menus.page('genie').groups[0].items, stop: act.stopAll, live: !!readCoordinatorMeta()}, live: $('say'), lean, about: () => meter, spot: stage.is2D ? {side: 'right', get k() { return level === 'base' ? .4 : .88 }} : null,
+  genie = createGenie({place: 'tree', onWorldStyle, onStyleChange: () => syncVisualReticles(), menu: {title: 'World Tree', own: () => menus.page('genie').groups[0].items, stop: act.stopAll, live: !!readCoordinatorMeta()}, live: $('say'), lean, about: () => meter, spot: stage.is2D ? {side: 'right', get k() { return level === 'base' ? .4 : .88 }} : null,
     onPoke(page) { sound.wake(); genie.react('poke'); panels.toggle(page ?? 'genie') }, onRing: on => panels.ring(on), rect: () => $('side').getBoundingClientRect(),
     busy: () => level === 'base' && (gate.mode === 'COMBAT' || base.gtaMonsters.count > 0),
     /** Small talk about what is so right now, and only that. */
@@ -704,7 +726,7 @@ async function start() {
     onCustomize: () => panels?.show('sandbox'),
     onSay: (m, ms) => panels?.say(m, ms),
   })
-  panels = createPanels({act, jobs, genie, menus, get: () => ({stages, meter, theme, lookId, lookName: activeLookName(), lookAmt, lookSize, boxLooks:level==='base' && suite ? boxLooks : null, structuralMix, fineSymbols, is2D: Boolean(stage.is2D), computeTier: stage.tier ?? 'full', computeNote, perfGovernor, layoutStore: sectorLayout, focusEngine, liveDesks: () => liveDesks, watchedDeskId: () => watchedDeskId, openCardDeck: stage.is2D ? () => { tierSurface.setOverlayOpen(true); panels.close(true) } : null, zoneState: id => tree?.getZoneState(id), realmBackdrop: () => realm?.getBackdropInfo(), realmRoom: () => realm?.getRoomInfo?.(), last, diffs, commands, saved: keeper.note, camera: cameraOn, cameraNote, sound: sound.on, built: taken(), wing: planOf({cmd: 'order.room'}, taken())?.title, meters: METERS.map(m => [m, METER[m][0]]), closed: GODS.filter(g => !room.lists.temples.some(t => t.god === g) && !jobs.list.some(j => j.order?.god === g && (isOpen(j) || j.state === 'failed')))})})
+  panels = createPanels({act, jobs, genie, menus, get: () => ({stages, meter, theme, lookId, lookName: activeLookName(), lookAmt, lookSize, boxLooks:level==='base' && suite ? boxLooks : null, dofStrength: suite?.state?.dofStrength ?? 0, cameraPerspective: level==='base' ? dynCam?.perspective : null, structuralMix, fineSymbols, is2D: Boolean(stage.is2D), computeTier: stage.tier ?? 'full', computeNote, perfGovernor, layoutStore: sectorLayout, focusEngine, liveDesks: () => liveDesks, watchedDeskId: () => watchedDeskId, openCardDeck: stage.is2D ? () => { tierSurface.setOverlayOpen(true); panels.close(true) } : null, zoneState: id => tree?.getZoneState(id), realmBackdrop: () => realm?.getBackdropInfo(), realmRoom: () => realm?.getRoomInfo?.(), last, diffs, commands, saved: keeper.note, camera: cameraOn, cameraNote, sound: sound.on, built: taken(), wing: planOf({cmd: 'order.room'}, taken())?.title, meters: METERS.map(m => [m, METER[m][0]]), closed: GODS.filter(g => !room.lists.temples.some(t => t.god === g) && !jobs.list.some(j => j.order?.god === g && (isOpen(j) || j.state === 'failed')))})})
 
   // ---------------------------------------------------------------- places
   const savedLook = readSavedLook(globalThis.localStorage)
@@ -725,9 +747,9 @@ async function start() {
   function asciiTuning() {
     return glyphWidth ? {fineSymbols,structuralMix,cellWidth:glyphWidth,cellHeight:Math.round(glyphWidth*1.5)} : {fineSymbols,structuralMix}
   }
-  const boxLooks = [['standard','Standard'],['ascii','ASCII Multi-Scale'],['paper','Ripped Paper'],['pixel','3D Pixel Art'],['hybrid','Hybrid Mask']]
+  const boxLooks = [['standard','Standard'],['realistic','AAA Realistic'],['ascii','ASCII Multi-Scale'],['paper','Ripped Paper'],['pixel','3D Pixel Art'],['hybrid','Hybrid Mask']]
   const effectsKey='troll-os-box-effects-v1'
-  const tuningKeys=['pixelHeight','supersample','featureStrength','texels','celBands','pixelPalette','dither','orthoSnap','cloudShadowStrength']
+  const tuningKeys=['pixelHeight','supersample','featureStrength','texels','celBands','pixelPalette','dither','orthoSnap','cloudShadowStrength','aaaShadows','aaaReflections','aaaAtmosphere','motionBlur','dofStrength','dofFocus','dofRange','dofAutoFocus']
   let boxMode=null
   function activeLookName() {
     return (level==='base' && boxMode && boxLooks.find(([id])=>id===boxMode)?.[1]) || (pantheonWorld?.uniforms.filter ? pantheonWorld.name : getLook(lookId).name)
@@ -738,6 +760,9 @@ async function start() {
     const tuning=Object.fromEntries(tuningKeys.map(k=>[k,st[k]]))
     try {
       localStorage.setItem(effectsKey,JSON.stringify({...tuning,mode:boxMode,
+        perspective:dynCam?.perspective ?? CAMERA_PERSPECTIVE.FIRST,
+        pullback:dynCam?.pullback ?? 1.15,
+        dynamicFraming:dynCam?.dynamicFraming ?? true,
         glyphOverrides:st.glyphOverrides,hybridLayers:st.hybridLayers}))
     } catch { /* Session-only if storage is blocked. */ }
   }
@@ -748,11 +773,14 @@ async function start() {
     // Only visual settings persist. A reload cannot grant camera access or
     // trigger a spell, an impact, or an action from the saved world.
     suite.configure(Object.fromEntries(tuningKeys.filter(k=>Object.hasOwn(st,k)).map(k=>[k,st[k]])))
+    if(st.perspective==='first' || st.perspective==='third') dynCam?.setPerspective(st.perspective)
+    if(Number.isFinite(st.pullback) && dynCam) dynCam.pullback=st.pullback
+    if(typeof st.dynamicFraming==='boolean' && dynCam) dynCam.dynamicFraming=st.dynamicFraming
     for(const [row,edit] of Object.entries(st.glyphOverrides ?? {}).slice(0,300))
       suite.configure({glyphOverride:{row:Number(row),scale:edit?.scale,density:edit?.density}})
     for(const [row,layer] of Object.entries(st.hybridLayers ?? {}).slice(0,300))
       suite.configure({hybridLayer:{row:Number(row),layer}})
-    if(['standard','paper','pixel','ascii','hybrid'].includes(st.mode) && lookId===hostLook(st.mode)) {
+    if(['standard','realistic','paper','pixel','ascii','hybrid'].includes(st.mode) && lookId===hostLook(st.mode)) {
       boxMode=st.mode
       suite.configure({mode:boxMode})
     }
@@ -761,11 +789,13 @@ async function start() {
   function leaveBoxMode() {
     if(!suite || !boxMode) return
     boxMode=null
+    base?.setAaaLighting?.(false)
     suite.configure({mode:'standard'})
     storeEffects()
   }
   function syncPostAscii() {
     genie?.setWorldSymbols(!!pantheonWorld || lookId==='ascii' || lookId==='engraved')
+    syncVisualReticles()
     stage.post?.setLook?.({id: pantheonWorld?.id ?? lookId, amt: lookAmt, size: lookSize, calm: stage.tier === 'still'})
     if (!stage.post?.setRealmAscii) return
     const asciiActive = lookId === 'ascii' && worldAsciiOn
@@ -780,8 +810,10 @@ async function start() {
       stage.post.setRealmAscii({...s, ...asciiTuning(), enabled: asciiActive})
     }
     if (suite && level === 'base') {
-      suite.configure({mode:boxMode ?? (asciiActive?'ascii':'standard'),structuralMix,fineSymbols,
+      const nextMode = boxMode ?? (asciiActive?'ascii':'standard')
+      suite.configure({mode:nextMode,structuralMix,fineSymbols,
         cell:stage.post.getRealmAscii().cellWidth})
+      base?.setAaaLighting?.(nextMode === 'realistic')
       suiteControls?.sync()
     }
   }
@@ -859,8 +891,10 @@ async function start() {
     onSpellHit(h) {
       if (level === 'base') {
         suite?.impact(h.at, 'spell')
+        dynCam.noteAction(h.at, {intensity: Math.min(1.4, 0.75 + (h.force || 8) * 0.04), duration: 2.6})
         // Combat populations already report their individual blast hits.
         gore?.strike(h.at,true)
+        crosshair?.hit({heavy: (h.force || 0) > 14})
       }
       destroyVoxelsInBlast(h.at, Math.min(5.5, (h.r || 4) * 0.6))
       if (h.force > 0) sound.play(h.force > 14 ? 'slam' : 'hit')
@@ -881,6 +915,7 @@ async function start() {
     onPlayerHit: blow => blowTaken(blow),
     onMonsterDefeated(m) {
       lastBlow(m)
+      crosshair?.hit({heavy: true, kill: true})
       sound.play('win')
       paintWorldBar()
       if (sky.on) hearts = Math.min(STARS, hearts + 1)                       // a win in the air gives him a heart back
@@ -888,18 +923,31 @@ async function start() {
       genie.react('kill')
     },
   })
-  // ---------------------------------------------------------------- what a blow does to the picture, and the camera that steps back
-  const film = createCastCamera({clear: (a, b) => base.sightClear(a, b)}), kick = {roll: 0, pitch: 0, fov: 0}, still3 = () => matchMedia('(prefers-reduced-motion: reduce)').matches, eyeQ = new THREE.Quaternion(), filmM = new THREE.Matrix4(), filmV = new THREE.Vector3(), filmT = new THREE.Vector3()
+  // ---------------------------------------------------------------- what a blow does to the picture, and the dynamic 1P/3P + cast camera
+  const film = createCastCamera({clear: (a, b) => base.sightClear(a, b), pullbackScale: 1.55})
+  const dynCam = createDynamicCamera({clear: (a, b) => base.sightClear(a, b), initialPerspective: CAMERA_PERSPECTIVE.FIRST, pullback: 1.15, dynamicFraming: true})
+  const kick = {roll: 0, pitch: 0, fov: 0}, still3 = () => matchMedia('(prefers-reduced-motion: reduce)').matches, eyeQ = new THREE.Quaternion(), filmM = new THREE.Matrix4(), filmV = new THREE.Vector3(), filmT = new THREE.Vector3(), dynV = new THREE.Vector3(), dynT = new THREE.Vector3(), dynQ = new THREE.Quaternion()
+  crosshair = createMorphCrosshairOverlay({host: $('aim'), win: globalThis, doc: document, style: activeReticleStyle(), calm: still3})
   let bite = 0, own3 = 72, slowed = 1
+  function setCameraPerspective(next, {silent = false} = {}) {
+    const mode = dynCam.setPerspective(next)
+    storeEffects()
+    suiteControls?.sync()
+    paintWorldBar()
+    if (!silent) panels.say(mode === CAMERA_PERSPECTIVE.THIRD ? 'Camera: Third Person (dynamic action pullback, floating hands).' : 'Camera: First Person (floating motion-ready hands).', 2000)
+    return mode
+  }
   /** The fist is there: everything stands still for three frames, the head goes along with it. side: -1 left hand. */
   function impact(side, power = 1) {
     if (power > 1) suite?.impact(null, 'heavy')
     bite = Math.max(bite, HITSTOP * power); base.viewmodel.hold(HITSTOP * power)
+    dynCam.noteAction(player.eye.clone().addScaledVector(player.forward, 2.5), {intensity: Math.min(1.25, 0.55 * power), duration: 1.9})
     if (!still3()) { kick.roll = -side * .024 * power; kick.pitch = .014 * power; kick.fov = 3 * power }
   }
   /** It fell. The last one standing, or a giant, falls in slow motion, and flies further. */
   function lastBlow(m) {
     const mid = {get x() { return m.x }, get y() { return m.y + m.arch.height * .4 }, get z() { return m.z }}, dx = m.x - player.p.x, dz = m.z - player.p.z, d = Math.hypot(dx, dz) || 1
+    dynCam.noteAction(mid, {intensity: 1.35, duration: 3.0})
     const last = m.arch.kind === 'kaiju' || !foes.list().length && !base.gtaMonsters.active.some(o => o !== m && !o.dying)
     const shown = level === 'base' && player.on && !still3() && base.himself.loaded && film.kill(mid, m.arch.height, last), push = shown ? 17 : 9
     m.fling = {x: dx / d * push, y: shown ? 12 : 3, z: dz / d * push}
@@ -907,20 +955,69 @@ async function start() {
     base.himself.act(sky.on ? 'cross' : 'thrust'); warp = Math.max(warp, .3)
     base.skyFx('boom', mid, {dir: {x: dx / d, y: .2, z: dz / d}, power: 5, foe: m}); base.skyFx('through', mid)
   }
-  /** Moves the camera out of his eyes and back. Real time; what is around him slows down. */
+  /** Moves the camera smoothly between First Person, Dynamic Action Third Person, and cinematic cast shots. */
   function filming(dt) {
     own3 = camera.fov
     for (const k of ['roll', 'pitch', 'fov']) kick[k] *= Math.exp(-dt * 13)
     camera.rotateZ(kick.roll); camera.rotateX(kick.pitch)
+    const liveEnemies = level === 'base' ? [...base.gtaMonsters.active, ...foes.list()] : []
+    const castingNow = base.viewmodel.getSequence('left').length + base.viewmodel.getSequence('right').length > 0
+    const punchingNow = (performance.now() - punchAt) < 480
+    const dyn = level === 'base'
+      ? dynCam.step(dt, {
+          eye: player.eye,
+          forward: player.forward,
+          target: player.target || sky.lock || null,
+          enemies: liveEnemies,
+          flying: sky.on,
+          inCombat: gate.mode === 'COMBAT' || base.gtaMonsters.stars > 0 || liveEnemies.length > 0,
+          casting: castingNow,
+          punching: punchingNow,
+          walkSpeed: player.pace?.walk ?? 0,
+          baseFov: own3,
+          calm: still3(),
+        })
+      : (dynCam.reset(), null)
     const s = level === 'base' ? film.step(dt, player.eye, player.forward) : (film.stop(), null)
     slowed = s?.time ?? 1; sound.deep = slowed
-    if (s) {
-      eyeQ.copy(camera.quaternion); filmV.set(s.pos.x, s.pos.y, s.pos.z); filmT.set(s.to.x, s.to.y, s.to.z)
-      camera.quaternion.setFromRotationMatrix(filmM.lookAt(filmV, filmT, camera.up)); camera.quaternion.slerpQuaternions(eyeQ, camera.quaternion.clone(), s.k); camera.position.lerpVectors(player.eye, filmV, s.k)
+    eyeQ.copy(camera.quaternion)
+    if (dyn && dyn.active) {
+      dynV.set(dyn.pos.x, dyn.pos.y, dyn.pos.z)
+      dynT.set(dyn.to.x, dyn.to.y, dyn.to.z)
+      dynQ.setFromRotationMatrix(filmM.lookAt(dynV, dynT, camera.up))
+      camera.position.copy(dynV)
+      camera.quaternion.slerpQuaternions(eyeQ, dynQ, dyn.thirdBlend)
+    } else if (dyn && dynCam.dynamicFraming && dyn.actionHeat > 0.15) {
+      dynV.set(dyn.pos.x, dyn.pos.y, dyn.pos.z)
+      dynT.set(dyn.to.x, dyn.to.y, dyn.to.z)
+      dynQ.setFromRotationMatrix(filmM.lookAt(dynV, dynT, camera.up))
+      camera.quaternion.slerpQuaternions(eyeQ, dynQ, Math.min(0.22, dyn.actionHeat * 0.14))
     }
-    base.viewmodel.hands = !s?.body
-    base.himself.show(!!s?.body, player.p, player.yaw, dt * slowed)
-    camera.fov = own3 + kick.fov + (s ? (s.fov - own3) * s.k : 0); camera.updateProjectionMatrix()
+    if (s) {
+      const basePos = camera.position.clone()
+      const baseQ = camera.quaternion.clone()
+      filmV.set(s.pos.x, s.pos.y, s.pos.z); filmT.set(s.to.x, s.to.y, s.to.z)
+      camera.quaternion.setFromRotationMatrix(filmM.lookAt(filmV, filmT, camera.up))
+      camera.quaternion.slerpQuaternions(baseQ, camera.quaternion.clone(), s.k)
+      camera.position.lerpVectors(basePos, filmV, s.k)
+    }
+    const showBody = Boolean(s?.body || dyn?.showBody)
+    // Hands are ALWAYS floating: FP overlay floating hands in 1P, world-space floating hands in 3P!
+    base.viewmodel.hands = !showBody
+    base.himself.show(showBody, player.p, player.yaw, dt * slowed, {
+      walkSpeed: player.pace?.walk ?? 0,
+      pitch: player.pitch,
+      flying: sky.on,
+      handState: base.viewmodel.getFloatingState(),
+    })
+    const dynFov = dyn ? dyn.fov : own3
+    camera.fov = dynFov + kick.fov + (s ? (s.fov - dynFov) * s.k : 0)
+    camera.updateProjectionMatrix()
+    suite?.setFrameHints?.({
+      focusDistance: s ? Math.hypot(s.to.x - camera.position.x, s.to.y - camera.position.y, s.to.z - camera.position.z) : (dyn?.focusDistance ?? 10),
+      isNight: base.isNight,
+      reduced: still3(),
+    })
   }
   function blowTaken({kind, name, damage}) {
       if (film.tier >= 2) return                                             // nobody hits him while he is not in his own eyes
@@ -964,6 +1061,7 @@ async function start() {
   const foes = createFoes({scene: base.scene, titans, lean, burst: base.burst, onSay: t => panels.say(t, 2200),
     onHurt() { hearts--; genie.react(hearts > 0 ? 'hurt' : 'down'); player.shake(); sound.play('slam'); quake = 1; if (hearts > 0) return; hearts = STARS; hurtAt = performance.now() + 600; player.put({x: 32, y: 4, z: 45, yaw: 0}); panels.say('You are thrown back to the door. Nothing you own was touched.') },
     onBeaten(what, bot) {
+      crosshair?.hit({heavy: true, kill: true})
       sound.play('win'); genie.react('kill')
       if (what === 'boss') { change({cmd: 'trophy.add', id: 'kraken-' + Date.now().toString(36), name: 'Socket Kraken', when: Date.now()}); panels.say('The Kraken falls. The memory is still full: close a program to free it.', 7000) }
       else if (bot.job?.source === 'forge') { const j = bot.job; jobs.retry(j).then(() => panels.say(`The glitch breaks. ${j.title} is tried again.`), e => panels.say(`The glitch breaks. ${e.message}.`)) } else if (bot.job) { panels.say('The glitch breaks. HIVE’s job waits for your word.'); player.on = false; panels.wire(bot.job) }
@@ -988,12 +1086,15 @@ async function start() {
   function skyShow(name, at, o) {
       if (name === 'hands') {
         if (o.ready) return
+        crosshair?.shoot(o.heavy ? 1.25 : 0.85)
         const land = waiting.splice(0), power = o.heavy ? 1.5 : 1
         base.viewmodel.triggerPunch(o.n, o.heavy ? 1.3 : 1, () => { for (const f of land) f(); if (land.length) impact(o.n === 2 ? -1 : 1, power) })
         return
       }
       // A hit is seen and heard when the fist is there, not when the key goes down.
       if (['hit', 'boom', 'block'].includes(name) && !o?.shown) { waiting.push(() => skyShow(name, at, {...o, shown: true})); return }
+      if (name === 'shot' || name === 'beam') crosshair?.shoot(name === 'beam' ? 1.4 : 0.95)
+      if (name === 'hit' || name === 'boom' || name === 'pop') crosshair?.hit({heavy: name === 'boom'})
       if (name === 'block') suite?.impact(at, 'parry')
       if (name === 'boom') suite?.impact(at, 'heavy')
       if (name === 'vanish' && o?.departed) suite?.afterStep(o.departed, player.p)
@@ -1038,6 +1139,7 @@ async function start() {
     cameraOn = false
     gore?.release()
     suite?.landmarks(null, performance.now())
+    base.viewmodel.clearMotion()
     head.lost()
     nod(null, 0); fists(null, true, 0)
     landing(false, 0); palm(false, 0)
@@ -1078,10 +1180,19 @@ async function start() {
       }})
     restoreEffects()
     suiteControls = installSuiteControls({suite, canvas, gore, hostSymbols:true, cameraStatus:()=>cameraOn,
+      cameraRig: dynCam,
+      onCameraChange(changes) {
+        if ('perspective' in changes) {
+          paintWorldBar()
+          panels.say(dynCam.perspective === CAMERA_PERSPECTIVE.THIRD ? 'Camera: Third Person (dynamic action pullback, floating hands).' : 'Camera: First Person (floating motion-ready hands).', 2000)
+        }
+        storeEffects()
+      },
       onToggle(flags,changes) {
         if (suiteCamera && !flags.build && !flags.spells && !gore.active) act.camera(false)
         if(changes.mode) {
           boxMode=changes.mode
+          base?.setAaaLighting?.(boxMode === 'realistic')
           setLook(hostLook(boxMode),{silent:true,fromEffects:true})
           storeEffects()
           return
@@ -1155,7 +1266,7 @@ async function start() {
     stage.show({tree: tree.scene, realm: realm.scene, base: base.scene}[to]); foes.show(to === 'base')
     base.viewmodel.visible = to === 'base'
     syncPostAscii()
-    film.stop(); slowed = 1; sound.deep = 1; base.viewmodel.hands = true; base.himself.show(false); camera.fov = own3 = to === 'base' ? 72 : 50; camera.up.set(0, 1, 0); camera.updateProjectionMatrix()
+    film.stop(); dynCam.reset(); slowed = 1; sound.deep = 1; base.viewmodel.hands = !dynCam.isThirdPerson; base.himself.show(false); camera.fov = own3 = to === 'base' ? 72 : 50; camera.up.set(0, 1, 0); camera.updateProjectionMatrix()
     $('bar').hidden = to !== 'base' || !buildMode
     $('world-bar').hidden = to !== 'base'
     $('stick').hidden = $('thumbs').hidden = !touch || to !== 'base'; $('hint').textContent = ''
@@ -1230,6 +1341,7 @@ async function start() {
     pulse = 0.25
     if (film.cancel()) return {hit: false}
     if (stage.is2D) stage.triggerAction('punch')
+    crosshair?.shoot(0.85)
     const combo = base.swing(() => landed(combo))
     return {hit: !!practiceTarget() || base.hasPunchTarget(player.eye, player.forward) || !!gore?.actorTarget(), combo}
   }
@@ -1239,13 +1351,15 @@ async function start() {
     const side = combo === 2 ? -1 : 1, t = player.target, f = t ? new THREE.Vector3(t.x - player.eye.x, t.y - player.eye.y, t.z - player.eye.z).normalize() : player.forward
     if(practiceTarget()) {
       gore.action(combo>=3?'gib':'splatter')
+      crosshair?.hit({heavy: combo >= 3, kill: combo >= 3})
       impact(side,combo>=3?1.6:1)
       sound.play(combo>=3?'slam':'hit')
       return
     }
-    if (foes.strike(player.eye, f)) { impact(side); sound.play('hit'); genie.react('punch'); return }
+    if (foes.strike(player.eye, f)) { crosshair?.hit({heavy: combo >= 3}); impact(side); sound.play('hit'); genie.react('punch'); return }
     const res = base.punch(player.eye, player.forward)
     if (res.hit) {
+      crosshair?.hit({heavy: res.ko || res.killed || combo >= 3, kill: Boolean(res.killed || res.ko)})
       impact(side, res.ko || res.killed || combo >= 3 ? 1.6 : 1)
       sound.play(res.ko || res.killed || res.combo >= 3 ? 'slam' : 'hit')
       paintWorldBar()
@@ -1259,6 +1373,7 @@ async function start() {
       const actor=gore?.actorTarget()
       if(actor) {
         gore.action(combo>=3?'gib':'splatter',actor)
+        crosshair?.hit({heavy: combo >= 3, kill: combo >= 3})
         impact(side)
         sound.play('hit')
         return
@@ -1291,8 +1406,13 @@ async function start() {
     const ok = base.castSpell(spellId, {from, at, power})
     if (stage.is2D) stage.triggerAction('cast', {duration: 0.55})
     if (ok) {
-      const tier = player.on && !still3() && base.himself.loaded ? film.cast(signs, {at}) : 0
+      crosshair?.shoot(1.15)
+      dynCam.noteAction(at, {intensity: Math.min(1.4, 0.72 + signs * 0.14), duration: 2.6})
+      // In Third Person, keep the wide dynamic action pullback unless casting a grand 5+ sign sky spell!
+      const allowCastShot = !dynCam.isThirdPerson || signs >= 5
+      const tier = allowCastShot && player.on && !still3() && base.himself.loaded ? film.cast(signs, {at}) : 0
       if (tier) base.himself.act(tier > 1 ? 'raise' : 'thrust')
+      else if (dynCam.isThirdPerson) base.himself.act('thrust')
       sound.play('cast'); genie.react('cast')
       paintWorldBar()
       const entry = BASE_SPELL_LOADOUT.find(s => s.id === spellId)
@@ -1396,6 +1516,7 @@ async function start() {
         onclick: () => weaveSpellSign(i, {castImmediately: false}),
       }, `${s.key}${SPELL_SIGIL_GLYPHS[i]}`)),
       el('button', {type: 'button', ariaPressed: String(sky.on), '--c': SKY_SPELL.colour, onclick: () => setFlight(!sky.on), title: sky.on ? 'Land (0, or both open hands pressed down)' : 'Sky Fist: fly and fight (9, or thumb and little finger out)'}, sky.on ? '0▽ Land' : '9✦ Fly'),
+      el('button', {type: 'button', ariaPressed: String(dynCam.isThirdPerson), '--c': '#70f5ff', onclick: () => setCameraPerspective(dynCam.isThirdPerson ? CAMERA_PERSPECTIVE.FIRST : CAMERA_PERSPECTIVE.THIRD), title: 'Switch First Person / Third Person camera (F5)'}, dynCam.isThirdPerson ? '3rd Person' : '1st Person'),
       el('button', {type: 'button', '--c': '#68ff9e', onclick: () => castCurrentSpell(), title: 'Release chained Time-Stone spell (Q)'}, 'Cast Q'),
       el('button', {
         type: 'button',
@@ -1426,6 +1547,8 @@ async function start() {
     if (!s) return punchAction()
     if (s.y < 1) return panels.say('Nothing below this.', 1200)
     const id = room.blocks[(s.y * 64 + s.z) * 64 + s.x]
+    crosshair?.shoot(0.7)
+    crosshair?.hit({heavy: false})
     change({cmd: 'block.set', x: s.x, y: s.y, z: s.z, block: null}, 'player'); base.burst(new THREE.Vector3(s.x + .5, s.y + .5, s.z + .5), BLOCKS[id].colour, 14, 1.8); sound.play('tick'); genie.react('crack')
   }
   function put() {
@@ -1467,10 +1590,10 @@ async function start() {
       if (ent.kind === 'thing') { const t = room.lists.things.find(t => t.id === ent.id); if (t) panels.say(`${catalogItem(t.item).name}. R takes it away.`, 2000) }
       return
     }
-    if(practiceTarget())return gore.action('slice')
+    if(practiceTarget()) { crosshair?.shoot(0.95); crosshair?.hit({heavy: false}); return gore.action('slice') }
     const o = aimed(), near = hold.near
     const actor=sliceTarget(o,near)
-    if(actor)return gore.action('slice',actor)
+    if(actor) { crosshair?.shoot(0.95); crosshair?.hit({heavy: false}); return gore.action('slice',actor) }
     if (near && (!o || near.t < o.t)) return hold.press()
     if (!o) hold.press()                                           // too early for a thing that is on its way
     if (!o) return
@@ -1576,6 +1699,7 @@ async function start() {
       KeyC: () => punchAction(),
       KeyR: () => { if (e.shiftKey) act.mend(); else remove() },
       KeyQ: () => castCurrentSpell(),
+      F5: () => { e.preventDefault(); setCameraPerspective(dynCam.isThirdPerson ? CAMERA_PERSPECTIVE.FIRST : CAMERA_PERSPECTIVE.THIRD) },
       Tab: () => { e.preventDefault(); setSpellMode(!spellMode) },
       Minus: () => choose(10),
     }
@@ -1750,6 +1874,7 @@ async function start() {
     // A thing in reach comes first: a hand that takes or has one is not read for signs.
     if (here) hold.control(paused ? 0 : dt, {seen: body?.handLandmarks, middle: body?.middle, twist, may: player.on && !sky.on && stance !== 'COMBAT' && base.viewmodel.hands})
     if (here && body?.handLandmarks) {
+      base.viewmodel.setMotionLandmarks(body.handLandmarks, now)
       for (const s of ['left', 'right']) if (hold.holds(s) && handSigns.hands[s].activeSign !== 'idle_open') handSigns.lockSign(s, 'idle_open', {emitEvent: false})
       handSigns.update(freeHands(body.handLandmarks, hold.busy), dt, {stanceMode: buildMode ? 'SANDBOX' : 'COMBAT'})
     }
@@ -1792,7 +1917,12 @@ async function start() {
         telemetry: T, mode, frozen: still === 'all',
       })
     }
-    if (here) { shot = player.on ? aimBlock(7) : shot; $('aim').className = player.target || sky.lock ? 'lock' : '' }
+    if (here) {
+      shot = player.on ? aimBlock(7) : shot
+      const aimLocked = Boolean(player.target || sky.lock || (!sky.on && (practiceTarget() || gore?.actorTarget())))
+      $('aim').classList.toggle('lock', aimLocked)
+      crosshair?.setLocked(aimLocked)
+    }
     if ((tagT -= dt) < 0) { tagT = .12; tags = names(working, open); if (here) $('hint').textContent = player.on ? hint().replace(/^[ER]  /, k => touch ? '' : k) : '' ; const boss = foes.boss; panels.fight(here && sky.on ? skyBoard() : here && stance === 'COMBAT' ? {name: boss?.hp > 0 ? 'Socket Kraken' : foes.mobs.size ? 'Glitch' : 'On guard', hp: boss?.hp > 0 ? boss.hp / 12 : null, hearts, pace} : null); if (stance !== 'COMBAT' && !sky.on) hearts = STARS }
     show(stage.is2D ? [] : tags, camera)
     if ((readT -= dt) < 0) { readT = .5; if (here) base.read(reading); if (!T) tide(); link.bots(base.crew.busy()) }
@@ -1846,7 +1976,18 @@ async function start() {
     base.lamps = () => hold.lamps
   }
   await jobs.restore()
-  if (globalThis.location.hash.includes('dev')) globalThis.dev = {setPantheonStyle: genie.setStyle, suite, suiteControls, gore, hold, perfGovernor, sectorLayout, tierSurface, propStage, diegeticChar, focusEngine, see: (raw, t, fresh, aspect) => seeBody(readBody(raw, aspect), t, fresh), film, sky, setFlight, stage, room, jobs, tree, realm, base, player, aimBlock, foes, panels, genie, menus, act, keeper, gate, clock, head, link, handSigns, unifiedInput, go, strike, punch: punchAction, weaveSpellSign, setBuildMode, setTheme, setLook, cycleLook, focusZone, castSpell: castCurrentSpell, teleport: teleportSpot, setSpellMode, setPrint, setBiome, cycleBiome, setTimeOfDay, syncPostAscii, addHeat: (n, r) => { const t = base.gtaMonsters.addHeat(n, r || 'dev', player.p); paintWorldBar(); return t }, spawnMonster: (k) => base.gtaMonsters.spawn(k, player.p), clearHeat: () => { base.gtaMonsters.reset(); paintWorldBar() }, feed: d => { T = last = d; tide() }, get level() { return level }, get mode() { return mode }, get tags() { return tags }, get theme() { return theme }, get worldAscii() { return worldAsciiOn }, get spellMode() { return spellMode }, get buildMode() { return buildMode }, get biomeId() { return base.biomeId }, get isNight() { return base.isNight }, get wantedStars() { return base.gtaMonsters.stars }, get wantedHeat() { return base.gtaMonsters.heat }}
+  // Public motion-control bridge so WebXR / external hand-tracking rigs can drive the always-floating hands directly.
+  globalThis.trollHandMotion = Object.freeze({
+    floating: true,
+    setLandmarks: (handLandmarks, ts) => base.viewmodel.setMotionLandmarks(handLandmarks, ts),
+    setPose: (side, pose, ts) => base.viewmodel.setExternalHandPose(side, pose, ts),
+    clear: (side = null) => base.viewmodel.clearMotion(side),
+    getState: () => base.viewmodel.getFloatingState(),
+    snapshot: () => base.viewmodel.motion.snapshot(),
+    setPerspective: next => setCameraPerspective(next),
+    getPerspective: () => dynCam.perspective,
+  })
+  if (globalThis.location.hash.includes('dev')) globalThis.dev = {setPantheonStyle: genie.setStyle, crosshair, cursor: genie.cursor, suite, suiteControls, gore, hold, perfGovernor, sectorLayout, tierSurface, propStage, diegeticChar, focusEngine, see: (raw, t, fresh, aspect) => seeBody(readBody(raw, aspect), t, fresh), film, dynCam, setPerspective: setCameraPerspective, handMotion: globalThis.trollHandMotion, sky, setFlight, stage, room, jobs, tree, realm, base, player, aimBlock, foes, panels, genie, menus, act, keeper, gate, clock, head, link, handSigns, unifiedInput, go, strike, punch: punchAction, weaveSpellSign, setBuildMode, setTheme, setLook, cycleLook, focusZone, castSpell: castCurrentSpell, teleport: teleportSpot, setSpellMode, setPrint, setBiome, cycleBiome, setTimeOfDay, syncPostAscii, addHeat: (n, r) => { const t = base.gtaMonsters.addHeat(n, r || 'dev', player.p); paintWorldBar(); return t }, spawnMonster: (k) => base.gtaMonsters.spawn(k, player.p), clearHeat: () => { base.gtaMonsters.reset(); paintWorldBar() }, feed: d => { T = last = d; tide() }, get level() { return level }, get mode() { return mode }, get tags() { return tags }, get theme() { return theme }, get worldAscii() { return worldAsciiOn }, get spellMode() { return spellMode }, get buildMode() { return buildMode }, get biomeId() { return base.biomeId }, get isNight() { return base.isNight }, get wantedStars() { return base.gtaMonsters.stars }, get wantedHeat() { return base.gtaMonsters.heat }}
   if (hive.isLive()) { askStages(); setInterval(askStages, 30_000) }
   const startInBox = new URLSearchParams(globalThis.location.search).get('sandbox')==='1'
   if (pantheonWorld) onWorldStyle(pantheonWorld)

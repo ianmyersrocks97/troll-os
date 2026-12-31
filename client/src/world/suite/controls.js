@@ -27,18 +27,23 @@ const labels = {build:'Wizard building',spells:'Finger spells',impact:'Impact fr
 const hot = [['palm','Palm'],['wand','Wand'],['hammer','Hammer'],['summon','Summon'],['charge','Charge'],['flash','Step']]
 const finishes = [['truss','King-post'],['timber','Timber'],['plaster','Plaster'],['stone','Stone']]
 const modes = [
-  ['standard','Standard'], ['ascii','ASCII Multi-Scale'], ['paper','Ripped Paper'],
+  ['standard','Standard'], ['realistic','AAA Realistic'], ['ascii','ASCII Multi-Scale'], ['paper','Ripped Paper'],
   ['pixel','3D Pixel Art'], ['hybrid','Hybrid Mask']
 ]
 const materialNames = materials.map(({name, aliases},row) => ({
   row, name, id: String(row+1), search: [name,...(aliases ?? [])].join(' ').toLowerCase()
 }))
-const pixelDefaults = {pixelHeight:270,supersample:2,featureStrength:.85,texels:24,celBands:3,pixelPalette:'off',dither:false}
+const pixelDefaults = {
+  pixelHeight:270,supersample:2,featureStrength:.85,texels:24,celBands:3,pixelPalette:'off',dither:false,
+  aaaShadows:.85,aaaReflections:.78,aaaAtmosphere:.75,motionBlur:.55,
+  dofStrength:0,dofFocus:10,dofRange:12,dofAutoFocus:true,
+}
 const percent = value => `${Math.round(100*Number(value))}%`
+const meters = value => `${Number(value).toFixed(1)}m`
 const action = (id,label,hint='') => `<button type="button" data-action="${id}" title="${label}${hint?' · '+hint:''}" aria-label="${label}">${icon(id)}<span>${label}</span>${hint?' <kbd>'+hint+'</kbd>':''}</button>`
 
 /** Shadow DOM confines the panel to its host, including keyboard events and theme styles. */
-export function installSuiteControls({suite,canvas,standalone=false,hostSymbols=false,gore=null,step,cameraToggle,cameraStatus,onToggle,onPanel,anchor='right',dayToggle}) {
+export function installSuiteControls({suite,canvas,standalone=false,hostSymbols=false,gore=null,step,cameraToggle,cameraStatus,cameraRig=null,onCameraChange=null,onToggle,onPanel,anchor='right',dayToggle}) {
   const host = document.createElement('div')
   host.id = 'spellcraft'
   const dom = host.attachShadow({mode:'open'})
@@ -56,6 +61,26 @@ export function installSuiteControls({suite,canvas,standalone=false,hostSymbols=
         <div class="heading"><h2 id="effects-title">Effects</h2>${action('close','Close')}</div>
         <div class="modes" role="group" aria-label="Rendering mode">
           ${modes.map(([id,label])=>`<button type="button" data-mode="${id}" aria-pressed="false">${label}</button>`).join('')}
+        </div>
+        <div class="settings tuning" data-tuning="realistic">
+          <h3>AAA Realistic tuning</h3>
+          <label>Shadows &amp; AO <input type="range" data-setting="aaaShadows" min="0" max="1" step=".02"><output></output></label>
+          <label>Reflections <input type="range" data-setting="aaaReflections" min="0" max="1" step=".02"><output></output></label>
+          <label>Atmosphere <input type="range" data-setting="aaaAtmosphere" min="0" max="1" step=".02"><output></output></label>
+          <label>Motion blur <input type="range" data-setting="motionBlur" min="0" max="1" step=".02"><output></output></label>
+        </div>
+        <div class="settings tuning" data-optics>
+          <h3>Camera &amp; Depth of Field</h3>
+          ${cameraRig?`<div class="perspective-row" role="group" aria-label="Camera perspective">
+            <button type="button" data-perspective="first" aria-pressed="true">1st Person</button>
+            <button type="button" data-perspective="third" aria-pressed="false">3rd Person</button>
+          </div>
+          <label>Action pullback <input type="range" data-camera-setting="pullback" min=".6" max="1.8" step=".05"><output></output></label>
+          <label class="switch"><input type="checkbox" data-camera-setting="dynamicFraming"><span>Center action in frame</span><i></i></label>`:''}
+          <label>Depth of field <input type="range" data-setting="dofStrength" min="0" max="1" step=".02"><output></output></label>
+          <label class="switch"><input type="checkbox" data-setting="dofAutoFocus"><span>Auto-focus action</span><i></i></label>
+          <label>Focus distance <input type="range" data-setting="dofFocus" min="1.5" max="60" step=".5"><output></output></label>
+          <label>Focus range <input type="range" data-setting="dofRange" min="2" max="40" step=".5"><output></output></label>
         </div>
         <div class="settings tuning" data-for="paper">
           <h3>Paper tuning</h3>
@@ -219,12 +244,13 @@ export function installSuiteControls({suite,canvas,standalone=false,hostSymbols=
   function sync() {
     syncGore()
     const st=suite.state
-    const mode=st.mode ?? (st.hybrid ? 'hybrid' : st.pixelArt ? 'pixel' : st.ascii ? 'ascii' : st.paper ? 'paper' : 'standard')
+    const mode=st.mode ?? (st.hybrid ? 'hybrid' : st.pixelArt ? 'pixel' : st.realistic ? 'realistic' : st.ascii ? 'ascii' : st.paper ? 'paper' : 'standard')
     for(const b of modeButtons) b.setAttribute('aria-pressed',String(b.dataset.mode===mode))
     for(const b of all('[data-switch]')) b.checked = st[b.dataset.switch]
     for(const b of all('[data-for]')) b.hidden = !(st[b.dataset.for] || (b.dataset.for==='paper' && mode==='hybrid'))
     const hybrid=mode==='hybrid' || !!st.hybrid
     const ascii=mode==='ascii' || hybrid || !!st.ascii
+    el('[data-tuning=realistic]').hidden=!(mode==='realistic' || st.realistic)
     el('[data-tuning=ascii]').hidden=!ascii
     el('[data-tuning=hybrid]').hidden=!hybrid
     el('[data-tuning=pixel]').hidden=!(mode==='pixel' || hybrid || st.pixelArt)
@@ -232,11 +258,25 @@ export function installSuiteControls({suite,canvas,standalone=false,hostSymbols=
     for(const b of all('[data-setting]')) {
       const k=b.dataset.setting
       if(k==='fineSymbols') b.disabled=st.structuralMix>0
+      if(k==='dofFocus') b.disabled=!!st.dofAutoFocus
       const value=k==='piece' ? st.wizard?.piece : st[k] ?? pixelDefaults[k]
       if(b.type==='checkbox') b.checked=!!value
       else if(value!=null) b.value=value
       if(b.nextElementSibling?.tagName==='OUTPUT') {
-        b.nextElementSibling.textContent=k==='structuralMix'||k==='featureStrength' ? percent(b.value) : b.value
+        const pctKeys=['structuralMix','featureStrength','aaaShadows','aaaReflections','aaaAtmosphere','motionBlur','dofStrength']
+        const mKeys=['dofFocus','dofRange']
+        b.nextElementSibling.textContent=pctKeys.includes(k) ? percent(b.value) : mKeys.includes(k) ? meters(b.value) : b.value
+      }
+    }
+    if(cameraRig) {
+      const persp=cameraRig.perspective
+      for(const b of all('[data-perspective]')) b.setAttribute('aria-pressed',String(b.dataset.perspective===persp))
+      for(const b of all('[data-camera-setting]')) {
+        const k=b.dataset.cameraSetting
+        const value=cameraRig[k]
+        if(b.type==='checkbox') b.checked=!!value
+        else if(value!=null) b.value=value
+        if(b.nextElementSibling?.tagName==='OUTPUT') b.nextElementSibling.textContent=`${Number(b.value).toFixed(2)}×`
       }
     }
     syncMaterial(st)
@@ -335,6 +375,7 @@ export function installSuiteControls({suite,canvas,standalone=false,hostSymbols=
   dom.addEventListener('click',e=>{
     const b=e.target.closest('[data-action]')
     const mode=e.target.closest('[data-mode]')
+    const persp=e.target.closest('[data-perspective]')
     const fx=e.target.closest('[data-gore]')
     if (e.target.closest('[data-haunt-pair]') && gore) {
       const input=el('[data-haunt-code]'), code=input.value.trim()
@@ -342,6 +383,12 @@ export function installSuiteControls({suite,canvas,standalone=false,hostSymbols=
       gore.pair(code)
     }
     else if(fx && gore) {e.preventDefault();gore.action(fx.dataset.gore)}
+    else if(persp && cameraRig) {
+      e.preventDefault()
+      cameraRig.setPerspective(persp.dataset.perspective)
+      onCameraChange?.({perspective:cameraRig.perspective})
+      sync()
+    }
     else if(b) { e.preventDefault();run(b.dataset.action) }
     else if(mode) configure({mode:mode.dataset.mode})
     e.stopPropagation()
@@ -353,6 +400,13 @@ export function installSuiteControls({suite,canvas,standalone=false,hostSymbols=
     else if(b.dataset.glyph) configure({glyphOverride:{row:Number(picker.value),scale:Number(glyphScale.value),density:Number(glyphDensity.value)}})
     else if(b===layer) configure({hybridLayer:{row:Number(picker.value),layer:b.value}})
     else if(b.dataset.switch) configure({[b.dataset.switch]:b.checked})
+    else if(b.dataset.cameraSetting && cameraRig) {
+      const k=b.dataset.cameraSetting
+      const val=b.type==='checkbox' ? b.checked : Number(b.value)
+      cameraRig[k]=val
+      onCameraChange?.({[k]:val})
+      sync()
+    }
     else if(b.dataset.setting==='piece') { suite.wizard?.setPiece(b.value); sync() }
     else if(b.dataset.setting) {
       const numeric=b.type==='range'||'number' in b.dataset

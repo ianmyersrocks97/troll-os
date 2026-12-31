@@ -8,6 +8,7 @@ import pytest
 from scaffold.creative.unirig_adapter import (
     build_unirig_trial_plan,
     probe_unirig_install,
+    stage_relative_mesh,
     validate_rig_against_mesh_bounds,
 )
 
@@ -66,3 +67,17 @@ def test_rig_sanity_gate_accepts_good_rig_and_catches_oob_or_crushed_head():
     assert bad_rep.ok is False
     assert "J_Floating_Cape" in bad_rep.out_of_bounds_bones
     assert bad_rep.recommendation == "fallback_to_pantheon_3d_baseline"
+
+
+def test_stage_relative_mesh_isolates_copy(tmp_path: Path):
+    src = tmp_path / "source" / "hero.glb"
+    src.parent.mkdir()
+    src.write_bytes(b"glb-bytes-v1")
+    out = tmp_path / "trial_out"
+    staged = stage_relative_mesh(src, out)
+    assert staged == (out / "hero.glb").resolve()
+    assert staged.read_bytes() == b"glb-bytes-v1"
+    # Updating source & re-staging unlinks & replaces cleanly
+    src.write_bytes(b"glb-bytes-v2")
+    staged2 = stage_relative_mesh(src, out)
+    assert staged2.read_bytes() == b"glb-bytes-v2"

@@ -20,4 +20,6 @@
 @media(max-width:900px){#genie-says{font-size:13px}}
 @media(prefers-reduced-motion:reduce){#genie-ink,#genie-says{transition:none}#genie-ring button{animation:none}}
 html[data-hg-motion=reduce] #genie-ink,html[data-hg-motion=reduce] #genie-says{transition:none}html[data-hg-motion=reduce] #genie-ring button{animation:none}
-@media print{#genie-ink,#genie,#genie-says{display:none}}
+html[data-morph-cursor],html[data-morph-cursor] *{cursor:none!important}
+html[data-morph-cursor] :is(input:not([type=button]):not([type=submit]):not([type=reset]):not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]),textarea,[contenteditable=true]){cursor:text!important}
+@media print{#genie-ink,#genie,#genie-says,#trollie-morph-cursor{display:none}}

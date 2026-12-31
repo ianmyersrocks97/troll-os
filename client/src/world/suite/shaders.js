@@ -218,3 +218,299 @@ void main() {
   float flash = step(abs(r-wave*(.78+.4*seed)),.006+width*.033) + step(r,.028+.018*seed);
   result = vec4(mix(vec3(black),accent,max(reveal,clamp(flash,0.,1.))),1.);
 }`
+
+// AAA Realistic filter: Horizon SSAO, screen-space contact shadows, GGX microfacet specular,
+// screen-space & sky Fresnel reflections, physical Rayleigh/Mie atmosphere + god rays,
+// and per-pixel camera-reprojection velocity motion blur.
+export const realistic = common + geometry + /* glsl */`
+uniform sampler2D coordinates;
+uniform vec3 sunDirection, sunViewDir, cameraWorldPos;
+uniform mat4 invViewProj, prevViewProj;
+uniform float aaaShadows, aaaReflections, aaaAtmosphere, motionBlur, aaaNight;
+uniform bool hasPrevMatrix;
+
+vec3 toLinear(vec3 srgb) { return pow(max(srgb, vec3(0.)), vec3(2.2)); }
+vec3 toSrgb(vec3 lin) {
+  lin = max(lin, vec3(0.));
+  return mix(lin * 12.92, 1.055 * pow(lin, vec3(1. / 2.4)) - .055, step(vec3(.0031308), lin));
+}
+vec3 acesTone(vec3 x) {
+  x *= 1.08;
+  return clamp((x * (2.51 * x + .03)) / (x * (2.43 * x + .59) + .14), 0., 1.);
+}
+vec3 viewPosAt(vec2 uv, float d) { return eyeRay(uv) * d; }
+vec2 projectViewPos(vec3 vp) {
+  float denom = max(-vp.z, 1e-4);
+  vec2 ndc = (vp.xy / denom) / rayScale.xy - rayScale.zw;
+  return ndc * .5 + .5;
+}
+vec3 analyticSky(vec3 dir, vec3 sunDir, float night) {
+  float y = clamp(dir.y * .5 + .5, 0., 1.);
+  vec3 dayHoriz = vec3(.62, .78, .96), dayZen = vec3(.10, .28, .66);
+  vec3 nHoriz = vec3(.14, .18, .34), nZen = vec3(.03, .05, .14);
+  vec3 sky = mix(mix(dayHoriz, nHoriz, night), mix(dayZen, nZen, night), smoothstep(.45, .95, y));
+  float sd = max(dot(dir, sunDir), 0.);
+  vec3 sunCol = mix(vec3(1.35, 1.05, .72), vec3(.58, .76, 1.15), night);
+  sky += sunCol * (pow(sd, 12.) * .22 + pow(sd, 96.) * .85);
+  return sky;
+}
+vec2 velocityAt(vec2 uv, float d) {
+  if (!hasPrevMatrix || motionBlur <= .002 || d >= farPlane * .995) return vec2(0.);
+  float ndcZ = ortho
+    ? (2. * d - farPlane - nearPlane) / max(farPlane - nearPlane, 1e-4)
+    : ((farPlane + nearPlane) * d - 2. * farPlane * nearPlane) / max((farPlane - nearPlane) * d, 1e-4);
+  vec4 worldH = invViewProj * vec4(uv * 2. - 1., ndcZ, 1.);
+  if (abs(worldH.w) < 1e-5) return vec2(0.);
+  vec4 prevClip = prevViewProj * (worldH / worldH.w);
+  if (prevClip.w <= 1e-4) return vec2(0.);
+  vec2 prevUv = prevClip.xy / prevClip.w * .5 + .5;
+  vec2 vel = (uv - prevUv) * motionBlur * .72;
+  float mag = length(vel);
+  return mag > .034 ? vel * (.034 / mag) : vel;
+}
+
+void main() {
+  vec2 uv = uvScreen;
+  vec4 info = texture(zBuffer, uv);
+  float d = distanceAt(uv);
+  int mask = int(round(info.g));
+  uint flags = uint(round(info.a));
+  bool isSky = d >= farPlane * .994;
+  bool isViewmodel = (mask & 8) != 0 && d < 2.2;
+  bool isOverlay = texture(coordinates, uv).z > .5;
+  bool isWater = (flags & 1u) != 0u;
+
+  vec3 baseSrgb = sampleColor(uv);
+  vec3 baseLin = toLinear(baseSrgb);
+  float noise = suiteHash(floor(uv * resolution) + fract(clockTime * 7.3) * 19.);
+
+  // 1) Per-pixel camera-reprojection directional velocity motion blur (depth-aware)
+  vec2 vel = (isViewmodel || isOverlay) ? vec2(0.) : velocityAt(uv, d);
+  if (dot(vel, vel) > 1e-7) {
+    vec3 acc = baseLin;
+    float wSum = 1.;
+    for (int i = 1; i <= 5; i++) {
+      float t = (float(i) + noise - .5) / 5.5 - .5;
+      vec2 sUv = clamp(uv + vel * t * 1.4, vec2(.001), vec2(.999));
+      float sd = distanceAt(sUv);
+      int sm = int(round(texture(zBuffer, sUv).g));
+      bool sVm = (sm & 8) != 0 && sd < 2.2;
+      float w = sVm ? 0. : smoothstep(max(2.5, d * .35), 0., abs(sd - d));
+      acc += toLinear(sampleColor(sUv)) * w;
+      wSum += w;
+    }
+    baseLin = acc / max(wSum, 1e-4);
+  }
+
+  vec3 ray = eyeRay(uv);
+  vec3 viewDir = normalize(-ray);
+  vec3 sunV = normalize(sunViewDir);
+  vec3 col = baseLin;
+
+  if (!isSky && !isOverlay) {
+    vec3 n = normalOf(texture(surfaces, uv));
+    vec3 vp = ray * d;
+    float nDotV = clamp(dot(n, viewDir), .02, 1.);
+    float nDotL = max(dot(n, sunV), 0.);
+    float upness = clamp(dot(n, normalize(viewUp)), -1., 1.);
+
+    // 2) Horizon-style SSAO + Directional Screen-Space Contact Shadows (rich, deep grounded shading)
+    float ao = 1.;
+    float contactShadow = 1.;
+    if (aaaShadows > .005) {
+      float radPx = clamp((isViewmodel ? 12. : 28.) / max(d * .20, .6), 4., 34.);
+      float occ = 0.;
+      float ang0 = noise * 6.2831853;
+      for (int i = 0; i < 8; i++) {
+        float fi = float(i);
+        float a = ang0 + fi * 2.3999632;
+        float r = (fi + .65) / 8. * radPx;
+        vec2 sUv = clamp(uv + vec2(cos(a), sin(a)) * r / resolution, vec2(.001), vec2(.999));
+        float sd = distanceAt(sUv);
+        if (sd >= farPlane * .99) continue;
+        vec3 diff = viewPosAt(sUv, sd) - vp;
+        float dist = length(diff);
+        if (dist < 1e-4) continue;
+        float rangeW = smoothstep(isViewmodel ? .35 : 3.2, .04, dist);
+        float horizon = max(0., dot(n, diff / dist) - .10);
+        occ += horizon * rangeW;
+      }
+      ao = 1. - clamp(occ * .36 * aaaShadows, 0., .80);
+
+      // Sun-aligned screen-space contact shadows (skip on viewmodel hands to avoid self-shadow flicker)
+      if (!isViewmodel && nDotL > .04) {
+        float hit = 0.;
+        float maxStep = clamp(d * .11, .35, 2.8);
+        for (int i = 1; i <= 6; i++) {
+          float frac = (float(i) + noise * .5) / 6.5;
+          vec3 sp = vp + sunV * (frac * maxStep);
+          vec2 sUv = projectViewPos(sp);
+          if (any(lessThan(sUv, vec2(.002))) || any(greaterThan(sUv, vec2(.998)))) break;
+          float sd = distanceAt(sUv);
+          float rayZ = -sp.z;
+          float dz = rayZ - sd;
+          if (dz > .025 && dz < max(.28, maxStep * .48)) {
+            hit = max(hit, (1. - frac * .48));
+          }
+        }
+        contactShadow = 1. - hit * .68 * aaaShadows;
+      }
+    }
+
+    // 3) AAA Micro-Shading: Directional Key/Shadow Contrast + GGX Specular + Cool Shadow Fill
+    vec3 halfV = normalize(sunV + viewDir);
+    float nDotH = max(dot(n, halfV), 0.);
+    int matRow = int(round(texture(surfaces, uv).a));
+    bool glossyMat = isWater || matRow == 15 || matRow == 16 || matRow == 20 || matRow == 21 || matRow == 24;
+    float roughness = isWater ? .08 : glossyMat ? .22 : mix(.62, .38, smoothstep(.65, .98, upness));
+    float a2 = roughness * roughness;
+    float denom = nDotH * nDotH * (a2 - 1.) + 1.;
+    float ggx = a2 / (3.14159 * denom * denom + 1e-4);
+    float f0 = isWater ? .04 : glossyMat ? .20 : .035;
+    float fresnel = f0 + (1. - f0) * pow(1. - nDotV, 5.);
+
+    vec3 sunTint = mix(vec3(1.12, .94, .74), vec3(.55, .74, 1.08), aaaNight);
+    vec3 shadowTint = mix(vec3(.56, .66, .84), vec3(.34, .40, .62), aaaNight);
+
+    // Rich directional shadow contrast (darkens shadowed faces & contact crevices without lifting highlights!)
+    float sunLit = smoothstep(-.12, .55, nDotL) * contactShadow;
+    vec3 lightMod = mix(shadowTint * (.68 + .32 * ao), vec3(1.06, 1.01, .95), sunLit);
+    col *= ao * mix(vec3(1.), lightMod, .38 + .42 * aaaShadows);
+    col += sunTint * min(ggx, 4.0) * fresnel * nDotL * contactShadow * (isWater ? .42 : glossyMat ? .24 : .08);
+
+    // 4) Selective Screen-Space Reflections + Grazing Sky Fresnel (never washes out diffuse stone/ground)
+    if (aaaReflections > .005 && !isViewmodel) {
+      vec3 reflDir = normalize(reflect(-viewDir, n));
+      float grazing = pow(1. - nDotV, 3.2);
+      float baseRefl = isWater ? .72 : glossyMat ? .42 : (upness > .75 ? .16 : .06);
+      float reflMask = clamp((baseRefl + grazing * .34) * (1. - roughness * .6), 0., .76) * aaaReflections;
+      if (reflMask > .015) {
+        vec3 reflCol = analyticSky(reflDir, sunV, aaaNight) * .62;
+        if (reflDir.z < .35) {
+          float stride = clamp(d * .14, .45, 3.6);
+          for (int i = 1; i <= 10; i++) {
+            float t = (float(i) + noise * .45) / 10.5;
+            vec3 sp = vp + reflDir * (t * t * stride * 5.2);
+            if (sp.z >= -nearPlane) break;
+            vec2 sUv = projectViewPos(sp);
+            if (any(lessThan(sUv, vec2(.004))) || any(greaterThan(sUv, vec2(.996)))) break;
+            float sd = distanceAt(sUv);
+            float rayZ = -sp.z;
+            float dz = rayZ - sd;
+            if (dz > .02 && dz < max(.45, stride * .65)) {
+              vec2 edge = smoothstep(vec2(0.), vec2(.08), sUv) * smoothstep(vec2(1.), vec2(.92), sUv);
+              float ssrWeight = edge.x * edge.y * (1. - t * .5);
+              reflCol = mix(reflCol, toLinear(sampleColor(sUv)) * .95, ssrWeight);
+              break;
+            }
+          }
+        }
+        col = mix(col, reflCol, reflMask * (isWater ? .9 : .65));
+      }
+    }
+  }
+
+  // 5) Physical Atmosphere: Distant Aerial Perspective + Height Mist + Subtle Volumetric Sun Shafts
+  if (aaaAtmosphere > .005 && !isViewmodel) {
+    vec3 wRay = normalize((invViewProj * vec4(uv * 2. - 1., 1., 1.)).xyz);
+    float sunAlign = max(dot(normalize(-ray), -sunV), 0.);
+    float mie = pow(sunAlign, 8.) * .26 + pow(sunAlign, 48.) * .48;
+    vec3 rayleighCol = mix(vec3(.24, .42, .68), vec3(.06, .09, .22), aaaNight);
+    vec3 mieCol = mix(vec3(.92, .64, .36), vec3(.32, .48, .82), aaaNight);
+    vec3 atmosCol = rayleighCol + mieCol * mie;
+
+    if (!isSky) {
+      // Keep foreground crisp (<14m); build cinematic atmospheric depth smoothly into the city horizon!
+      float farDist = max(0., d - 14.);
+      float distFactor = 1. - exp(-farDist * (.0036 + .0052 * aaaAtmosphere));
+      float heightFactor = exp(-max(0., cameraWorldPos.y + wRay.y * d - 5.0) * .055);
+      float fogAmt = clamp(distFactor * (.42 + .58 * heightFactor) * aaaAtmosphere, 0., .58);
+      col = mix(col, atmosCol, fogAmt);
+    } else {
+      col += mieCol * pow(sunAlign, 20.) * .14 * aaaAtmosphere;
+    }
+
+    // Subtle volumetric crepuscular sun shafts when looking toward the sun
+    if (sunV.z < -.08) {
+      vec2 sunUv = projectViewPos(sunV * 10.);
+      vec2 toSun = sunUv - uv;
+      float sunDist = length(toSun);
+      if (sunDist < 1.25) {
+        float shaft = 0.;
+        for (int i = 1; i <= 6; i++) {
+          float t = (float(i) + noise * .5) / 6.8;
+          vec2 sUv = clamp(uv + toSun * t * .52, vec2(.001), vec2(.999));
+          float sd = distanceAt(sUv);
+          shaft += smoothstep(farPlane * .55, farPlane * .92, sd) * (1. - t * .65);
+        }
+        shaft /= 6.;
+        float radialFade = smoothstep(1.15, .05, sunDist);
+        col += mieCol * shaft * radialFade * .14 * aaaAtmosphere * (1. - aaaNight * .45);
+      }
+    }
+  }
+
+  // 6) Balanced Filmic Contrast & Color Depth (avoids double-tonemap washout over post.mjs output)
+  vec3 graded = col / (1. + max(col - vec3(.78), vec3(0.)) * .75);
+  float lum = luma(graded);
+  // Subtle S-curve contrast in linear space for punchy AAA blacks and rich color
+  graded = clamp(graded * mix(.92, 1.06, smoothstep(.04, .65, lum)), 0., 1.);
+  graded = mix(vec3(luma(graded)), graded, 1.12);
+  vec3 outSrgb = toSrgb(graded);
+  outSrgb += (noise - .5) / 210.;
+  result = vec4(clamp(outSrgb, 0., 1.), 1.);
+}`
+
+// Physically-inspired Bokeh Depth of Field pass with smooth auto-focus & foreground protection.
+export const dof = common + geometry + /* glsl */`
+uniform float dofStrength, dofResolvedFocus, dofRange;
+
+float cocAt(float d, bool isVm) {
+  if (isVm) return 0.;
+  float effD = min(d, farPlane * .95);
+  float focus = max(1., dofResolvedFocus);
+  float delta = abs(effD - focus);
+  float sharpZone = max(.35, dofRange * .16);
+  float raw = clamp((delta - sharpZone) / max(dofRange, 1.), 0., 1.);
+  // Near-field blurs slightly faster than far-field for cinematic lens feel
+  float nearBoost = effD < focus ? 1.25 : 1.0;
+  return clamp(raw * nearBoost * dofStrength, 0., 1.);
+}
+
+void main() {
+  vec3 center = sampleColor(uvScreen);
+  if (dofStrength <= .004) { result = vec4(center, 1.); return; }
+  vec4 info = texture(zBuffer, uvScreen);
+  float d = distanceAt(uvScreen);
+  int mask = int(round(info.g));
+  bool isVm = (mask & 8) != 0 && d < 2.2;
+  float centerCoc = cocAt(d, isVm);
+  if (centerCoc <= .006) { result = vec4(center, 1.); return; }
+
+  float maxRad = mix(2.5, 16.5, dofStrength) * centerCoc;
+  vec2 texel = 1. / resolution;
+  float ang0 = suiteHash(floor(uvScreen * resolution)) * 6.2831853;
+
+  vec3 acc = center;
+  float wSum = 1.;
+  for (int i = 0; i < 16; i++) {
+    float fi = float(i);
+    float r = sqrt((fi + .5) / 16.) * maxRad;
+    float a = ang0 + fi * 2.3999632;
+    vec2 sUv = clamp(uvScreen + vec2(cos(a), sin(a)) * r * texel, vec2(.001), vec2(.999));
+    vec4 sInfo = texture(zBuffer, sUv);
+    float sd = distanceAt(sUv);
+    bool sVm = (int(round(sInfo.g)) & 8) != 0 && sd < 2.2;
+    if (sVm) continue;
+    float sCoc = cocAt(sd, false);
+    // Reject sharp foreground bleeding onto out-of-focus background
+    float w = sd >= d - .35 ? 1. : smoothstep(.02, .25, sCoc);
+    vec3 sc = sampleColor(sUv);
+    // Creamy bokeh highlight boost
+    float hi = 1. + smoothstep(.72, 1.0, luma(sc)) * centerCoc * .65;
+    acc += sc * w * hi;
+    wSum += w * hi;
+  }
+  vec3 blurred = acc / max(wSum, 1e-4);
+  result = vec4(mix(center, blurred, smoothstep(.01, .16, centerCoc)), 1.);
+}`
