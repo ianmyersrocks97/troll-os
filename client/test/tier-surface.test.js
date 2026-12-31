@@ -187,3 +187,23 @@ test('autoCover=false keeps 2D canvas uncovered until overlay is opened manually
   assert.equal(root.hidden, true)
   assert.equal(surface.isOverlayOpen(), false)
 })
+
+test('M1: isHeadless keeps 2D card surface visible even when activeTier is TIER_3D', () => {
+  const doc = createMockDoc()
+  const root = createMockElement('section')
+  const gov = createPerformanceGovernor({bootCapabilities: {webgl2: true, deviceMemoryGb: 16, vramTotalGb: 8}})
+  const layout = createSectorLayoutStore()
+  let headless = true
+  const surface = createTierSurface({root, doc, governor: gov, layoutStore: layout, isHeadless: () => headless})
+
+  surface.render()
+  assert.equal(gov.getState().activeTier, RenderTier.TIER_3D)
+  assert.equal(root.hidden, false)
+  assert.equal(root.getAttribute('data-tier'), '2d')
+  assert.ok(findAll(root, n => n.tagName === 'SMALL' && n.children.includes('GPU Released (Headless 2D View)')).length === 1)
+
+  headless = false
+  surface.render()
+  assert.equal(root.hidden, true)
+  assert.equal(root.getAttribute('data-tier'), null)
+})

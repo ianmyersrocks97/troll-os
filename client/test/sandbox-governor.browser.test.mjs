@@ -246,32 +246,57 @@ test('N1 + N3 + N4: headless recovery ticks, paused stick ignored, companion reb
       dropAt,
       ceiling: gov.getState().hardwareCeiling,
       running: globalThis.dev.stage.running,
+      overlayHidden: document.getElementById('sandbox-surface').hidden,
     }
   })
   assert.equal(preHeadless.ceiling, 1)
   assert.equal(preHeadless.running, false)
+  assert.equal(preHeadless.overlayHidden, false)
 
   await page.waitForTimeout(1600)
   const pendingCheck = await page.evaluate(() => globalThis.dev.perfGovernor.getState().pendingTransition)
   assert.equal(pendingCheck?.direction, 'up', 'govTimer must tick recovery while manualHeadless is true')
 
-  const n1After = await page.evaluate(async () => {
+  const n1Mid = await page.evaluate(() => {
     const gov = globalThis.dev.perfGovernor
     const start = gov.getState().pendingTransition?.since ?? performance.now()
     gov.tick(start + 31000)
-    const ceilingAfter = gov.getState().hardwareCeiling
-    await globalThis.dev.act.computeTier('full')
     return {
-      ceilingAfter,
+      ceilingAfter: gov.getState().hardwareCeiling,
       activeTier: gov.getState().activeTier,
       running: globalThis.dev.stage.running,
       overlayHidden: document.getElementById('sandbox-surface').hidden,
     }
   })
-  assert.equal(n1After.ceilingAfter, 2)
+  assert.equal(n1Mid.ceilingAfter, 2)
+  assert.equal(n1Mid.activeTier, 2)
+  assert.equal(n1Mid.running, false)
+  assert.equal(n1Mid.overlayHidden, false, 'M1: cards must stay visible after headless recovery')
+
+  const n1After = await page.evaluate(async () => {
+    await globalThis.dev.act.computeTier('full')
+    return {
+      activeTier: globalThis.dev.perfGovernor.getState().activeTier,
+      running: globalThis.dev.stage.running,
+      overlayHidden: document.getElementById('sandbox-surface').hidden,
+    }
+  })
   assert.equal(n1After.activeTier, 2)
   assert.equal(n1After.running, true)
   assert.equal(n1After.overlayHidden, true)
+
+  // M1: going headless straight from 3D must show cards, and Full 3D must hide them again.
+  const directHeadless = await page.evaluate(async () => {
+    await globalThis.dev.act.computeTier('headless')
+    const during = {running: globalThis.dev.stage.running, overlayHidden: document.getElementById('sandbox-surface').hidden}
+    await globalThis.dev.act.computeTier('full')
+    const after = {running: globalThis.dev.stage.running, overlayHidden: document.getElementById('sandbox-surface').hidden}
+    return {during, after}
+  })
+  assert.equal(directHeadless.during.running, false)
+  assert.equal(directHeadless.during.overlayHidden, false)
+  assert.equal(directHeadless.after.running, true)
+  assert.equal(directHeadless.after.overlayHidden, true)
 
   // N3: right stick deflection while paused must not turn hidden 3D camera.
   const n3 = await page.evaluate(() => {

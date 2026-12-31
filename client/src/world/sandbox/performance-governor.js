@@ -256,7 +256,9 @@ export function createPerformanceGovernor({
       prev.hardwareCeiling !== next.hardwareCeiling ||
       prev.activeTier !== next.activeTier ||
       prev.isManualCapped !== next.isManualCapped ||
-      prev.capReason !== next.capReason
+      prev.capReason !== next.capReason ||
+      prev.ceilingReason !== next.ceilingReason ||
+      prev.auto3dHeld !== next.auto3dHeld
     )
   }
 
@@ -347,7 +349,12 @@ export function createPerformanceGovernor({
         fps = null
         if (wasFpsDrop && prevCeiling === RenderTier.TIER_3D && lastAutoPromote3dAt !== null && ts - lastAutoPromote3dAt <= BOUNCE_WINDOW_MS) {
           fpsBounceCount += 1
-          if (fpsBounceCount >= 2) auto3dHeld = true
+          if (fpsBounceCount >= 2) {
+            auto3dHeld = true
+            if (hardwareCeiling === RenderTier.TIER_2_5D) {
+              ceilingReason = HOLD_REASON
+            }
+          }
           lastAutoPromote3dAt = null
         }
       }
@@ -424,9 +431,13 @@ export function createPerformanceGovernor({
     const prev = computeState()
     userPreference = normalizeUserPreference(pref)
     if (userPreference === 'AUTO' || userPreference === RenderTier.TIER_3D) {
+      const wasHeld = auto3dHeld
       fpsBounceCount = 0
       auto3dHeld = false
       lastAutoPromote3dAt = null
+      if (wasHeld && ceilingReason === HOLD_REASON) {
+        ceilingReason = hardwareCeiling === staticCeiling ? staticReason : defaultCapReason(hardwareCeiling)
+      }
     }
     savePreference(storage, storageKey, userPreference)
     return emitIfChanged(prev)

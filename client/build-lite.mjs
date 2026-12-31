@@ -49,8 +49,8 @@ const hash = createHash('sha256').update(html).digest('hex')
 if (bytes > 512 * 1024) throw Error(`WorldTree.lite.html exceeds 512 KB budget: ${bytes}`)
 
 if (process.argv.includes('--check')) {
-  const existing = readFileSync(target, 'utf8')
-  if (existing !== html) throw Error('Rebuild with node client/build-lite.mjs')
+  const existing = readFileSync(target, 'utf8').replaceAll('\r\n', '\n')
+  if (existing !== html.replaceAll('\r\n', '\n')) throw Error('Rebuild with node client/build-lite.mjs')
 } else {
   writeFileSync(target, html)
 }

@@ -327,6 +327,7 @@ async function start() {
         } else {
           computeNote = '3D loop paused (browser did not release WebGL2 context). Saved world unchanged.'
         }
+        tierSurface.render()
         panels.say(computeNote, 6000)
       } else if (next === 'still') {
         if (!stage.is2D && perfGovernor.getState().activeTier !== RenderTier.TIER_3D) {
@@ -342,6 +343,7 @@ async function start() {
         }
         manualHeadless = false
         const ok = await stage.setTier('still')
+        tierSurface.render()
         computeNote = ok ? 'Freeze 3D (Still): shadows paused; saved world unchanged. Note: shadow freeze alone does not free VRAM.' : 'Still waiting for graphics context restore.'
         panels.say(computeNote, 4500)
       } else {
@@ -358,6 +360,7 @@ async function start() {
         }
         manualHeadless = false
         const ok = await stage.setTier('full')
+        tierSurface.render()
         computeNote = ok ? 'Full 3D active. Saved world unchanged.' : 'Still waiting for graphics context restore.'
         panels.say(computeNote, 3200)
       }
@@ -510,6 +513,7 @@ async function start() {
     governor: perfGovernor,
     layoutStore: sectorLayout,
     autoCover: !stage.is2D,
+    isHeadless: () => !stage.is2D && manualHeadless,
     onBringToLife: () => act.bringToLife(),
     onOpenTool: openSandboxTool,
     onCustomize: () => panels?.show('sandbox'),

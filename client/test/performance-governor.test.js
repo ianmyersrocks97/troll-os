@@ -399,3 +399,48 @@ test('N2: repeated FPS bounces after auto-promotion back off and hold at 2.5D un
   }
   assert.equal(gov.getState().fpsBounceCount, 0)
 })
+
+test('L1: hold message appears immediately on direct 3D -> 2.5D bounce 2 and clears immediately on Auto', () => {
+  const events = []
+  const gov = createPerformanceGovernor({
+    bootCapabilities: {webgl2: true, deviceMemoryGb: 16, vramTotalGb: 8},
+    initialPreference: 'AUTO',
+    stepDownMs: 3000,
+    stepUpMs: 30000,
+    onChange: st => events.push(st),
+  })
+
+  const dropTo25d = start => {
+    let t = start
+    for (let i = 0; i < 120; i++, t += 100) {
+      if (gov.recordFrame(31, t).hardwareCeiling === RenderTier.TIER_2_5D) return t
+    }
+    throw new Error('Failed to drop to TIER_2_5D')
+  }
+
+  let t = dropTo25d(0)
+  gov.tick(t + 100)
+  gov.tick(t + 30200)
+  assert.equal(gov.getState().hardwareCeiling, RenderTier.TIER_3D)
+
+  // Bounce 1 (31ms direct 3D -> 2.5D).
+  t = dropTo25d(t + 40000)
+  assert.equal(gov.getState().fpsBounceCount, 1)
+  assert.equal(gov.getState().auto3dHeld, false)
+  gov.tick(t + 100)
+  gov.tick(t + 60200)
+  assert.equal(gov.getState().hardwareCeiling, RenderTier.TIER_3D)
+
+  // Bounce 2 (31ms direct 3D -> 2.5D): HOLD_REASON must appear right away at 2.5D.
+  t = dropTo25d(t + 70000)
+  assert.equal(gov.getState().hardwareCeiling, RenderTier.TIER_2_5D)
+  assert.equal(gov.getState().auto3dHeld, true)
+  assert.match(gov.getState().ceilingReason, /holding steady/i)
+
+  // Calling setUserPreference('AUTO') while already AUTO immediately clears HOLD_REASON and emits onChange.
+  const countBefore = events.length
+  const cleared = gov.setUserPreference('AUTO')
+  assert.equal(cleared.auto3dHeld, false)
+  assert.doesNotMatch(cleared.ceilingReason, /holding steady/i)
+  assert.ok(events.length > countBefore)
+})

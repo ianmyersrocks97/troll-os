@@ -106,6 +106,7 @@ export function createTierSurface({
   governor,
   layoutStore,
   autoCover = true,
+  isHeadless = () => false,
   onBringToLife,
   onOpenTool,
   onCustomize,
@@ -173,14 +174,15 @@ export function createTierSurface({
   function render() {
     if (!root || !doc) return null
     const gov = governor.getState()
-    if (gov.activeTier === RenderTier.TIER_3D || (!autoCover && !manualOpen)) {
+    const headless = Boolean(isHeadless?.())
+    if (!headless && (gov.activeTier === RenderTier.TIER_3D || (!autoCover && !manualOpen))) {
       root.hidden = true
       root.removeAttribute?.('data-tier')
       return gov
     }
 
     const layout = layoutStore.getState()
-    const isParallax = gov.activeTier === RenderTier.TIER_2_5D
+    const isParallax = !headless && gov.activeTier === RenderTier.TIER_2_5D
     root.hidden = false
     root.setAttribute?.('data-tier', isParallax ? '2.5d' : '2d')
     root.setAttribute?.('data-sector', layout.sector_id)
@@ -212,7 +214,7 @@ export function createTierSurface({
         'div.sb-title-wrap',
         {},
         makeEl(doc, 'h2', {}, layout.label),
-        makeEl(doc, 'small', {}, isParallax ? '2.5D Card Depth View' : '2D Flat Widget View')
+        makeEl(doc, 'small', {}, headless ? 'GPU Released (Headless 2D View)' : (isParallax ? '2.5D Card Depth View' : '2D Flat Widget View'))
       ),
       makeEl(
         doc,
