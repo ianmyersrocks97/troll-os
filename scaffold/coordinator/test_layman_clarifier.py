@@ -289,6 +289,11 @@ def test_codex_round1_security_and_clarifier_regressions(client):
         "Xbox controller settings are a non-starter",
         "I ruled\u2010out Xbox controller settings",
         "I ruled\u2011out Xbox controller settings",
+        "Xbox controller settings \U0001f44e",
+        "Xbox controller settings \u274c",
+        "\u043d\u0435\u0442, Xbox controller settings",
+        "\u4e0d\u8981 Xbox controller settings",
+        "option 1 \U0001f44e",
     ):
         r_m4 = client.post("/api/comp/intent/plan", headers=USER, json={"text": neg_reply, "clarification_context": c_ctx})
         assert r_m4.status_code == 200, (neg_reply, r_m4.text)
@@ -420,3 +425,58 @@ def test_stop_and_clear_stop_include_monotonic_stop_generation(client, tmp_path:
         assert snap2.status_code == 200
         assert snap2.json()["core_id"] != core_id
         assert snap2.json()["stop_generation"] == 0
+
+
+def test_simulated_troll_os_own_stop_marker_does_not_double_bump_stop_gen(tmp_path: Path, monkeypatch):
+    import os
+    from scaffold.coordinator import native_stop
+
+    mark = tmp_path / "STOP"
+    now_mark = tmp_path / "run_now_STOP"
+    keys_mark = tmp_path / "run_keys_STOP"
+    clearing_mark = tmp_path / "run_STOP.clearing"
+    monkeypatch.setenv("HEXGENIE_STOP_SERVICE", str(tmp_path / "fake.sock"))
+    monkeypatch.setattr(native_stop, "marker_for", lambda _sr: mark)
+    monkeypatch.setattr(native_stop, "NOW_STOP", now_mark)
+    monkeypatch.setattr(native_stop, "KEYS_STOP", keys_mark)
+    monkeypatch.setattr(native_stop, "CLEARING", clearing_mark)
+
+    def _fake_tell_system(m, patience=2.0):
+        m.write_bytes(b"software stop\n")
+        return None
+
+    monkeypatch.setattr(native_stop, "tell_system", _fake_tell_system)
+    html = tmp_path / "HexGenieOS.html"
+    html.write_text("<title>troll-stop</title>", encoding="utf-8")
+    app = create_app(
+        tmp_path / "state",
+        token=USER["X-HG-Token"],
+        hive_token=HIVE["X-HG-Token"],
+        html_path=html,
+        use_dbos=False,
+    )
+    events = []
+    with TestClient(app, base_url="http://127.0.0.1:8765") as c:
+        c.app.state.hub.listeners.append(events.append)
+        try:
+            s1 = c.post("/api/stop", headers=USER)
+            assert s1.status_code == 200, s1.text
+            assert s1.json()["stop_generation"] == 1
+            stop_evs = [e for e in events if e.get("type") == "stop"]
+            assert stop_evs and stop_evs[-1]["stop_generation"] == 1
+
+            snap1 = c.get("/api/snapshot", headers=USER)
+            assert snap1.status_code == 200, snap1.text
+            assert snap1.json()["control_state"]["stop_latched"] is True
+            assert snap1.json()["stop_generation"] == 1, snap1.json()
+
+            # A distinct hardware marker written later with no software STOP in flight bumps stop_generation to 2.
+            hw = tmp_path / "STOP.hw"
+            hw.write_bytes(b"hardware stop event!\n")
+            os.replace(hw, mark)
+            snap2 = c.get("/api/snapshot", headers=USER)
+            assert snap2.status_code == 200, snap2.text
+            assert snap2.json()["control_state"]["stop_latched"] is True
+            assert snap2.json()["stop_generation"] == 2, snap2.json()
+        finally:
+            c.app.state.hub.listeners.remove(events.append)

@@ -3337,8 +3337,10 @@ def create_app(
         all_errors = [*pause_errs, *sensor_errs, *vault_errs, *phone_errs]
         incomplete = bool(all_errors)
         if new:
-            _native_stop.finish(_native_stop.marker_for(state_root), confirmed=not unconfirmed,
+            mark = _native_stop.marker_for(state_root)
+            _native_stop.finish(mark, confirmed=not unconfirmed,
                                 ended=not still_working and all_errors == ([unconfirmed] if unconfirmed else []))
+            _record_own_stop_marker(mark)
         return {
             "paused_tasks": paused,
             "sensors": sensor_res,
@@ -6418,6 +6420,18 @@ def create_app(
 
     _seen_hardware_stop = None
 
+    def _record_own_stop_marker(path: Path | None) -> None:
+        nonlocal _seen_hardware_stop
+        if path is None or _native_stop.clearing():
+            return
+        try:
+            current = "in memory" if _native_stop.in_memory() else _native_stop.stamp(path)
+        except (OSError, _native_stop.StaleStop):
+            return
+        if current is not None:
+            with _stage6_lock:
+                _seen_hardware_stop = current
+
     def _hardware_stop() -> bool:
         """Fence work once per marker, including a marker left across a restart."""
         nonlocal _seen_hardware_stop
@@ -6436,7 +6450,7 @@ def create_app(
             return True
         with _stage6_lock:
             if current is not None and current != _seen_hardware_stop:
-                _f17_gates.close_motion("global_stop", bump_stop=not (current == "in memory" and _in_flight_stops() > 0))
+                _f17_gates.close_motion("global_stop", bump_stop=_in_flight_stops() == 0)
             _seen_hardware_stop = current
         return current is not None
 

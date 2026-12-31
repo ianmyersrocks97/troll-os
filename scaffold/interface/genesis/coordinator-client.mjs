@@ -120,10 +120,7 @@ export function createStopStateGuard(onStopState) {
       knownCoreId = coreId
       knownStopGen = -1
       localStopGenFloor = pendingLocalStops > 0 ? 1 : -1
-      if (pendingLocalStops === 0) {
-        awaitingLocalStop = false
-        localStopFailed = false
-      }
+      if (pendingLocalStops === 0) awaitingLocalStop = false
       return true
     }
     if (knownCoreId === null) knownCoreId = coreId
@@ -152,7 +149,13 @@ export function createStopStateGuard(onStopState) {
     if (req?.kind === 'local_stop_ack') {
       if (pendingLocalStops > 0) pendingLocalStops--
       if (coreId && !syncCoreId(coreId)) {
-        if (pendingLocalStops === 0) awaitingLocalStop = false
+        stopEventEpoch++
+        clearEpoch++
+        if (pendingLocalStops === 0) {
+          awaitingLocalStop = false
+          localStopFailed = true
+        }
+        if (req.notify !== false) onStopState?.(true)
         return false
       }
       stopEventEpoch++
@@ -160,9 +163,7 @@ export function createStopStateGuard(onStopState) {
       localStopFailed = false
       if (gen !== null) {
         knownStopGen = Math.max(knownStopGen, gen)
-        localStopGenFloor = pendingLocalStops > 0
-          ? Math.max(localStopGenFloor, gen + 1)
-          : Math.max(localStopGenFloor, gen)
+        if (pendingLocalStops === 0) localStopGenFloor = knownStopGen
       }
       if (pendingLocalStops === 0) awaitingLocalStop = false
       if (req.notify !== false) onStopState?.(true)
@@ -186,9 +187,7 @@ export function createStopStateGuard(onStopState) {
       localStopFailed = false
       if (gen !== null) {
         knownStopGen = Math.max(knownStopGen, gen)
-        if (pendingLocalStops > 0) {
-          localStopGenFloor = Math.max(localStopGenFloor, gen + 1)
-        } else {
+        if (pendingLocalStops === 0) {
           if (gen >= localStopGenFloor) awaitingLocalStop = false
           localStopGenFloor = Math.max(localStopGenFloor, gen)
         }

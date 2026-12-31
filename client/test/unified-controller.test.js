@@ -613,4 +613,83 @@ test('R7-1/R7-2: createStopStateGuard blocks stale/intervening clears during pen
     assert.equal(g.apply(false, {...clearTok, gen: 0, coreId: 'core-a'}), true)
     assert.equal(states.at(-1), false)
   }
+
+  // R8-1a: single STOP with SSE stop arriving before HTTP ack accepts matching Clear/SSE/snapshot at gen 1.
+  for (const mode of ['clear', 'sse_clear', 'snapshot']) {
+    const states = []
+    const g = createStopStateGuard(v => states.push(v))
+    const initTok = g.nextSnapshotToken()
+    assert.equal(g.syncSnapshot({core_id: 'core-a', stop_generation: 0, control_state: {stop_latched: false}}, initTok), true)
+    states.length = 0
+    assert.equal(g.apply(true, {kind: 'local_stop', expectAck: true}), true)
+    assert.equal(g.apply(true, {kind: 'server_stop', gen: 1, coreId: 'core-a'}), true)
+    assert.equal(g.apply(false, {kind: 'sse_clear', gen: 1, coreId: 'core-a'}), false)
+    assert.equal(g.apply(true, {kind: 'local_stop_ack', gen: 1, coreId: 'core-a'}), true)
+    if (mode === 'clear') {
+      const clearTok = g.clearToken()
+      assert.equal(g.apply(false, {...clearTok, gen: 1, coreId: 'core-a'}), true)
+    } else if (mode === 'sse_clear') {
+      assert.equal(g.apply(false, {kind: 'sse_clear', gen: 1, coreId: 'core-a'}), true)
+    } else {
+      const snapTok = g.nextSnapshotToken()
+      assert.equal(g.syncSnapshot({core_id: 'core-a', stop_generation: 1, control_state: {stop_latched: false}}, snapTok), true)
+    }
+    assert.equal(states.at(-1), false, mode)
+  }
+
+  // R8-1b: double STOP with SSE-first and out-of-order acks (2 then 1) rejects stale gen 1 and clears at gen 2.
+  {
+    const states = []
+    const g = createStopStateGuard(v => states.push(v))
+    const initTok = g.nextSnapshotToken()
+    assert.equal(g.syncSnapshot({core_id: 'core-a', stop_generation: 0, control_state: {stop_latched: false}}, initTok), true)
+    states.length = 0
+    assert.equal(g.apply(true, {kind: 'local_stop', expectAck: true}), true)
+    assert.equal(g.apply(true, {kind: 'local_stop', expectAck: true}), true)
+    assert.equal(g.apply(true, {kind: 'server_stop', gen: 1, coreId: 'core-a'}), true)
+    assert.equal(g.apply(true, {kind: 'server_stop', gen: 2, coreId: 'core-a'}), true)
+    assert.equal(g.apply(true, {kind: 'local_stop_ack', gen: 2, coreId: 'core-a'}), true)
+    assert.equal(g.apply(false, {kind: 'sse_clear', gen: 2, coreId: 'core-a'}), false)
+    assert.equal(g.apply(true, {kind: 'local_stop_ack', gen: 1, coreId: 'core-a'}), true)
+    assert.equal(g.apply(false, {kind: 'sse_clear', gen: 1, coreId: 'core-a'}), false)
+    assert.equal(states.includes(false), false)
+    assert.equal(g.apply(false, {kind: 'sse_clear', gen: 2, coreId: 'core-a'}), true)
+    assert.equal(states.at(-1), false)
+  }
+
+  // R8-2: failed local STOP stays latched across core_id restart until explicit Clear.
+  {
+    const states = []
+    const g = createStopStateGuard(v => states.push(v))
+    const initTok = g.nextSnapshotToken()
+    assert.equal(g.syncSnapshot({core_id: 'core-a', stop_generation: 0, control_state: {stop_latched: false}}, initTok), true)
+    states.length = 0
+    g.apply(true, {kind: 'local_stop', expectAck: true})
+    g.apply(true, {kind: 'local_stop_failed'})
+    const restartTok = g.nextSnapshotToken()
+    assert.equal(g.syncSnapshot({core_id: 'core-b', stop_generation: 0, control_state: {stop_latched: false}}, restartTok), false)
+    assert.equal(g.apply(false, {kind: 'sse_clear', gen: 0, coreId: 'core-b'}), false)
+    assert.equal(states.includes(false), false)
+    const clearTok = g.clearToken()
+    assert.equal(g.apply(false, {...clearTok, gen: 0, coreId: 'core-b'}), true)
+    assert.equal(states.at(-1), false)
+  }
+
+  // R8-3: retired-core local_stop_ack while pending acts as failed STOP and allows explicit Clear at gen 0.
+  {
+    const states = []
+    const g = createStopStateGuard(v => states.push(v))
+    const initTok = g.nextSnapshotToken()
+    assert.equal(g.syncSnapshot({core_id: 'core-a', stop_generation: 0, control_state: {stop_latched: false}}, initTok), true)
+    states.length = 0
+    assert.equal(g.apply(true, {kind: 'local_stop', expectAck: true}), true)
+    assert.equal(g.observeCore('core-b'), true)
+    assert.equal(g.apply(true, {kind: 'local_stop_ack', gen: 1, coreId: 'core-a'}), false)
+    const pollTok = g.nextSnapshotToken()
+    assert.equal(g.syncSnapshot({core_id: 'core-b', stop_generation: 0, control_state: {stop_latched: false}}, pollTok), false)
+    assert.equal(states.includes(false), false)
+    const clearTok = g.clearToken()
+    assert.equal(g.apply(false, {...clearTok, gen: 0, coreId: 'core-b'}), true)
+    assert.equal(states.at(-1), false)
+  }
 })

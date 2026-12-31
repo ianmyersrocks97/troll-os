@@ -727,6 +727,13 @@ def _candidate_match_words(candidate: dict[str, Any]) -> set[str]:
     return words
 
 
+def _non_ascii_tokens(text: str) -> set[str]:
+    return {
+        ch for ch in _normalize_unicode(text).casefold()
+        if ord(ch) >= 128 and unicodedata.category(ch)[0] in ("L", "N", "S", "M")
+    }
+
+
 def resolve_clarification(
     reply_text: str,
     clarification_context: dict[str, Any],
@@ -771,30 +778,40 @@ def resolve_clarification(
     # Match by candidate label/category/keywords ONLY when every leftover word is in a small allowlist.
     reply_tokens = _tokens(cleaned)
     reply_words = [w.strip("'") for w in re.findall(r"[a-z0-9']+", cleaned.casefold()) if w.strip("'")]
+    reply_non_ascii = _non_ascii_tokens(cleaned)
     any_cand_overlap = False
     if reply_tokens and reply_words:
         hits = []
         for c in ctx["candidates"]:
-            overlap = len(reply_tokens & _tokens(f"{c['label']} {c['category']} {c['summary']}"))
+            cand_text = f"{c['label']} {c['category']} {c['summary']}"
+            overlap = len(reply_tokens & _tokens(cand_text))
             if overlap > 0:
                 any_cand_overlap = True
             cand_words = _candidate_match_words(c)
             if not cand_words:
                 continue
+            cand_non_ascii = _non_ascii_tokens(cand_text)
             matched = 0
-            leftover = False
-            for w in reply_words:
-                ws = w.removesuffix("s") if len(w) > 3 else w
-                if w in cand_words or ws in cand_words:
-                    matched += 1
-                elif w not in _SELECT_FILLER_WORDS:
-                    leftover = True
-                    break
+            leftover = bool(reply_non_ascii - cand_non_ascii)
+            if not leftover:
+                for w in reply_words:
+                    ws = w.removesuffix("s") if len(w) > 3 else w
+                    if w in cand_words or ws in cand_words:
+                        matched += 1
+                    elif w not in _SELECT_FILLER_WORDS:
+                        leftover = True
+                        break
             if matched > 0 and not leftover:
                 hits.append((matched, c))
         hits.sort(key=lambda pair: (-pair[0], pair[1]["index"]))
         if len(hits) == 1 or (len(hits) > 1 and hits[0][0] > hits[1][0]):
             return _resolved_choice(hits[0][1])
+
+    if reply_non_ascii and re.search(
+        r"(?:#|\b(?:option|choice|number|pick|item|one|two|three|four|five|six|first|second|third|fourth|fifth|sixth|[1-6](?:st|nd|rd|th)?)\b)",
+        low,
+    ):
+        any_cand_overlap = True
 
     # If the reply named a candidate with unapproved extra words, ask again rather than guessing or falling through.
     if any_cand_overlap:

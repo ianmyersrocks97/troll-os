@@ -486,6 +486,58 @@ class TrollGamepadTests(unittest.TestCase):
             )
         )
 
+        # R8-6: forward clock step with 2s idle ticks between press and read must NOT fire STOP.
+        keys.forget("gp_r8_a")
+        keys.set_clock_monotonic("gp_r8_a", False, now=100.00, realtime_now=epoch + 100.00)
+        self.assertFalse(keys.tick(100.00, realtime_now=epoch + 100.00))
+        self.assertFalse(
+            keys.feed(
+                "gp_r8_a",
+                ev(sk.EV_KEY, 708, 1, epoch + 101, 500_000) + ev(sk.EV_KEY, 711, 1, epoch + 101, 500_000),
+                now=101.70,
+                realtime_now=epoch + 102.20,
+            )
+        )
+        self.assertFalse(
+            keys.feed(
+                "gp_r8_a",
+                ev(sk.EV_KEY, 711, 0, epoch + 102, 900_000),
+                now=102.40,
+                realtime_now=epoch + 102.90,
+            )
+        )
+        for i in range(250):
+            dev = f"gp_r8_loop_{i}"
+            step_us = 250_000 + (i % 15) * 100_000
+            hold_us = 500_000 + (i % 12) * 50_000  # 0.50s .. 1.05s (< 1.20s)
+            delay_us = 50_000 + (i % 7) * 50_000
+            press_us = 1_500_000 + (i % 5) * 100_000
+            read_us = press_us + delay_us
+            rel_us = press_us + hold_us
+            base_us = 500 * 1_000_000
+            keys.forget(dev)
+            keys.set_clock_monotonic(dev, False, now=500.0, realtime_now=epoch + 500.0)
+            self.assertFalse(keys.tick(500.0, realtime_now=epoch + 500.0))
+            t_press_rt = epoch * 1_000_000 + base_us + press_us
+            t_rel_rt = epoch * 1_000_000 + base_us + rel_us + step_us
+            self.assertFalse(
+                keys.feed(
+                    dev,
+                    ev(sk.EV_KEY, 708, 1, t_press_rt // 1_000_000, t_press_rt % 1_000_000)
+                    + ev(sk.EV_KEY, 711, 1, t_press_rt // 1_000_000, t_press_rt % 1_000_000),
+                    now=(base_us + read_us) / 1_000_000,
+                    realtime_now=epoch + (base_us + read_us + step_us) / 1_000_000,
+                )
+            )
+            self.assertFalse(
+                keys.feed(
+                    dev,
+                    ev(sk.EV_KEY, 711, 0, t_rel_rt // 1_000_000, t_rel_rt % 1_000_000),
+                    now=(base_us + rel_us) / 1_000_000,
+                    realtime_now=epoch + (base_us + rel_us + step_us) / 1_000_000,
+                )
+            )
+
     def test_r3_clock_fallback_deferred_taps_monitor_and_safe_clarification(self):
         # H1 (R3): GamepadBridge normalizes realtime epoch timestamps when EVIOCSCLOCKID fails.
         stops = []
@@ -668,6 +720,56 @@ class TrollGamepadTests(unittest.TestCase):
             device_id="r7_b",
         )
         self.assertEqual(r7_stops, [])
+
+        # R8-6: forward clock step with 2s idle ticks between press and read in GamepadBridge must NOT fire STOP.
+        r8_stops = []
+        r8_b = tg.GamepadBridge(on_stop=lambda e: (r8_stops.append(e) or True), stop_hold_s=1.2)
+        r8_b.set_clock_monotonic("r8_a", False, now=100.00, realtime_now=epoch + 100.00)
+        r8_b.tick(100.00, realtime_now=epoch + 100.00)
+        r8_b.feed(
+            ev(tg.EV_KEY, 0x2C4, 1, epoch + 101, 500_000)
+            + ev(tg.EV_KEY, 0x2C7, 1, epoch + 101, 500_000)
+            + syn(epoch + 101, 500_000),
+            now=101.70,
+            realtime_now=epoch + 102.20,
+            device_id="r8_a",
+        )
+        r8_b.feed(
+            ev(tg.EV_KEY, 0x2C7, 0, epoch + 102, 900_000) + syn(epoch + 102, 900_000),
+            now=102.40,
+            realtime_now=epoch + 102.90,
+            device_id="r8_a",
+        )
+        self.assertEqual(r8_stops, [])
+        for i in range(250):
+            dev = f"r8_loop_{i}"
+            step_us = 250_000 + (i % 15) * 100_000
+            hold_us = 500_000 + (i % 12) * 50_000  # 0.50s .. 1.05s (< 1.20s)
+            delay_us = 50_000 + (i % 7) * 50_000
+            press_us = 1_500_000 + (i % 5) * 100_000
+            read_us = press_us + delay_us
+            rel_us = press_us + hold_us
+            base_us = 500 * 1_000_000
+            r8_b.set_clock_monotonic(dev, False, now=500.0, realtime_now=epoch + 500.0)
+            r8_b.tick(500.0, realtime_now=epoch + 500.0)
+            t_press_rt = epoch * 1_000_000 + base_us + press_us
+            t_rel_rt = epoch * 1_000_000 + base_us + rel_us + step_us
+            r8_b.feed(
+                ev(tg.EV_KEY, 0x2C4, 1, t_press_rt // 1_000_000, t_press_rt % 1_000_000)
+                + ev(tg.EV_KEY, 0x2C7, 1, t_press_rt // 1_000_000, t_press_rt % 1_000_000)
+                + syn(t_press_rt // 1_000_000, t_press_rt % 1_000_000),
+                now=(base_us + read_us) / 1_000_000,
+                realtime_now=epoch + (base_us + read_us + step_us) / 1_000_000,
+                device_id=dev,
+            )
+            r8_b.feed(
+                ev(tg.EV_KEY, 0x2C7, 0, t_rel_rt // 1_000_000, t_rel_rt % 1_000_000)
+                + syn(t_rel_rt // 1_000_000, t_rel_rt % 1_000_000),
+                now=(base_us + rel_us) / 1_000_000,
+                realtime_now=epoch + (base_us + rel_us + step_us) / 1_000_000,
+                device_id=dev,
+            )
+        self.assertEqual(r8_stops, [])
 
         # R7-7: P2 pressed or released inside an unfired STOP chord emits matched down/up events.
         p2_events = []

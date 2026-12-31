@@ -1,7 +1,7 @@
 {
  "file": "Pantheon.local.html",
- "bytes": 164677395,
- "sha256": "04f955b98e4d5184d28cfc1768bf77e44e9ebf366d4dbc3c1dcf05762dc4e7a7",
+ "bytes": 164677371,
+ "sha256": "d3dee85542124271aa6f01c33521a2c25a3cabfa2ef1a8dc8e55182d448571de",
  "inputs": {
   "alarm-games/blocks.js": "d18a77f8d78b7b15f699e1ca7c742b20ad737c9f5f89108606b33b57247e706b",
   "alarm-games/brick.js": "7df2e1738c6d4a6f90ab223d57d85338c129dc89a4c5fa0f95d5de4ed47bfd12",
@@ -18,7 +18,7 @@
   "card-springs.mjs": "1162bf0991210ba1f6773496120e543748e77fa6f6cf96b959b778216ba6f870",
   "circles.mjs": "548ad9ad9d031a092d2db878b0491b84505f73d974285ac0bec1c93f5af16068",
   "controls.mjs": "7928e0f41a5b9cc160e1eaa7ff07026f95bcb028ae0f741355c9f779de13220a",
-  "coordinator-client.mjs": "4e5e7863fe65f1a901bb663e97d47f30872fd73b4ae394572e8adec55c1721aa",
+  "coordinator-client.mjs": "23b83af2ff67bf7c9c84c0ed92661defa99e2afad0cc95ecbead4e4c2a96e69d",
   "creation-history.mjs": "53aa8936cae4103cf7f36698ad5863cd24b74708716ebdaa573c269ea0c986e3",
   "engine.mjs": "bc8261191444e0272b2bdf750352bda4fc683986b71480e0bf9d212716008f21",
   "fields.mjs": "1641f813b322607cacf17616e3a959f7284f82930258118f6feeb8351d18295b",

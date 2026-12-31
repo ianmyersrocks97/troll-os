@@ -44463,10 +44463,7 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 				knownCoreId = coreId;
 				knownStopGen = -1;
 				localStopGenFloor = pendingLocalStops > 0 ? 1 : -1;
-				if (pendingLocalStops === 0) {
-					awaitingLocalStop = false;
-					localStopFailed = false;
-				}
+				if (pendingLocalStops === 0) awaitingLocalStop = false;
 				return true;
 			}
 			if (knownCoreId === null) knownCoreId = coreId;
@@ -44491,7 +44488,13 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 			if (req?.kind === "local_stop_ack") {
 				if (pendingLocalStops > 0) pendingLocalStops--;
 				if (coreId && !syncCoreId(coreId)) {
-					if (pendingLocalStops === 0) awaitingLocalStop = false;
+					stopEventEpoch++;
+					clearEpoch++;
+					if (pendingLocalStops === 0) {
+						awaitingLocalStop = false;
+						localStopFailed = true;
+					}
+					if (req.notify !== false) onStopState?.(true);
 					return false;
 				}
 				stopEventEpoch++;
@@ -44499,7 +44502,7 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 				localStopFailed = false;
 				if (gen !== null) {
 					knownStopGen = Math.max(knownStopGen, gen);
-					localStopGenFloor = pendingLocalStops > 0 ? Math.max(localStopGenFloor, gen + 1) : Math.max(localStopGenFloor, gen);
+					if (pendingLocalStops === 0) localStopGenFloor = knownStopGen;
 				}
 				if (pendingLocalStops === 0) awaitingLocalStop = false;
 				if (req.notify !== false) onStopState?.(true);
@@ -44523,8 +44526,7 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 				localStopFailed = false;
 				if (gen !== null) {
 					knownStopGen = Math.max(knownStopGen, gen);
-					if (pendingLocalStops > 0) localStopGenFloor = Math.max(localStopGenFloor, gen + 1);
-					else {
+					if (pendingLocalStops === 0) {
 						if (gen >= localStopGenFloor) awaitingLocalStop = false;
 						localStopGenFloor = Math.max(localStopGenFloor, gen);
 					}

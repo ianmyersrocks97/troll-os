@@ -386,9 +386,6 @@ class GamepadBridge:
                     if ts + prev_off > fallback_us:
                         fwd_idx = idx
                         break
-            prev_last_us = dev.last_us
-            floor_candidates = [x for x in (prev_last_us, prev_sample_us) if x is not None]
-            floor_us = max(floor_candidates) if floor_candidates else None
             out: list[int] = []
             for idx, (sec, usec, _k, _c, _v) in enumerate(events):
                 if not (sec or usec):
@@ -403,7 +400,7 @@ class GamepadBridge:
                 elif prev_off is not None and curr_off < prev_off:
                     if fwd_idx is not None:
                         use_off = prev_off if idx < fwd_idx else curr_off
-                    elif floor_us is not None and ts + curr_off < floor_us and ts + prev_off <= fallback_us:
+                    elif ts + prev_off <= fallback_us:
                         use_off = prev_off
                     else:
                         use_off = curr_off
