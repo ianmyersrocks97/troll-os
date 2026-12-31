@@ -108,17 +108,58 @@ function fnv1aHex(str) {
   return (hash >>> 0).toString(16).padStart(8, '0')
 }
 
+const FIREARM_WORDS = Object.freeze([
+  'gun', 'guns', 'rifle', 'rifles', 'carbine', 'carbines',
+  'minigun', 'miniguns', 'rotary', 'gatling',
+  'pistol', 'pistols', 'revolver', 'revolvers',
+  'shotgun', 'shotguns', 'firearm', 'firearms', 'smg', 'blaster',
+])
+
+const ROTARY_WORDS = Object.freeze(['minigun', 'miniguns', 'rotary', 'gatling'])
+const PISTOL_WORDS = Object.freeze(['pistol', 'pistols', 'revolver', 'revolvers'])
+
+const FLAME_WORDS = Object.freeze([
+  'fire', 'fires', 'fireball', 'fireballs', 'flame', 'flames', 'flaming', 'blazing', 'inferno', 'ember', 'embers', 'flamethrower',
+])
+
+const COLOR_MODIFIERS = Object.freeze([
+  { words: ['blue', 'azure', 'cobalt', 'sapphire', 'cyan'], primary: '#38BDF8', secondary: '#E0F2FE', emissive: '#0284C7', edge: '#BAE6FD' },
+  { words: ['green', 'emerald', 'fel', 'acid', 'jade'], primary: '#22C55E', secondary: '#DCFCE7', emissive: '#16A34A', edge: '#86EFAC' },
+  { words: ['purple', 'violet', 'amethyst', 'magenta'], primary: '#A855F7', secondary: '#F3E8FF', emissive: '#9333EA', edge: '#D8B4FE' },
+  { words: ['gold', 'golden', 'yellow', 'sun'], primary: '#FACC15', secondary: '#FEF9C3', emissive: '#EAB308', edge: '#FDE047' },
+  { words: ['white', 'silver', 'holy', 'pure'], primary: '#E2E8F0', secondary: '#FFFFFF', emissive: '#CBD5E1', edge: '#FFFFFF' },
+])
+
+function inferColorOverride(lower) {
+  for (const mod of COLOR_MODIFIERS) {
+    if (hasAny(lower, mod.words)) return mod
+  }
+  return null
+}
+
 function inferPalette(lower) {
+  const colorOverride = inferColorOverride(lower)
   for (const rule of PALETTE_RULES) {
-    if (hasAny(lower, rule.words)) return rule
+    if (hasAny(lower, rule.words)) {
+      if (colorOverride) {
+        return {
+          ...rule,
+          primary: colorOverride.primary,
+          secondary: colorOverride.secondary,
+          emissive: colorOverride.emissive,
+          edge: colorOverride.edge,
+        }
+      }
+      return rule
+    }
   }
   return {
     name: 'arcane',
-    primary: '#38BDF8',
-    secondary: '#E0F2FE',
-    emissive: '#0EA5E9',
+    primary: colorOverride?.primary || '#38BDF8',
+    secondary: colorOverride?.secondary || '#E0F2FE',
+    emissive: colorOverride?.emissive || '#0EA5E9',
     metal: '#E2E8F0',
-    edge: '#7DD3FC',
+    edge: colorOverride?.edge || '#7DD3FC',
     defaultElement: 'FORCE',
   }
 }
@@ -154,6 +195,8 @@ function splitPromptIntoClauses(prompt) {
 function classifyClause(clause, index, globalLower) {
   const c = clause.toLowerCase()
   const hasBeam = hasAny(c, ['beam', 'beams', 'laser', 'lasers', 'ray', 'rays', 'torrent', 'breath', 'cannon'])
+  const hasFirearm = hasAny(c, FIREARM_WORDS)
+  const hasFlame = hasAny(c, FLAME_WORDS)
   const hasConstruct = hasAny(c, [
     'katana', 'katanas', 'blade', 'blades', 'sword', 'swords',
     'spear', 'spears', 'lance', 'lances',
@@ -169,20 +212,52 @@ function classifyClause(clause, index, globalLower) {
   const hasRing = hasAny(c, ['ring', 'circle', 'surround', 'surrounding'])
   const hasAround = hasAny(c, ['around me', 'around', 'orbit', 'orbiting', 'swirl', 'swirling', 'summon', 'summons', 'gather'])
   const hasBurst = hasAny(c, ['explode', 'explosion', 'detonate', 'nova', 'shockwave', 'slam', 'burst', 'black hole', 'impact', 'singularity', 'thunderbolt', 'thunderbolts', 'meteor', 'meteors'])
-  const hasLarge = hasAny(c, ['large', 'giant', 'massive', 'standing', 'towering', 'colossal'])
+  const hasLarge = hasAny(c, ['large', 'giant', 'massive', 'standing', 'towering', 'colossal', 'heavy'])
 
   const particleShape = inferParticleShape(`${c} ${globalLower}`)
   const constructShape = inferConstructShape(c)
 
   // 1. Beams take strict precedence over directional words like "forward"
-  if (hasBeam) {
+  if (hasBeam && !hasFirearm) {
     return {
       kind: 'BEAM_CHANNEL',
       spatial: 'FORWARD_CONE',
       direction: 'forward',
       particleShape,
       slicing: hasSlice,
+      structuralClass: 'elemental_fluid',
       label: `Stage ${index + 1}: Channeled Beam`,
+    }
+  }
+
+  // 1b. Manufactured firearms / rotary cannons (Case Study B & Composite Section 7)
+  if (hasFirearm) {
+    const isRotary = hasAny(c, ROTARY_WORDS)
+    const isPistol = hasAny(c, PISTOL_WORDS)
+    const weaponVariant = isRotary ? 'rotary' : isPistol ? 'pistol' : 'rifle'
+    const rigTemplate = isRotary ? 'firearm_rotary_v1' : isPistol ? 'firearm_pistol_v1' : 'firearm_rifle_v1'
+    const hasAttachedFlame = hasFlame || hasAny(c, ['shoots', 'firing', 'spits', 'blasts', 'sprays'])
+    return {
+      kind: 'CONJURED_RIG',
+      spatial: 'FORWARD_AIM',
+      weaponVariant,
+      rigTemplate,
+      particleShape: hasFlame ? 'orb' : particleShape,
+      slicing: false,
+      attachedEmitter: hasAttachedFlame
+        ? {
+            attachSocket: 'bone_barrel_tip',
+            kind: hasFlame ? 'flame_stream' : 'muzzle_burst',
+            structuralClass: 'elemental_fluid',
+            rigTemplate: 'procedural_flame_cone',
+            silhouetteLock: 0.1,
+            seamHardness: 0.0,
+            allowStyleSteppedFPS: true,
+          }
+        : null,
+      structuralClass: 'manufactured_rigid',
+      scale: hasLarge ? 1.25 : 1.0,
+      label: `Stage ${index + 1}: Conjured ${isRotary ? 'Rotary Minigun' : isPistol ? 'Tactical Pistol' : 'Tactical Firearm'}`,
     }
   }
 
@@ -198,7 +273,21 @@ function classifyClause(clause, index, globalLower) {
       count: isWall ? 6 : hasLarge ? 12 : 8,
       scale: hasLarge ? 1.35 : 1.0,
       slicing: hasSlice,
+      structuralClass: isWall || constructShape === 'blade' ? 'manufactured_rigid' : 'arcane_construct',
       label: `Stage ${index + 1}: ${hasLarge ? 'Large ' : ''}${isWall ? 'Construct Wall' : constructShape === 'blade' ? 'Standing Blades' : constructShape === 'spear' ? 'Rising Spears' : 'Construct Array'}`,
+    }
+  }
+
+  // 2b. Standalone elemental flame plume/stream (Case Study A: Flickering Flame / Knitted Fire)
+  if (hasFlame && !hasAround && !hasBurst && !hasSlice && hasAny(c, ['flicker', 'flickering', 'stream', 'plume', 'jet', 'knitted', 'knit', 'tongue', 'fire', 'flame'])) {
+    return {
+      kind: 'ELEMENTAL_FLAME',
+      spatial: hasDirection ? 'FORWARD_CONE' : 'AROUND_CASTER',
+      direction: hasDirection ? 'forward' : 'upward',
+      particleShape: 'orb',
+      slicing: false,
+      structuralClass: 'elemental_fluid',
+      label: `Stage ${index + 1}: Elemental Flame Plume`,
     }
   }
 
@@ -249,10 +338,17 @@ function classifyClause(clause, index, globalLower) {
 
 function buildGeneratedTitle(palette, stages) {
   const prefix = palette.name.charAt(0).toUpperCase() + palette.name.slice(1)
+  const rigStage = stages.find(s => s.kind === 'CONJURED_RIG')
+  const hasFlameStage = stages.some(s => s.kind === 'ELEMENTAL_FLAME')
   const hasBlades = stages.some(s => s.kind === 'CONSTRUCT_ARRAY' && s.constructShape === 'blade')
   const hasWall = stages.some(s => s.kind === 'CONSTRUCT_ARRAY' && s.spatial === 'FORWARD_WALL')
   const hasBeam = stages.some(s => s.kind === 'BEAM_CHANNEL')
   const hasSwarm = stages.some(s => s.kind === 'DIRECTIONAL_SWARM')
+  if (rigStage) {
+    const gunName = rigStage.weaponVariant === 'rotary' ? 'Rotary Minigun' : rigStage.weaponVariant === 'pistol' ? 'Tactical Pistol' : 'Tactical Carbine'
+    return rigStage.attachedEmitter ? `${prefix} ${gunName} (${stages.length}-Stage)` : `Conjured ${gunName} (${stages.length}-Stage)`
+  }
+  if (hasFlameStage) return `${prefix} Flame Stream (${stages.length}-Stage)`
   if (hasBlades && hasSwarm) return `${prefix} Blade Swarm (${stages.length}-Stage)`
   if (hasBeam) return `${prefix} Beam Channel (${stages.length}-Stage)`
   if (hasWall) return `${prefix} Wall Construct (${stages.length}-Stage)`
@@ -320,12 +416,12 @@ export function compileNaturalLanguagePower(prompt, { vramParticleCap = 400 } = 
   if (hasAny(lower, ['lightning', 'thunder', 'thunderbolt', 'thunderbolts', 'shock', 'volt', 'volts', 'plasma', 'electric'])) {
     tokens.push('LIGHTNING')
   }
-  if (hasAny(lower, ['katana', 'katanas', 'blade', 'blades', 'sword', 'swords', 'razor', 'slice', 'slicing', 'pieces', 'shred', 'force', 'black hole', 'gravity'])) {
+  if (hasAny(lower, ['katana', 'katanas', 'blade', 'blades', 'sword', 'swords', 'razor', 'slice', 'slicing', 'pieces', 'shred', 'force', 'black hole', 'gravity', ...FIREARM_WORDS])) {
     tokens.push('FORCE')
   }
   if (tokens.length === 0) tokens.push(palette.defaultElement)
 
-  if (hasAny(lower, ['summon', 'summons', 'katana', 'katanas', 'blade', 'blades', 'sword', 'swords', 'millions', 'thousands', 'swarm'])) {
+  if (hasAny(lower, ['summon', 'summons', 'conjure', 'conjures', 'katana', 'katanas', 'blade', 'blades', 'sword', 'swords', 'millions', 'thousands', 'swarm', ...FIREARM_WORDS])) {
     tokens.push('SUMMON')
   }
   if (hasAny(lower, ['slice', 'slicing', 'slash', 'slashing', 'razor', 'storm', 'swarm', 'arc', 'wave', 'waves'])) {
@@ -372,12 +468,113 @@ export function compileNaturalLanguagePower(prompt, { vramParticleCap = 400 } = 
     voxelOp = { action: 'CARVE_CYLINDER', radius: 3.0, max_range: 24 }
   }
 
+  // Derive style-invariant structuralClass, structuralProfile, kineticProfile, styleOverrides & compositeParts
+  const rigStage = stages.find(s => s.kind === 'CONJURED_RIG')
+  const flameStage = stages.find(s => s.kind === 'ELEMENTAL_FLAME')
+  const wallOrBladeStage = stages.find(s => s.kind === 'CONSTRUCT_ARRAY' && (s.spatial === 'FORWARD_WALL' || s.constructShape === 'blade'))
+  const hasFlameTokens = hasAny(lower, FLAME_WORDS)
+
+  let structuralClass = compiled.structuralClass || 'arcane_construct'
+  let structuralProfile = compiled.structuralProfile
+  let kineticProfile = compiled.kineticProfile
+  let styleOverrides = compiled.styleOverrides || {}
+  const compositeParts = []
+
+  if (rigStage) {
+    const isRotary = rigStage.weaponVariant === 'rotary'
+    structuralClass = 'manufactured_rigid'
+    structuralProfile = {
+      rigTemplate: rigStage.rigTemplate,
+      silhouetteLock: isRotary ? 0.95 : 0.92,
+      seamHardness: 0.95,
+      allowStyleSteppedFPS: false,
+    }
+    kineticProfile = {
+      idle: { type: 'micro_hover_stabilized', amplitude: 0.01 },
+      fire: {
+        recoilCurve: isRotary ? 'rotary_continuous' : 'snappy_damped_spring',
+        slideBlowbackDist: isRotary ? 0.05 : 0.08,
+        muzzleFlashPrimitive: 'elemental_burst_short',
+        ejectCasings: true,
+        rotaryRpm: isRotary ? 1800 : 0,
+        fireRateHz: isRotary ? 12.0 : 4.2,
+      },
+    }
+    styleOverrides = {
+      stepped_clay: { maxWobbleDisplacement: 0.002 },
+      clay: { maxWobbleDisplacement: 0.002 },
+      braided_cord: { stitchGaugeMultiplier: 2.5 },
+      knit: { stitchGaugeMultiplier: 2.5 },
+    }
+    if (rigStage.attachedEmitter) {
+      compositeParts.push({
+        partId: hasFlameTokens ? 'secondary_flame_emitter' : 'secondary_muzzle_emitter',
+        role: 'secondary_emitter',
+        attachSocket: rigStage.attachedEmitter.attachSocket || 'bone_barrel_tip',
+        structuralClass: 'elemental_fluid',
+        structuralProfile: {
+          rigTemplate: 'procedural_flame_cone',
+          silhouetteLock: 0.1,
+          seamHardness: 0.0,
+          allowStyleSteppedFPS: true,
+        },
+        kineticProfile: {
+          active: {
+            advectionSpeed: 4.2,
+            curlNoiseFrequency: 2.6,
+            flickerFrequencies: [11.0, 17.3],
+            tipPinchOff: true,
+          },
+        },
+        primaryColor: palette.primary,
+        coreColor: palette.secondary,
+      })
+    }
+  } else if (flameStage || (hasFlameTokens && !wallOrBladeStage)) {
+    structuralClass = 'elemental_fluid'
+    structuralProfile = {
+      rigTemplate: 'procedural_flame_cone',
+      silhouetteLock: 0.15,
+      seamHardness: 0.0,
+      allowStyleSteppedFPS: true,
+    }
+    kineticProfile = {
+      active: {
+        advectionSpeed: 3.8,
+        curlNoiseFrequency: 2.4,
+        flickerFrequencies: [11.0, 17.3],
+        tipPinchOff: true,
+      },
+    }
+    styleOverrides = {}
+  } else if (wallOrBladeStage) {
+    structuralClass = 'manufactured_rigid'
+    structuralProfile = {
+      rigTemplate: wallOrBladeStage.constructShape === 'blade' ? 'manufactured_blade_v1' : 'manufactured_shield_v1',
+      silhouetteLock: 0.9,
+      seamHardness: 0.92,
+      allowStyleSteppedFPS: false,
+    }
+    kineticProfile = {
+      idle: { type: 'micro_hover_stabilized', amplitude: 0.01 },
+    }
+    styleOverrides = {
+      stepped_clay: { maxWobbleDisplacement: 0.004 },
+      braided_cord: { stitchGaugeMultiplier: 2.2 },
+    }
+  }
+
   return {
     ...compiled,
     spell_id: uniqueId,
     signature: `${compiled.signature}#${promptHash}`,
     display_name: displayName,
     prompt_source: rawPrompt,
+    structuralClass,
+    structuralProfile,
+    kineticProfile,
+    styleOverrides,
+    compositeParts,
     vfx_threejs: {
       ...compiled.vfx_threejs,
       shader_preset: 'stage_choreography',
@@ -401,9 +598,76 @@ export function compileNaturalLanguagePower(prompt, { vramParticleCap = 400 } = 
         edge: palette.edge,
       },
       instancedParticleBudget: Math.min(safeCap, 400),
+      structuralClass,
+      structuralProfile,
+      kineticProfile,
+      styleOverrides,
+      compositeParts,
       stages,
     },
   }
+}
+
+function toSnakeStructuralProfile(sp) {
+  if (!sp) return undefined
+  return {
+    rig_template: sp.rigTemplate || sp.rig_template || 'procedural_orb',
+    silhouette_lock: Number(sp.silhouetteLock ?? sp.silhouette_lock ?? 0.5),
+    seam_hardness: Number(sp.seamHardness ?? sp.seam_hardness ?? 0.5),
+    allow_style_stepped_fps: Boolean(sp.allowStyleSteppedFPS ?? sp.allow_style_stepped_fps ?? true),
+  }
+}
+
+function toSnakeKineticProfile(kp) {
+  if (!kp || typeof kp !== 'object') return undefined
+  const out = {}
+  if (kp.idle) {
+    out.idle = {
+      type: kp.idle.type || 'micro_hover_stabilized',
+      amplitude: Number(kp.idle.amplitude ?? 0.01),
+    }
+  }
+  if (kp.fire) {
+    out.fire = {
+      recoil_curve: kp.fire.recoilCurve || kp.fire.recoil_curve || 'snappy_damped_spring',
+      slide_blowback_dist: Number(kp.fire.slideBlowbackDist ?? kp.fire.slide_blowback_dist ?? 0.08),
+      muzzle_flash_primitive: kp.fire.muzzleFlashPrimitive || kp.fire.muzzle_flash_primitive || 'elemental_burst_short',
+      eject_casings: Boolean(kp.fire.ejectCasings ?? kp.fire.eject_casings ?? true),
+      rotary_rpm: Number(kp.fire.rotaryRpm ?? kp.fire.rotary_rpm ?? 0),
+      fire_rate_hz: Number(kp.fire.fireRateHz ?? kp.fire.fire_rate_hz ?? 4.2),
+    }
+  }
+  if (kp.active) {
+    out.active = {
+      advection_speed: Number(kp.active.advectionSpeed ?? kp.active.advection_speed ?? 3.8),
+      curl_noise_frequency: Number(kp.active.curlNoiseFrequency ?? kp.active.curl_noise_frequency ?? 2.4),
+      flicker_frequencies: Array.isArray(kp.active.flickerFrequencies || kp.active.flicker_frequencies)
+        ? [...(kp.active.flickerFrequencies || kp.active.flicker_frequencies)]
+        : [11.0, 17.3],
+      tip_pinch_off: Boolean(kp.active.tipPinchOff ?? kp.active.tip_pinch_off ?? true),
+    }
+  }
+  return Object.keys(out).length > 0 ? out : undefined
+}
+
+function toSnakeStyleOverrides(overrides) {
+  if (!overrides || typeof overrides !== 'object') return undefined
+  const out = {}
+  for (const [k, v] of Object.entries(overrides)) {
+    if (!v || typeof v !== 'object') continue
+    const entry = {}
+    if (Number.isFinite(v.maxWobbleDisplacement ?? v.max_wobble_displacement)) {
+      entry.max_wobble_displacement = Number(v.maxWobbleDisplacement ?? v.max_wobble_displacement)
+    }
+    if (Number.isFinite(v.stitchGaugeMultiplier ?? v.stitch_gauge_multiplier)) {
+      entry.stitch_gauge_multiplier = Number(v.stitchGaugeMultiplier ?? v.stitch_gauge_multiplier)
+    }
+    if (Number.isFinite(v.deformationBudget ?? v.deformation_budget)) {
+      entry.deformation_budget = Number(v.deformationBudget ?? v.deformation_budget)
+    }
+    if (Object.keys(entry).length > 0) out[k] = entry
+  }
+  return Object.keys(out).length > 0 ? out : undefined
 }
 
 /**
@@ -418,7 +682,7 @@ export function toNativeGrimoireSpell(compiled) {
   const form = Array.isArray(c.forms) && c.forms.length > 0 ? c.forms[0] : c.form || 'WAVE'
   const statusType = Array.isArray(m.status_effects) && m.status_effects.length > 0 ? m.status_effects[0] : 'KNOCKBACK'
 
-  return {
+  const doc = {
     $schema: 'https://hexgenieos.local/schemas/spell-v1.json',
     spell_id: compiled.spell_id,
     display_name: compiled.display_name || compiled.spell_id,
@@ -465,4 +729,30 @@ export function toNativeGrimoireSpell(compiled) {
       max_range: vx.max_range ?? 20,
     },
   }
+
+  if (compiled.structuralClass) doc.structural_class = compiled.structuralClass
+  const sp = toSnakeStructuralProfile(compiled.structuralProfile)
+  if (sp) doc.structural_profile = sp
+  const kp = toSnakeKineticProfile(compiled.kineticProfile)
+  if (kp) doc.kinetic_profile = kp
+  const so = toSnakeStyleOverrides(compiled.styleOverrides)
+  if (so) doc.style_overrides = so
+  if (Array.isArray(compiled.compositeParts) && compiled.compositeParts.length > 0) {
+    doc.composite_parts = compiled.compositeParts.map(part => {
+      const p = {
+        part_id: part.partId || part.part_id || 'secondary_emitter',
+        role: part.role || 'secondary_emitter',
+        attach_socket: part.attachSocket || part.attach_socket || 'bone_barrel_tip',
+        structural_class: part.structuralClass || part.structural_class || 'elemental_fluid',
+        structural_profile: toSnakeStructuralProfile(part.structuralProfile || part.structural_profile),
+      }
+      const pkp = toSnakeKineticProfile(part.kineticProfile || part.kinetic_profile)
+      if (pkp) p.kinetic_profile = pkp
+      if (part.primaryColor) p.primary_color = part.primaryColor
+      if (part.coreColor) p.core_color = part.coreColor
+      return p
+    })
+  }
+
+  return doc
 }

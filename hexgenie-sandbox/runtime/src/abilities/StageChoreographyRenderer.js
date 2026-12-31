@@ -1,6 +1,14 @@
 import * as THREE from 'three'
+import {
+  buildFirearmRig,
+  buildFlameMesh,
+  packManufacturedHardSurfaceMask,
+  packStructMask,
+} from './StructuralProfile.js'
+import { stepFirearmKinetics, stepFlameKinetics } from './KineticPass.js'
 
 function createParticleGeometry(shapeKind) {
+  let geo
   if (shapeKind === 'petal') {
     const shape = new THREE.Shape()
     shape.moveTo(0, -0.15)
@@ -10,12 +18,18 @@ function createParticleGeometry(shapeKind) {
     shape.lineTo(-0.015, 0.075)
     shape.lineTo(-0.08, 0.13)
     shape.quadraticCurveTo(-0.115, -0.02, 0, -0.15)
-    return new THREE.ShapeGeometry(shape, 4)
+    geo = new THREE.ShapeGeometry(shape, 4)
+  } else if (shapeKind === 'shard') {
+    geo = new THREE.OctahedronGeometry(0.12, 0)
+  } else {
+    geo = new THREE.IcosahedronGeometry(0.09, 0)
   }
-  if (shapeKind === 'shard') {
-    return new THREE.OctahedronGeometry(0.12, 0)
-  }
-  return new THREE.IcosahedronGeometry(0.09, 0)
+  return packStructMask(geo, {
+    silhouetteLock: shapeKind === 'shard' ? 0.55 : 0.15,
+    kineticEnergy: 0.7,
+    seamHardness: shapeKind === 'shard' ? 0.7 : 0.1,
+    elementalPhase: 0.65,
+  })
 }
 
 function createConstructMesh(constructShape, materials) {
@@ -33,6 +47,7 @@ function createConstructMesh(constructShape, materials) {
       pos.setX(i, pos.getX(i) * Math.max(0.05, taperX) + curve)
     }
     bladeGeo.computeVertexNormals()
+    packManufacturedHardSurfaceMask(bladeGeo, { silhouetteLock: 0.92, seamHardness: 0.95, creaseLockAll: true })
     const blade = new THREE.Mesh(bladeGeo, materials.metalMat)
     blade.position.y = 2.02
     blade.castShadow = true
@@ -47,16 +62,19 @@ function createConstructMesh(constructShape, materials) {
       ePos.setX(i, ePos.getX(i) + curve)
     }
     edgeGeo.computeVertexNormals()
+    packManufacturedHardSurfaceMask(edgeGeo, { silhouetteLock: 0.96, seamHardness: 0.98, creaseLockAll: true })
     const edge = new THREE.Mesh(edgeGeo, materials.edgeMat)
     edge.position.set(0.08, 2.02, 0)
     group.add(edge)
 
     const guardGeo = new THREE.CylinderGeometry(0.24, 0.24, 0.06, 16)
+    packManufacturedHardSurfaceMask(guardGeo, { silhouetteLock: 0.9, seamHardness: 0.9, creaseLockAll: true })
     const guard = new THREE.Mesh(guardGeo, materials.guardMat)
     guard.position.y = 0.65
     group.add(guard)
 
     const hiltGeo = new THREE.CylinderGeometry(0.08, 0.09, 0.64, 10)
+    packManufacturedHardSurfaceMask(hiltGeo, { silhouetteLock: 0.85, seamHardness: 0.75, creaseLockAll: false })
     const hilt = new THREE.Mesh(hiltGeo, materials.hiltMat)
     hilt.position.y = 0.32
     group.add(hilt)
@@ -64,16 +82,19 @@ function createConstructMesh(constructShape, materials) {
     geometries.push(bladeGeo, edgeGeo, guardGeo, hiltGeo)
   } else if (constructShape === 'spear') {
     const shaftGeo = new THREE.CylinderGeometry(0.055, 0.065, 2.5, 10)
+    packManufacturedHardSurfaceMask(shaftGeo, { silhouetteLock: 0.9, seamHardness: 0.85, creaseLockAll: true })
     const shaft = new THREE.Mesh(shaftGeo, materials.hiltMat)
     shaft.position.y = 1.25
     shaft.castShadow = true
     const tipGeo = new THREE.ConeGeometry(0.2, 1.0, 8)
+    packManufacturedHardSurfaceMask(tipGeo, { silhouetteLock: 0.95, seamHardness: 0.95, creaseLockAll: true })
     const tip = new THREE.Mesh(tipGeo, materials.metalMat)
     tip.position.y = 2.95
     group.add(shaft, tip)
     geometries.push(shaftGeo, tipGeo)
   } else {
-    const pillarGeo = new THREE.BoxGeometry(0.85, 2.8, 0.85)
+    const pillarGeo = new THREE.BoxGeometry(0.85, 2.8, 0.85, 3, 4, 3)
+    packManufacturedHardSurfaceMask(pillarGeo, { silhouetteLock: 0.86, seamHardness: 0.9, flatFaceSeamHardness: 0.25 })
     const pillar = new THREE.Mesh(pillarGeo, materials.metalMat)
     pillar.position.y = 1.4
     pillar.castShadow = true
@@ -83,6 +104,7 @@ function createConstructMesh(constructShape, materials) {
 
   const runeGeo = new THREE.RingGeometry(0.42, 0.64, 24)
   runeGeo.rotateX(-Math.PI / 2)
+  packStructMask(runeGeo, { silhouetteLock: 0.4, kineticEnergy: 0.8, seamHardness: 0.5, elementalPhase: 0.8 })
   const rune = new THREE.Mesh(runeGeo, materials.runeMat)
   rune.position.y = 0.03
   group.add(rune)
@@ -111,10 +133,11 @@ function stageEnvelope(p, stage) {
  * InstancedMesh GPU buffers on completion/eviction/dispose.
  */
 export class StageChoreographyRenderer {
-  constructor(scene, { maxConcurrent = 2, vramParticleCap = 400 } = {}) {
+  constructor(scene, { maxConcurrent = 2, vramParticleCap = 400, styleAdapter = null } = {}) {
     this.scene = scene
     this.maxConcurrent = Math.max(1, maxConcurrent)
     this.vramParticleCap = Math.max(1, Math.min(400, Number(vramParticleCap) || 400))
+    this.styleAdapter = styleAdapter
     this._root = new THREE.Group()
     this._root.name = 'StageChoreographyLayer'
     if (this.scene) this.scene.add(this._root)
@@ -158,6 +181,11 @@ export class StageChoreographyRenderer {
       particleCount: latest.particleCount,
       primaryColor: latest.palette.primary,
       emissiveColor: latest.palette.emissive,
+      structuralClass: latest.structuralClass,
+      hasConjuredRig: Boolean(latest.conjuredRig),
+      hasFlamePlume: Boolean(latest.flamePlume),
+      firearmState: latest.firearmState ? { ...latest.firearmState } : null,
+      flameState: latest.flameState ? { ...latest.flameState } : null,
       weights: { ...latest.weights },
     }
   }
@@ -200,21 +228,52 @@ export class StageChoreographyRenderer {
 
     const ownedGeometries = []
     const ownedMaterials = []
+    const trackedStyleMaterials = []
+
+    const structuralProfile = compiledSpell.structuralProfile || choreo.structuralProfile || {}
+    const kineticProfile = compiledSpell.kineticProfile || choreo.kineticProfile || {}
+    const styleOverrides = compiledSpell.styleOverrides || choreo.styleOverrides || {}
+    const structuralClass = compiledSpell.structuralClass || choreo.structuralClass || 'arcane_construct'
+
+    const makeStyleMat = (opts, fallbackMatFn) => {
+      if (this.styleAdapter) {
+        const m = this.styleAdapter.createMaterial(opts)
+        ownedMaterials.push(m)
+        trackedStyleMaterials.push(m)
+        return m
+      }
+      const m = fallbackMatFn()
+      ownedMaterials.push(m)
+      return m
+    }
 
     const particleShape = choreo.stages.find(s => s.particleShape)?.particleShape || 'orb'
     const particleGeo = createParticleGeometry(particleShape)
-    const particleMat = new THREE.MeshStandardMaterial({
-      color: 0xffffff,
-      emissive: emissiveColor,
-      emissiveIntensity: 0.75,
-      roughness: 0.26,
-      metalness: 0.18,
-      side: THREE.DoubleSide,
-      transparent: true,
-      opacity: 0.96,
-    })
+    const particleMat = makeStyleMat(
+      {
+        primitiveType: 'sphere',
+        structuralProfile,
+        kineticProfile,
+        styleOverrides,
+        primaryColor: palette.primary || '#38BDF8',
+        secondaryColor: palette.secondary || '#E0F2FE',
+        transparent: true,
+        side: THREE.DoubleSide,
+        opacity: 0.96,
+      },
+      () =>
+        new THREE.MeshStandardMaterial({
+          color: 0xffffff,
+          emissive: emissiveColor,
+          emissiveIntensity: 0.75,
+          roughness: 0.26,
+          metalness: 0.18,
+          side: THREE.DoubleSide,
+          transparent: true,
+          opacity: 0.96,
+        }),
+    )
     ownedGeometries.push(particleGeo)
-    ownedMaterials.push(particleMat)
 
     const instancedParticles = new THREE.InstancedMesh(particleGeo, particleMat, particleCount)
     instancedParticles.frustumCulled = false
@@ -243,14 +302,26 @@ export class StageChoreographyRenderer {
     if (instancedParticles.instanceColor) instancedParticles.instanceColor.needsUpdate = true
     group.add(instancedParticles)
 
-    // Shared construct materials
-    const metalMat = new THREE.MeshStandardMaterial({
-      color: metalColor,
-      metalness: 0.88,
-      roughness: 0.16,
-      emissive: emissiveColor,
-      emissiveIntensity: 0.18,
-    })
+    // Shared construct materials (routed through StyleVFXAdapter when active)
+    const metalMat = makeStyleMat(
+      {
+        primitiveType: 'manufactured',
+        structuralProfile,
+        kineticProfile,
+        styleOverrides,
+        primaryColor: palette.metal || '#E2E8F0',
+        secondaryColor: palette.edge || '#FFFFFF',
+        transparent: false,
+      },
+      () =>
+        new THREE.MeshStandardMaterial({
+          color: metalColor,
+          metalness: 0.88,
+          roughness: 0.16,
+          emissive: emissiveColor,
+          emissiveIntensity: 0.18,
+        }),
+    )
     const edgeMat = new THREE.MeshBasicMaterial({ color: edgeColor, transparent: true, opacity: 0.92 })
     const guardMat = new THREE.MeshStandardMaterial({
       color: 0xf59e0b,
@@ -268,7 +339,7 @@ export class StageChoreographyRenderer {
       depthWrite: false,
       side: THREE.DoubleSide,
     })
-    ownedMaterials.push(metalMat, edgeMat, guardMat, hiltMat, runeMat)
+    ownedMaterials.push(edgeMat, guardMat, hiltMat, runeMat)
 
     // Build constructs for EVERY CONSTRUCT_ARRAY stage (supports repeated stages & any stage order!)
     const constructGroups = []
@@ -344,20 +415,38 @@ export class StageChoreographyRenderer {
     let beamRig = null
     if (choreo.stages.some(s => s.kind === 'BEAM_CHANNEL')) {
       const beamLen = 18
-      const outerGeo = new THREE.CylinderGeometry(0.42, 0.58, beamLen, 18, 1, true)
+      const outerGeo = new THREE.CylinderGeometry(0.42, 0.58, beamLen, 18, 8, true)
       outerGeo.rotateX(Math.PI / 2)
       outerGeo.translate(0, 0, -beamLen * 0.5 - 0.6)
-      const innerGeo = new THREE.CylinderGeometry(0.16, 0.24, beamLen, 14, 1, true)
+      packStructMask(outerGeo, { silhouetteLock: 0.25, kineticEnergy: 0.9, seamHardness: 0.1, elementalPhase: 0.8 })
+      const innerGeo = new THREE.CylinderGeometry(0.16, 0.24, beamLen, 14, 6, true)
       innerGeo.rotateX(Math.PI / 2)
       innerGeo.translate(0, 0, -beamLen * 0.5 - 0.6)
-      const outerMat = new THREE.MeshBasicMaterial({
-        color: primaryColor,
-        transparent: true,
-        opacity: 0,
-        blending: THREE.AdditiveBlending,
-        depthWrite: false,
-        side: THREE.DoubleSide,
-      })
+      packStructMask(innerGeo, { silhouetteLock: 0.45, kineticEnergy: 1.0, seamHardness: 0.2, elementalPhase: 1.0 })
+      const outerMat = makeStyleMat(
+        {
+          primitiveType: 'beam',
+          structuralProfile,
+          kineticProfile,
+          styleOverrides,
+          primaryColor: palette.primary || '#38BDF8',
+          secondaryColor: palette.secondary || '#E0F2FE',
+          transparent: true,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false,
+          side: THREE.DoubleSide,
+          opacity: 0.0,
+        },
+        () =>
+          new THREE.MeshBasicMaterial({
+            color: primaryColor,
+            transparent: true,
+            opacity: 0,
+            blending: THREE.AdditiveBlending,
+            depthWrite: false,
+            side: THREE.DoubleSide,
+          }),
+      )
       const innerMat = new THREE.MeshBasicMaterial({
         color: secondaryColor,
         transparent: true,
@@ -367,7 +456,7 @@ export class StageChoreographyRenderer {
         side: THREE.DoubleSide,
       })
       ownedGeometries.push(outerGeo, innerGeo)
-      ownedMaterials.push(outerMat, innerMat)
+      ownedMaterials.push(innerMat)
       const beamGroup = new THREE.Group()
       beamGroup.position.y = 1.5
       beamGroup.add(new THREE.Mesh(outerGeo, outerMat), new THREE.Mesh(innerGeo, innerMat))
@@ -381,14 +470,31 @@ export class StageChoreographyRenderer {
     if (choreo.stages.some(s => s.kind === 'RADIAL_BURST')) {
       const ringGeo = new THREE.TorusGeometry(1.0, 0.14, 12, 36)
       ringGeo.rotateX(Math.PI / 2)
+      packStructMask(ringGeo, { silhouetteLock: 0.2, kineticEnergy: 1.0, seamHardness: 0.1, elementalPhase: 0.85 })
       const sphereGeo = new THREE.SphereGeometry(0.85, 20, 14)
-      const ringMat = new THREE.MeshBasicMaterial({
-        color: primaryColor,
-        transparent: true,
-        opacity: 0,
-        blending: THREE.AdditiveBlending,
-        depthWrite: false,
-      })
+      packStructMask(sphereGeo, { silhouetteLock: 0.18, kineticEnergy: 0.9, seamHardness: 0.05, elementalPhase: 0.9 })
+      const ringMat = makeStyleMat(
+        {
+          primitiveType: 'impact',
+          structuralProfile,
+          kineticProfile,
+          styleOverrides,
+          primaryColor: palette.primary || '#38BDF8',
+          secondaryColor: palette.secondary || '#E0F2FE',
+          transparent: true,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false,
+          opacity: 0.0,
+        },
+        () =>
+          new THREE.MeshBasicMaterial({
+            color: primaryColor,
+            transparent: true,
+            opacity: 0,
+            blending: THREE.AdditiveBlending,
+            depthWrite: false,
+          }),
+      )
       const sphereMat = new THREE.MeshBasicMaterial({
         color: secondaryColor,
         transparent: true,
@@ -398,7 +504,7 @@ export class StageChoreographyRenderer {
         wireframe: true,
       })
       ownedGeometries.push(ringGeo, sphereGeo)
-      ownedMaterials.push(ringMat, sphereMat)
+      ownedMaterials.push(sphereMat)
       const ringMesh = new THREE.Mesh(ringGeo, ringMat)
       ringMesh.position.y = 0.22
       const sphereMesh = new THREE.Mesh(sphereGeo, sphereMat)
@@ -408,6 +514,197 @@ export class StageChoreographyRenderer {
       burstGroup.visible = false
       group.add(burstGroup)
       burstRig = { group: burstGroup, ringMesh, sphereMesh, ringMat, sphereMat }
+    }
+
+    // Case Study B + Composite Section 7: Build sub-rigged manufactured firearm (+ attached elemental flame emitter!)
+    let conjuredRig = null
+    let flamePlume = null
+    const rigStage = choreo.stages.find(s => s.kind === 'CONJURED_RIG')
+    if (rigStage) {
+      const gunBodyMat = makeStyleMat(
+        {
+          primitiveType: 'manufactured',
+          structuralProfile,
+          kineticProfile,
+          styleOverrides,
+          primaryColor: '#475569',
+          secondaryColor: palette.edge || '#E2E8F0',
+          transparent: false,
+        },
+        () => new THREE.MeshStandardMaterial({ color: 0x475569, metalness: 0.82, roughness: 0.26 }),
+      )
+      const gunRailMat = makeStyleMat(
+        {
+          primitiveType: 'manufactured',
+          structuralProfile,
+          kineticProfile,
+          styleOverrides,
+          primaryColor: '#1E293B',
+          secondaryColor: '#94A3B8',
+          transparent: false,
+        },
+        () => new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.9, roughness: 0.2 }),
+      )
+      const gunAccentMat = makeStyleMat(
+        {
+          primitiveType: 'manufactured',
+          structuralProfile,
+          kineticProfile,
+          styleOverrides,
+          primaryColor: palette.primary || '#38BDF8',
+          secondaryColor: palette.secondary || '#E0F2FE',
+          transparent: false,
+        },
+        () =>
+          new THREE.MeshStandardMaterial({
+            color: primaryColor,
+            emissive: emissiveColor,
+            emissiveIntensity: 0.65,
+            roughness: 0.2,
+          }),
+      )
+
+      const builtRig = buildFirearmRig({
+        variant: rigStage.weaponVariant || 'rifle',
+        silhouetteLock: structuralProfile.silhouetteLock ?? 0.92,
+        seamHardness: structuralProfile.seamHardness ?? 0.95,
+        materials: { bodyMat: gunBodyMat, railMat: gunRailMat, accentMat: gunAccentMat },
+      })
+      ownedGeometries.push(...builtRig.geometries)
+
+      // Mount firearm at chest/aim height facing forward (-Z)
+      const rigAnchor = new THREE.Group()
+      rigAnchor.position.set(0.45, 1.48, -0.75)
+      rigAnchor.scale.setScalar(rigStage.scale || 1.0)
+      rigAnchor.add(builtRig.root)
+      group.add(rigAnchor)
+
+      // Pooled ballistic shell casings ejected from socket_eject (<= 12 tiny brass cylinders)
+      const casingGeo = new THREE.CylinderGeometry(0.016, 0.016, 0.055, 6)
+      packStructMask(casingGeo, { silhouetteLock: 0.9, kineticEnergy: 0.6, seamHardness: 0.9, elementalPhase: 0.5 })
+      const casingMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, metalness: 0.85, roughness: 0.25 })
+      ownedGeometries.push(casingGeo)
+      ownedMaterials.push(casingMat)
+      const casings = []
+      for (let i = 0; i < 12; i += 1) {
+        const cm = new THREE.Mesh(casingGeo, casingMat)
+        cm.visible = false
+        group.add(cm)
+        casings.push({ mesh: cm, active: false, vx: 0, vy: 0, vz: 0, age: 0 })
+      }
+
+      // Attach secondary elemental flame emitter directly to bone_barrel_tip (Composite Section 7!)
+      const secondarySpec = (compiledSpell.compositeParts || choreo.compositeParts || []).find(
+        p => p.role === 'secondary_emitter',
+      )
+      if (secondarySpec || rigStage.attachedEmitter) {
+        const secProfile = secondarySpec?.structuralProfile || {
+          rigTemplate: 'procedural_flame_cone',
+          silhouetteLock: 0.1,
+          seamHardness: 0.0,
+          allowStyleSteppedFPS: true,
+        }
+        const secKinetic = secondarySpec?.kineticProfile || {
+          active: { advectionSpeed: 4.2, curlNoiseFrequency: 2.6, flickerFrequencies: [11.0, 17.3], tipPinchOff: true },
+        }
+        const flameMat = makeStyleMat(
+          {
+            primitiveType: 'flame',
+            structuralProfile: secProfile,
+            kineticProfile: secKinetic,
+            styleOverrides: {},
+            primaryColor: secondarySpec?.primaryColor || palette.primary || '#38BDF8',
+            secondaryColor: secondarySpec?.coreColor || palette.secondary || '#E0F2FE',
+            transparent: true,
+            depthWrite: false,
+            side: THREE.DoubleSide,
+            opacity: 0.95,
+          },
+          () =>
+            new THREE.MeshBasicMaterial({
+              color: new THREE.Color(secondarySpec?.primaryColor || palette.primary || '#38BDF8'),
+              transparent: true,
+              opacity: 0.92,
+              blending: THREE.AdditiveBlending,
+              depthWrite: false,
+              side: THREE.DoubleSide,
+            }),
+        )
+        const builtFlame = buildFlameMesh({
+          height: 3.1,
+          radius: 0.34,
+          silhouetteLock: secProfile.silhouetteLock ?? 0.1,
+          material: flameMat,
+        })
+        ownedGeometries.push(builtFlame.geometry)
+        // Orient flame cone forward along barrel tip (-Z)
+        builtFlame.mesh.rotation.x = -Math.PI * 0.5
+        builtRig.bones.bone_barrel_tip.add(builtFlame.mesh)
+        flamePlume = {
+          mesh: builtFlame.mesh,
+          material: flameMat,
+          kineticProfile: secKinetic,
+          attachedToRig: true,
+        }
+      }
+
+      conjuredRig = {
+        stage: rigStage,
+        anchor: rigAnchor,
+        rig: builtRig,
+        kineticProfile,
+        kineticState: { lastShotIndex: -1 },
+        casings,
+        casingCursor: 0,
+      }
+    }
+
+    // Case Study A: Standalone Elemental Flame Plume (e.g. Knitted Fire / Flickering Flame)
+    const flameStage = choreo.stages.find(s => s.kind === 'ELEMENTAL_FLAME')
+    if (!flamePlume && flameStage) {
+      const flameMat = makeStyleMat(
+        {
+          primitiveType: 'flame',
+          structuralProfile,
+          kineticProfile,
+          styleOverrides,
+          primaryColor: palette.primary || '#FF5500',
+          secondaryColor: palette.secondary || '#FFD166',
+          transparent: true,
+          depthWrite: false,
+          side: THREE.DoubleSide,
+          opacity: 0.96,
+        },
+        () =>
+          new THREE.MeshBasicMaterial({
+            color: primaryColor,
+            transparent: true,
+            opacity: 0.94,
+            blending: THREE.AdditiveBlending,
+            depthWrite: false,
+            side: THREE.DoubleSide,
+          }),
+      )
+      const builtFlame = buildFlameMesh({
+        height: 3.4,
+        radius: 0.72,
+        silhouetteLock: structuralProfile.silhouetteLock ?? 0.15,
+        material: flameMat,
+      })
+      ownedGeometries.push(builtFlame.geometry)
+      if (flameStage.direction === 'forward') {
+        builtFlame.mesh.position.set(0, 1.45, -1.0)
+        builtFlame.mesh.rotation.x = -Math.PI * 0.5
+      } else {
+        builtFlame.mesh.position.set(0, 0.15, -2.4)
+      }
+      group.add(builtFlame.mesh)
+      flamePlume = {
+        mesh: builtFlame.mesh,
+        material: flameMat,
+        kineticProfile,
+        attachedToRig: false,
+      }
     }
 
     // Build deterministic crescent slash arcs if any stage has slicing: true
@@ -460,6 +757,10 @@ export class StageChoreographyRenderer {
       constructGroups,
       beamRig,
       burstRig,
+      conjuredRig,
+      flamePlume,
+      structuralClass,
+      trackedStyleMaterials,
       slashArcs,
       slashMat,
       auraLight,
@@ -467,6 +768,9 @@ export class StageChoreographyRenderer {
       ownedMaterials,
       sliceStrength: 0,
       visibleConstructs: 0,
+      firearmState: null,
+      flameState: null,
+      lastElapsed: 0,
       weights: { aura: 0, construct: 0, slash: 0, beam: 0, burst: 0 },
     }
     this._active.push(instance)
@@ -505,7 +809,67 @@ export class StageChoreographyRenderer {
   _updateInstance(inst) {
     const p = Math.min(1, inst.elapsed / inst.duration)
     const t = inst.elapsed
+    const dt = Math.max(0.001, Math.min(0.1, t - (inst.lastElapsed ?? 0)))
+    inst.lastElapsed = t
     const tailFade = 1.0 - THREE.MathUtils.smoothstep(p, 0.88, 1.0)
+
+    // Update shared lifecycle uniform on all style-bounded materials
+    for (const sm of inst.trackedStyleMaterials || []) {
+      if (sm.uniforms?.uLifecyclePhase) sm.uniforms.uLifecyclePhase.value = p
+    }
+
+    // Stage 2: Conjured firearm sub-rig kinetics (snappy recoil, blowback, rotary spin, casings)
+    if (inst.conjuredRig) {
+      const cr = inst.conjuredRig
+      const fState = stepFirearmKinetics(cr.rig, t, dt, cr.kineticProfile, cr.kineticState)
+      inst.firearmState = fState
+      cr.anchor.position.y = 1.48 + (cr.rig.root.userData.hoverOffsetY || 0)
+      cr.anchor.position.z = -0.75 + (cr.rig.root.userData.recoilKickZ || 0)
+
+      if (fState.ejectShell && cr.casings.length > 0) {
+        const slot = cr.casings[cr.casingCursor % cr.casings.length]
+        cr.casingCursor += 1
+        slot.active = true
+        slot.age = 0
+        slot.mesh.visible = true
+        slot.mesh.position.set(
+          cr.anchor.position.x + cr.rig.bones.socket_eject.position.x,
+          cr.anchor.position.y + cr.rig.bones.socket_eject.position.y,
+          cr.anchor.position.z + cr.rig.bones.socket_eject.position.z,
+        )
+        slot.vx = 1.6 + (cr.casingCursor % 3) * 0.28
+        slot.vy = 1.45 + (cr.casingCursor % 2) * 0.35
+        slot.vz = 0.45
+      }
+      for (const slot of cr.casings) {
+        if (!slot.active) continue
+        slot.age += dt
+        if (slot.age > 0.75) {
+          slot.active = false
+          slot.mesh.visible = false
+        } else {
+          slot.vy -= 9.8 * dt
+          slot.mesh.position.x += slot.vx * dt
+          slot.mesh.position.y = Math.max(0.03, slot.mesh.position.y + slot.vy * dt)
+          slot.mesh.position.z += slot.vz * dt
+          slot.mesh.rotation.x += dt * 14.0
+          slot.mesh.rotation.z += dt * 9.0
+        }
+      }
+    }
+
+    // Stage 2: Elemental flame buoyant advection & incommensurate flicker kinetics
+    if (inst.flamePlume) {
+      const fl = inst.flamePlume
+      const flState = stepFlameKinetics(fl.mesh, t, fl.kineticProfile, 1.0)
+      inst.flameState = flState
+      if (fl.material?.uniforms?.uFlickerEnergy) {
+        fl.material.uniforms.uFlickerEnergy.value = flState.flickerIntensity
+      }
+      if (fl.material?.uniforms?.uOpacity) {
+        fl.material.uniforms.uOpacity.value = Math.max(0, 0.96 * tailFade)
+      }
+    }
 
     // Compute live stage-kind weights directly from choreo.stages[]
     let wAura = 0
@@ -579,7 +943,11 @@ export class StageChoreographyRenderer {
         inst.beamRig.group.visible = true
         const pulse = 0.88 + Math.sin(t * 28) * 0.16
         inst.beamRig.group.scale.set(pulse * wBeam, pulse * wBeam, 0.2 + wBeam * 0.8)
-        inst.beamRig.outerMat.opacity = 0.72 * wBeam
+        if (inst.beamRig.outerMat.uniforms?.uOpacity) {
+          inst.beamRig.outerMat.uniforms.uOpacity.value = 0.78 * wBeam
+        } else {
+          inst.beamRig.outerMat.opacity = 0.72 * wBeam
+        }
         inst.beamRig.innerMat.opacity = 0.92 * wBeam
       } else {
         inst.beamRig.group.visible = false
@@ -594,7 +962,11 @@ export class StageChoreographyRenderer {
         inst.burstRig.ringMesh.scale.set(rScale, 1, rScale)
         inst.burstRig.sphereMesh.scale.setScalar(0.6 + burstLocalP * 3.4)
         inst.burstRig.sphereMesh.rotation.y = t * 2.4
-        inst.burstRig.ringMat.opacity = 0.88 * wBurst
+        if (inst.burstRig.ringMat.uniforms?.uOpacity) {
+          inst.burstRig.ringMat.uniforms.uOpacity.value = 0.88 * wBurst
+        } else {
+          inst.burstRig.ringMat.opacity = 0.88 * wBurst
+        }
         inst.burstRig.sphereMat.opacity = 0.55 * wBurst
       } else {
         inst.burstRig.group.visible = false
@@ -665,7 +1037,11 @@ export class StageChoreographyRenderer {
       inst.instancedParticles.setMatrixAt(i, dummy.matrix)
     }
     inst.instancedParticles.instanceMatrix.needsUpdate = true
-    inst.particleMat.opacity = Math.max(0, 0.96 * tailFade)
+    if (inst.particleMat.uniforms?.uOpacity) {
+      inst.particleMat.uniforms.uOpacity.value = Math.max(0, 0.96 * tailFade)
+    } else {
+      inst.particleMat.opacity = Math.max(0, 0.96 * tailFade)
+    }
 
     // 5. Deterministic (frame-rate independent!) slicing arcs
     inst.sliceStrength = wSlash * tailFade

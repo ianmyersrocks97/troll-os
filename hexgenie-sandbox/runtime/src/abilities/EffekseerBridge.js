@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { buildSpellPrimitiveGeometry, packStructMask } from './StructuralProfile.js'
 
 /**
  * EffekseerBridge: mounts EffekseerForWebGL (1.80.8 WASM) onto the active
@@ -11,12 +12,13 @@ import * as THREE from 'three'
  * state mutations never corrupt Three.js materials, lighting, or glyph passes.
  */
 export class EffekseerBridge {
-  constructor(renderer, scene, { effekseerGlobal = null, wasmUrl = null, vramParticleCap = 400 } = {}) {
+  constructor(renderer, scene, { effekseerGlobal = null, wasmUrl = null, vramParticleCap = 400, styleAdapter = null } = {}) {
     if (!renderer || typeof renderer.resetState !== 'function') {
       throw new Error('EffekseerBridge requires a THREE.WebGLRenderer with resetState()')
     }
     this.renderer = renderer
     this.scene = scene
+    this.styleAdapter = styleAdapter
     this._effekseerGlobal = effekseerGlobal || globalThis.effekseer || null
     this._wasmUrl = wasmUrl
     this.vramParticleCap = Math.max(20, Number(vramParticleCap) || 400)
@@ -206,8 +208,21 @@ export class EffekseerBridge {
 
   _spawnFallbackEmitter(ability, originPosition, direction, particleBudget) {
     const vfx = ability.vfx || {}
-    const color = new THREE.Color(vfx.fallbackColor || ability.hud?.accentColor || '#38bdf8')
+    const colorHex = vfx.fallbackColor || ability.hud?.accentColor || '#38bdf8'
+    const secondaryHex = ability.compiledSpell?.vfx_threejs?.secondary_color || ability.compiledSpell?.vfx_threejs?.core_color || '#FFF3CC'
+    const color = new THREE.Color(colorHex)
     const kind = vfx.fallbackKind || 'shockwave_ring'
+    const primitiveType =
+      ability.vfxPrimitive ||
+      (kind === 'atomic_beam'
+        ? 'beam'
+        : kind === 'projectile_orb'
+          ? 'sphere'
+          : kind === 'cosmic_streak'
+            ? 'bolt'
+            : kind === 'block_shield'
+              ? 'block'
+              : 'impact')
     const scale = Number(vfx.scale) || 1.0
     const durationSec = Math.max(0.25, (ability.durationMs || 1200) / 1000)
 
@@ -215,24 +230,58 @@ export class EffekseerBridge {
     root.position.copy(originPosition)
     const dir = direction.clone().normalize()
 
-    const meshes = []
-    if (kind === 'atomic_beam') {
-      const len = Math.min(24, Math.max(8, (ability.combat?.range || 40) * 0.2))
-      const coreGeo = new THREE.CylinderGeometry(0.28 * scale * 0.45, 0.42 * scale * 0.45, len, 18, 1, true)
-      coreGeo.rotateX(Math.PI / 2)
-      coreGeo.translate(0, 0, len * 0.5)
-      const coreMat = new THREE.MeshBasicMaterial({
+    const makePrimitiveMat = (prim, opts = {}) => {
+      if (this.styleAdapter) {
+        return this.styleAdapter.createMaterial({
+          primitiveType: prim,
+          structuralProfile: ability.structuralProfile || {},
+          kineticProfile: ability.kineticProfile || {},
+          styleOverrides: ability.styleOverrides || {},
+          primaryColor: colorHex,
+          secondaryColor: secondaryHex,
+          intensity: 0.9 + (ability.tier || 1) * 0.2,
+          transparent: true,
+          blending: opts.blending ?? THREE.NormalBlending,
+          side: opts.side ?? THREE.DoubleSide,
+          depthWrite: opts.depthWrite ?? true,
+          opacity: opts.opacity ?? 0.94,
+        })
+      }
+      return new THREE.MeshBasicMaterial({
         color,
         transparent: true,
-        opacity: 0.9,
-        blending: THREE.AdditiveBlending,
+        opacity: opts.opacity ?? 0.92,
+        blending: opts.blending ?? THREE.AdditiveBlending,
         depthWrite: false,
-        side: THREE.DoubleSide,
+        side: opts.side ?? THREE.DoubleSide,
+      })
+    }
+
+    const meshes = []
+    if (primitiveType === 'block') {
+      const blockGeo = buildSpellPrimitiveGeometry('block', { scale, structuralProfile: ability.structuralProfile })
+      const blockMat = makePrimitiveMat('block', { depthWrite: true, opacity: 0.96 })
+      const block = new THREE.Mesh(blockGeo, blockMat)
+      block.position.set(0, 0.45, 0)
+      root.add(block)
+      root.lookAt(originPosition.clone().add(dir))
+      meshes.push(block)
+    } else if (kind === 'atomic_beam' || primitiveType === 'beam') {
+      const len = Math.min(24, Math.max(8, (ability.combat?.range || 40) * 0.2))
+      const coreGeo = new THREE.CylinderGeometry(0.28 * scale * 0.45, 0.42 * scale * 0.45, len, 18, 8, true)
+      coreGeo.rotateX(Math.PI / 2)
+      coreGeo.translate(0, 0, len * 0.5)
+      packStructMask(coreGeo, { silhouetteLock: 0.22, kineticEnergy: 0.9, seamHardness: 0.12, elementalPhase: 0.85 })
+      const coreMat = makePrimitiveMat('beam', {
+        blending: this.styleAdapter ? THREE.NormalBlending : THREE.AdditiveBlending,
+        depthWrite: false,
+        opacity: 0.9,
       })
       const core = new THREE.Mesh(coreGeo, coreMat)
-      const innerGeo = new THREE.CylinderGeometry(0.11 * scale * 0.45, 0.16 * scale * 0.45, len, 12, 1, true)
+      const innerGeo = new THREE.CylinderGeometry(0.11 * scale * 0.45, 0.16 * scale * 0.45, len, 12, 4, true)
       innerGeo.rotateX(Math.PI / 2)
       innerGeo.translate(0, 0, len * 0.5)
+      packStructMask(innerGeo, { silhouetteLock: 0.4, kineticEnergy: 1.0, seamHardness: 0.2, elementalPhase: 1.0 })
       const innerMat = new THREE.MeshBasicMaterial({
         color: 0xffffff,
         transparent: true,
@@ -245,20 +294,14 @@ export class EffekseerBridge {
       root.add(core, inner)
       root.lookAt(originPosition.clone().add(dir))
       meshes.push(core, inner)
-    } else if (kind === 'projectile_orb') {
-      const orbGeo = new THREE.SphereGeometry(0.45 * scale, 18, 14)
-      const orbMat = new THREE.MeshBasicMaterial({
-        color,
-        transparent: true,
-        opacity: 0.95,
-        blending: THREE.AdditiveBlending,
-        depthWrite: false,
-      })
+    } else if (kind === 'projectile_orb' || primitiveType === 'sphere') {
+      const orbGeo = buildSpellPrimitiveGeometry('sphere', { scale: scale * 0.9, structuralProfile: ability.structuralProfile })
+      const orbMat = makePrimitiveMat('sphere', { depthWrite: true, opacity: 0.96 })
       const haloGeo = new THREE.SphereGeometry(0.75 * scale, 16, 12)
       const haloMat = new THREE.MeshBasicMaterial({
         color: 0xffd166,
         transparent: true,
-        opacity: 0.45,
+        opacity: 0.35,
         blending: THREE.AdditiveBlending,
         depthWrite: false,
       })
@@ -266,41 +309,25 @@ export class EffekseerBridge {
       const halo = new THREE.Mesh(haloGeo, haloMat)
       root.add(orb, halo)
       meshes.push(orb, halo)
-    } else if (kind === 'cosmic_streak') {
-      const coneGeo = new THREE.ConeGeometry(0.7 * scale, 3.8 * scale, 16, 1, true)
-      coneGeo.rotateX(Math.PI / 2)
-      const coneMat = new THREE.MeshBasicMaterial({
-        color,
-        transparent: true,
-        opacity: 0.85,
-        blending: THREE.AdditiveBlending,
-        depthWrite: false,
-        side: THREE.DoubleSide,
-      })
-      const cone = new THREE.Mesh(coneGeo, coneMat)
-      const ringGeo = new THREE.TorusGeometry(0.85 * scale, 0.08, 10, 28)
+    } else if (kind === 'cosmic_streak' || primitiveType === 'bolt') {
+      const boltGeo = buildSpellPrimitiveGeometry('bolt', { scale, structuralProfile: ability.structuralProfile })
+      const boltMat = makePrimitiveMat('bolt', { depthWrite: true, opacity: 0.94 })
+      const bolt = new THREE.Mesh(boltGeo, boltMat)
+      const ringGeo = new THREE.TorusGeometry(0.65 * scale, 0.08, 10, 28)
       const ringMat = new THREE.MeshBasicMaterial({
         color: 0xe0f2fe,
         transparent: true,
-        opacity: 0.9,
+        opacity: 0.8,
         blending: THREE.AdditiveBlending,
         depthWrite: false,
       })
       const ring = new THREE.Mesh(ringGeo, ringMat)
-      root.add(cone, ring)
+      root.add(bolt, ring)
       root.lookAt(originPosition.clone().add(dir))
-      meshes.push(cone, ring)
+      meshes.push(bolt, ring)
     } else {
-      const ringGeo = new THREE.RingGeometry(0.45, 0.95, 36)
-      ringGeo.rotateX(-Math.PI / 2)
-      const ringMat = new THREE.MeshBasicMaterial({
-        color,
-        transparent: true,
-        opacity: 0.92,
-        blending: THREE.AdditiveBlending,
-        depthWrite: false,
-        side: THREE.DoubleSide,
-      })
+      const ringGeo = buildSpellPrimitiveGeometry('impact', { scale, structuralProfile: ability.structuralProfile })
+      const ringMat = makePrimitiveMat('impact', { depthWrite: false, opacity: 0.92 })
       const ring = new THREE.Mesh(ringGeo, ringMat)
       ring.position.y = 0.08
       root.add(ring)
@@ -311,6 +338,7 @@ export class EffekseerBridge {
     return {
       kind: 'fallback',
       fallbackKind: kind,
+      primitiveType,
       abilityId: ability.id,
       root,
       meshes,
@@ -338,7 +366,10 @@ export class EffekseerBridge {
       const p = Math.min(1, em.elapsed / em.duration)
       const fade = 1 - Math.max(0, (p - 0.65) / 0.35)
 
-      if (em.fallbackKind === 'shockwave_ring') {
+      if (em.primitiveType === 'block') {
+        const snapIn = Math.min(1, p * 5.0)
+        em.root.scale.set(em.baseScale * snapIn, em.baseScale * snapIn, em.baseScale)
+      } else if (em.fallbackKind === 'shockwave_ring') {
         const s = em.baseScale * (0.6 + p * 4.4)
         em.root.scale.set(s, 1, s)
       } else if (em.fallbackKind === 'projectile_orb') {
@@ -354,7 +385,12 @@ export class EffekseerBridge {
       }
 
       for (const mesh of em.meshes) {
-        if (mesh.material) {
+        if (mesh.material?.uniforms?.uLifecyclePhase) {
+          mesh.material.uniforms.uLifecyclePhase.value = p
+        }
+        if (mesh.material?.uniforms?.uOpacity) {
+          mesh.material.uniforms.uOpacity.value = Math.max(0, fade * 0.94)
+        } else if (mesh.material) {
           mesh.material.opacity = Math.max(0, fade * 0.92)
         }
       }

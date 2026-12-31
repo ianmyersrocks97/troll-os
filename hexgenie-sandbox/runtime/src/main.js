@@ -7,6 +7,7 @@ import { ShaderVFXRegistry } from './abilities/ShaderVFXRegistry.js'
 import { MotionController, createDummyHeroRig } from './abilities/MotionController.js'
 import { SpriteFXLayer } from './abilities/SpriteFXLayer.js'
 import { StageChoreographyRenderer } from './abilities/StageChoreographyRenderer.js'
+import { StyleVFXAdapter } from './abilities/StyleVFXAdapter.js'
 import { AbilityManager, resolveAssetUrl } from './abilities/AbilityManager.js'
 import { GestureRouter } from './input/GestureRouter.js'
 import { EscalationGovernor } from './perf/EscalationGovernor.js'
@@ -163,7 +164,8 @@ async function boot() {
   scene.add(rig.root)
 
   const governor = new EscalationGovernor()
-  const effekseerBridge = new EffekseerBridge(renderer, scene)
+  const styleAdapter = new StyleVFXAdapter({ initialStyle: 'standard' })
+  const effekseerBridge = new EffekseerBridge(renderer, scene, { styleAdapter })
   await effekseerBridge.init()
 
   const shaderRegistry = new ShaderVFXRegistry(renderer)
@@ -173,7 +175,7 @@ async function boot() {
   )
   const motionController = new MotionController(rig)
   const spriteLayer = new SpriteFXLayer(spriteCanvas)
-  const choreographyRenderer = new StageChoreographyRenderer(scene, { vramParticleCap: 400 })
+  const choreographyRenderer = new StageChoreographyRenderer(scene, { vramParticleCap: 400, styleAdapter })
 
   const MAX_HISTORY = 100
   let hitFlash = 0
@@ -229,9 +231,12 @@ async function boot() {
     motionController,
     spriteLayer,
     choreographyRenderer,
+    styleAdapter,
     governor,
     onHitTick(hit) {
-      suite.impact(targetMesh.position.clone().setY(1.5), 'spell')
+      const hitPos = targetMesh.position.clone().setY(1.5)
+      suite.impact(hitPos, 'spell')
+      styleAdapter.recordImpact(hitPos, 1.0)
       hitFlash = 1.0
       totalHits += 1
       targetMat.emissive.setHex(hit.tier >= 4 ? 0xa855f7 : hit.tier === 3 ? 0x38bdf8 : hit.tier === 2 ? 0xff5722 : 0xf59e0b)
@@ -474,6 +479,22 @@ async function boot() {
     })
   }
 
+  const styleSelect = document.getElementById('style-cartridge')
+  if (styleSelect) {
+    styleSelect.innerHTML = ''
+    for (const c of styleAdapter.listCartridges()) {
+      const opt = document.createElement('option')
+      opt.value = c.id
+      opt.textContent = c.pantheonRoom > 0 && c.pantheonRoom <= 13 ? `${c.pantheonRoom}. ${c.name} (${c.roomCode})` : c.name
+      styleSelect.appendChild(opt)
+    }
+    styleSelect.value = styleAdapter.activeStyleId
+    styleSelect.addEventListener('change', () => {
+      const active = styleAdapter.setStyle(styleSelect.value)
+      statusLine.textContent = `Style Cartridge: ${active.name} (${active.roomCode}, ${active.fpsCap} FPS cap)`
+    })
+  }
+
   // Public runtime inspection & MediaPipe/MyR5 hook
   window.__HEXGENIE_ABILITIES__ = {
     threeRevision: THREE.REVISION,
@@ -488,8 +509,22 @@ async function boot() {
     motionController,
     spriteLayer,
     choreographyRenderer,
+    styleAdapter,
     masteryTracker,
     rhythmBuffer,
+    setStyleCartridge: styleId => {
+      const active = styleAdapter.setStyle(styleId)
+      if (styleSelect) styleSelect.value = active.id
+      return active
+    },
+    getStyleCartridge: () => styleAdapter.activeCartridge,
+    listStyleCartridges: () => styleAdapter.listCartridges(),
+    getStyleMatrix: () => styleAdapter.getMatrix(),
+    triggerBlockImpact: (point, strength = 1.0) => {
+      const v = point instanceof THREE.Vector3 ? point : new THREE.Vector3(point?.x ?? 0, point?.y ?? 1.5, point?.z ?? -4)
+      styleAdapter.recordImpact(v, strength)
+      return { point: v.toArray(), strength }
+    },
     triggerAbility: (id, opts) => abilityManager.trigger(id, opts),
     triggerGesture: (gesture, meta) => gestureRouter.dispatchGesture(gesture, meta),
     ingestMediaPipeFrame: frame => {
@@ -560,6 +595,8 @@ async function boot() {
       governor: governor.getSnapshot(),
       effekseerMode: effekseerBridge.mode,
       resetStateCount: effekseerBridge.resetStateCount,
+      activeStyleCartridge: styleAdapter.activeStyleId,
+      trackedStyleMaterials: styleAdapter.trackedMaterialCount,
       loadedAtlases: spriteLayer.loadedAtlasCount,
       clipSources: Object.fromEntries(manifest.abilities.map(a => [a.id, motionController.getClipSource(a.id)])),
       glError: gl.getError(),
