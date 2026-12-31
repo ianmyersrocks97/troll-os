@@ -1,7 +1,7 @@
 """Virtual PC proof of the safety work (lane S). It needs the proof image:  python3 build.py build --proof
 
   python3 proof/safety_proof.py            every part, in this order
-  python3 proof/safety_proof.py stop kill  only these:  stop stop-broken stop-hangs copy kill graphics no-screen no-copy update-back update backup evidence sleep
+  python3 proof/safety_proof.py stop kill  only these:  stop stop-time stop-load stop-clear stop-gap stop-core stop-answers stop-broken stop-hangs hive copy kill graphics no-screen no-copy update-back update backup evidence sleep
 
 One virtual PC at a time, on throwaway layers in build.py's own work folder. A part passes only when every fact is there and
 right. A time limit, a missing tool, a step that broke or a start that never came is a failure, never a pass. Every "it was
@@ -29,6 +29,7 @@ INTO = {"choose": ["2 ret"]}                                  # storage without 
 PLACES = ("home", "hexgenie", "system/etc/upper", "system/var/upper")      # troll-backup.py's PARTS, in its order
 MOVES = 2 * len(PLACES)                                       # renames in one restore
 EVERY_PART = ["etc", "hexgenie", "home", "var"]
+SLOW = ",throttling.bps-write=60000000,throttling.iops-write=1500"      # a slow drive, so that the PC is busy and this one is not
 FAIL = {"broken": "no answer from inside"}
 
 
@@ -43,13 +44,13 @@ def query(mon, command):
     return row.get("return")
 
 
-def boot(name, target, other, word="", *, until=None, seconds=3600, second=None, act=None, cut=None, answers=INTO):
+def boot(name, target, other, word="", *, until=None, seconds=3600, second=None, act=None, cut=None, answers=INTO, slow=""):
     """One start. It ends when the PC goes off, or as soon as until(log) is true (then the plug is pulled, after `cut` s).
     act(log, press, mon) is called again and again, for what a person at the keyboard does."""
     for old in (".log", ".ppm"):
         (WORK / (name + old)).unlink(missing_ok=True)
-    pc, serial, mon = B.turn_on(name, target, other, cut=cut is not None or None, smbios=f"troll-safety={word}" if word else None, second=second)
-    begin, asked, pressed, log, ended = time.monotonic(), 0, 0, "", None
+    pc, serial, mon = B.turn_on(name, target, other, cut=cut is not None or None, smbios=f"troll-safety={word}" if word else None, second=second, slow=slow)
+    begin, asked, pressed, kept, log, ended = time.monotonic(), 0, 0, 0, "", None
     def press(text, wait=0.4):
         for k in B.keys(text):
             B.qmp(mon, k); time.sleep(wait)
@@ -71,6 +72,10 @@ def boot(name, target, other, word="", *, until=None, seconds=3600, second=None,
                 for line in lines[pressed:]:
                     press(line)
                 pressed = len(lines)
+                looks = re.findall(r"(?m)^HX_TROLL_SHOT:([a-z-]+)\r?$", log)
+                for page in looks[kept:]:
+                    B.qmp(mon, {"execute": "screendump", "arguments": {"filename": str(WORK / f"{name}-{page}.png"), "format": "png"}})
+                kept = len(looks)
                 if act:
                     act(log, press, mon)
         if pc.poll() is None:
@@ -91,6 +96,12 @@ def true(row, *names):
     return {n: row["facts"].get(n) is True for n in names}
 
 
+def in_seconds(each):
+    """Every step of STOP was timed from the key itself, and each took under 15 seconds. Before the key is not after it."""
+    return isinstance(each, dict) and set(each) == {"kill_sent", "process_gone", "own_mark", "core_mark", "saved", "core_settled", "systemd_says_so", "page_updated"} and \
+        all(type(v) in (int, float) and 0 <= v < 15 for v in each.values())
+
+
 def refused(row, name):
     """The door was locked, or the service answered and the answer was no. Silence and a missing tool are not a no."""
     got = row["facts"].get(name) or {}
@@ -107,12 +118,25 @@ def stop(t, other):
     b = boot("stop2", t, other, "stop-b")
     f = a["facts"]
     return {**true(a, *UP, "own_app", "own_obs", "job_started", "no_stop_before", "ended", "help_ended", "own_kept", "core_new", "refused_while_stopped", "help_sign_gone"),
-            "desktop_really_frozen": f.get("frozen") == [True] * 3, "in_seconds": isinstance(f.get("seconds"), (int, float)) and f["seconds"] < 15,
+            "desktop_really_frozen": f.get("frozen") == [True] * 3, "in_seconds": in_seconds((f.get("timed") or {}).get("each")),
             "remote_help_was_on": f.get("help") == {"on": True, "no_new_port": True, "user": True, "visible": True},
             **{"after_" + k: v for k, v in true(b, *UP, "still_stopped", "refused_after_restart", "download_door_shut", "power_loss_noticed", "core_cannot_free_itself",
                                                 "works_again", "download_door_open").items()}, **password_needed(b),
             "other_account_refused": refused(b, "other_account"), "owner_without_password_refused": refused(b, "owner_without_password"), "old_word_refused": refused(b, "old_word"),
             "owner_was_heard": '"ok": true' in str((b["facts"].get("owner_is_heard") or {}).get("says")).lower()}, [a, b]
+
+
+def stop_time(t, other):
+    """How long each step of STOP takes, while the spare copy is writing and after it."""
+    a = boot("time1", t, other, "stop-time", seconds=5400)
+    first, second = ((a["facts"].get(k) or {}) for k in ("while_copying", "after_copying"))
+    return {**true(a, *UP, "job_started", "cleared", "copy_finished", "job_again"), "the_copy_was_writing": first.get("spare_copy_writes") is True, "the_copy_was_done": second.get("spare_copy_writes") is False,
+            "in_seconds_while_copying": first.get("stopped") is False and in_seconds(first.get("each")), "in_seconds_after": second.get("stopped") is False and in_seconds(second.get("each"))}, [a]
+
+
+def stop_answers(t, other):
+    a = boot("answers1", t, other, "stop-answers", seconds=2400)
+    return {**true(a, *UP), "judged_good": isinstance(got := a["facts"].get("judged"), list) and got[:1] == [0]}, [a]
 
 
 def password_needed(row):
@@ -140,6 +164,137 @@ def stop_hangs(t, other):
     return {**true(a, *UP, "job_started", "no_stop_before", "keys_end_the_job", "it_still_hung", "refused_while_it_hangs", "then_it_is_whole", "works_again",
                    "folder_takes_nothing", "core_works_before", "unwritten_one_ends_the_job", "and_what_the_core_does", "unwritten_one_is_kept_in_memory", "then_it_is_written_down", "works_a_third_time",
                    "unfinished_one_blocks_the_person", "job2_still_there", "unfinished_one_ends_the_job", "and_is_whole_at_the_end"), **password_needed(a)}, [a]
+
+
+def backup_drive():
+    """An empty 12 GB drive for backups."""
+    raw, drive = WORK / "backup.raw", WORK / "backup.qcow2"
+    for p in (raw, drive):
+        p.unlink(missing_ok=True)
+    with raw.open("wb") as f:
+        f.truncate(12 << 30)
+    subprocess.run(["/usr/sbin/mkfs.ext4", "-q", "-F", "-L", "PROOFBACKUP", str(raw)], check=True)
+    B.qemu_tool("qemu-img", "convert", "-f", "raw", "-O", "qcow2", raw, drive); raw.unlink()
+    return drive
+
+
+def said(row, key="answer"):
+    """What came back, from [answer, seconds]."""
+    got = row.get(key) if isinstance(row, dict) else row
+    return got[0] if isinstance(got, list) and got and isinstance(got[0], dict) else {}
+
+
+def went_off(row):
+    """The password was asked, and every sign of STOP went."""
+    return isinstance(row, dict) and row.get("off") is True and "Clear STOP" in str(said(row).get("window"))
+
+
+def came(row, most, *names):
+    return isinstance(row, dict) and row.get("marks") == [True, True] and all(type(row.get(n)) in (int, float) and row[n] <= most for n in names)
+
+
+def stop_load(t, other):
+    """The STOP list, points 1 to 6 and 10. What ends must end quickly. What is written may take as long as a busy drive does."""
+    drive = backup_drive()
+    a = boot("load1", t, other, "stop-load", second=(drive, "usb", "TROLLBACKUP"), seconds=9000)
+    f, log = a["facts"], WORK / "load1.log"
+    each, words = (f.get("timed") or {}).get("each") or {}, re.findall(r"(?m)^HX_TROLL_STOP(\w*):", log.read_text("utf8", "replace") if log.exists() else "")
+    quick, early = lambda k: type(each.get(k)) in (int, float) and 0 <= each[k] < 5, f.get("clear_at_once")
+    return {**true(a, *UP, "backup_place", "load_runs", "job_started", "backup_was_running", "notice", "backup_ended", "job_two_lives", "pressed_during_the_clear", "new_press_is_whole", "locked", "unlocked"),
+            "unlocked_before": f.get("lock_before") == "no", "ended_quickly": quick("kill_sent") and quick("process_gone"),
+            "complete_when_busy": type(f.get("busy_complete")) is float and f["busy_complete"] < 60, "core_back_when_busy": type(f.get("busy_core")) is float,
+            "too_early_is_a_no": early == "it was complete already" or said(early).get("ok") is False and "not finished yet" in str(said(early).get("why")),
+            "cleared_by_the_window": went_off(f.get("clear_by_window")), "stays_off_for_four_minutes": f.get("came_back") == [], "never_put_back": bool(words) and "_KEPT" not in words and words.count("_CLEARED") == 5,
+            "a_new_press_wins": f.get("new_press_stays") == [True, True], "then_it_clears": went_off(f.get("clear_five")),
+            "quiet_in_time": came(f.get("quiet_press"), 30, "job_gone", "complete", "core_answers"),
+            "locked_cannot_clear": bool(said(f.get("clear_while_locked"))) and "STOP cleared" not in str(f["clear_while_locked"]) and "unlocked screen" in str((f.get("door_while_locked") or {}).get("why"))
+                and f.get("still_locked") == "yes" and f.get("locked_marks") == [True, True], "unlocked_it_can": went_off(f.get("clear_after_unlock")),
+            "from_trollie_too": came(f.get("press_in_trollie"), 30, "job_gone", "complete", "core_answers") and went_off(f.get("clear_ten")),
+            "the_writers_are_known": isinstance(w := f.get("writers"), list) and any(isinstance(r, list) and str(r[-1]).endswith("/STOP") for r in w)}, [a]
+
+
+def signs_went(row):
+    """A clear by the window: the password was asked, every sign went, and none came back while it was watched."""
+    return isinstance(row, dict) and row.get("off") is True and row.get("still_off") is True and row.get("late") == [] and row.get("clearing_left") is False and "Clear STOP" in str(row.get("window"))
+
+
+def stop_clear(t, other):
+    """Clears on a slow, busy drive. The core is killed in the middle of one: STOP is on and whole again, and the next clear works."""
+    drive = backup_drive()
+    a = boot("clear1", t, other, "stop-clear", second=(drive, "usb", "TROLLBACKUP"), seconds=9000, slow=SLOW)
+    f = a["facts"]
+    killed = f.get("clear_core_killed") or {}
+    return {**true(a, *UP, "backup_place", "load_runs"), "quiet_clear": signs_went(f.get("quiet_clear")), **{"busy_clear_" + n: signs_went(f.get("clear_" + n)) for n in "abcdefgh"},
+            "killed_in_the_middle": isinstance(killed.get("then"), dict) and killed["then"].get("clearing") is True, "a_cut_clear_is_a_stop": killed.get("still_off") is False and f.get("after_the_kill") == [[True, True], True, False],
+            "then_it_clears": signs_went(f.get("clear_after_the_kill"))}, [a]
+
+
+def nothing_began(row):
+    """No job with the product's conditions ran after STOP, no service began, the page said no, and what had none of them was ended."""
+    row = row if isinstance(row, dict) else {}
+    asks, lived, count = row.get("action") or [], row.get("lived"), row.get("tries")
+    return row.get("pressed") is True and row.get("backup_runs") is True and row.get("whole") is True and row.get("job_gone") is True and type(count) is int and count > 20 and (row.get("ran") or {}).get("cond") == [] and \
+        row.get("asked", 0) > count and row.get("journal", 0) > 0 and row.get("begun") == [] and row.get("wish_written") == [] and row.get("left") == [] and isinstance(lived, list) and all(b is not None and b < 2 for _, b, w in lived if "sleep" in w or "hx-ran" in w) and \
+        len(asks) == 2 and all(isinstance(a, dict) and (a.get("ok") is False or "PermissionError" in str(a)) for _, a, _ in asks)
+
+
+def safe_screen():
+    """act(): the safe screen from the start menu."""
+    done = []
+    def act(log, press, mon):
+        if not done and "HX_GRUB:" in log:
+            done.append(1); press("down down ret", 0.3)
+    return act
+
+
+def stop_gap(t, other):
+    """What still begins between the press and the end of STOP, on a slow, busy drive. The third time in the safe screen."""
+    drive = backup_drive(); second = (drive, "usb", "TROLLBACKUP")
+    a = boot("gap1", t, other, "stop-gap", second=second, seconds=9000, slow=SLOW)
+    b = boot("gap2", t, other, "stop-gap-safe", second=second, seconds=5400, slow=SLOW, act=safe_screen())
+    f, g = a["facts"], b["facts"]
+    return {**true(a, *UP, "backup_place", "load_runs"), "by_the_keys": nothing_began(f.get("by_keys")), "clear_keys": signs_went(f.get("clear_keys")), "by_trollie": nothing_began(f.get("by_trollie")), "clear_trollie": signs_went(f.get("clear_trollie")),
+            **{"safe_" + k: v for k, v in true(b, "core_up", "was_off", "load_runs").items()}, "in_the_safe_screen": nothing_began(g.get("in_safe"))}, [a, b]
+
+
+def stop_core(t, other):
+    """The STOP list, points 7, 8 and 9: a core that never comes back, one that was repaired, and STOP through a power cut and a restart."""
+    a = boot("core1", t, other, "stop-core", seconds=9000, until=lambda log: "\nHX_SAFETY:" in log, cut=1)
+    b, c = boot("core2", t, other, "stop-still"), boot("core3", t, other, "stop-still")
+    out = {**true(a, *UP), "last_press": came(a["facts"].get("last_press"), 60, "complete")}
+    for name in ("dies", "database", "full"):
+        r = a["facts"].get(name)
+        r = r if isinstance(r, dict) else {}
+        door, back, alone = r.get("door") or {}, r.get("repaired") or {}, said(r.get("clear_alone"))
+        out |= {name + "_complete_without_a_core": r.get("core_before") is True and came(r.get("press"), 120, "job_gone", "complete") and r.get("still_complete") is True,
+                name + "_the_page_offers_it": door.get("stop_late") is True and door.get("stop_complete") is True and door.get("stop_back") is False,
+                name + "_cleared_alone": alone.get("ok") is True and "Clear STOP" in str(alone.get("window")) and r.get("marks_a_minute_later") == [False, False] and r.get("job_works_without_a_core") is True,
+                name + "_repaired_it_begins_stopped": r.get("core_back") is True and back.get("stopped") is True and back.get("left") is False,
+                name + "_then_trollie_clears_it": went_off(r.get("clear")) and r.get("works_again") is True}
+    for name, row in (("after_a_power_cut", b), ("after_a_restart", c)):
+        out[name + "_still_on"] = row["facts"].get("whole") is True and row["facts"].get("marks") == [True, True] and row["facts"].get("nothing_begins") is True
+    return out, [a, b, c]
+
+
+def hive(t, other):
+    """HIVE looks at two real failures, once, and changes nothing. STOP and a crash in the middle leave nothing half done."""
+    a = boot("hive1", t, other, "hive", seconds=7200)
+    f = a["facts"]
+    g = lambda k: f.get(k) if isinstance(f.get(k), dict) else {}
+    failed, one_note = f.get("failed") or [], lambda k: len(g(k).get("drafts") or []) == 1 and "HIVE-242" in str(g(k)["drafts"]) and g(k).get("processed") == 2 and g(k).get("pending") == 0
+    under = g("under_stop").get("row") or [{}]
+    others = g("others")
+    return {**true(a, *UP, "caught_in_the_middle", "down", "caught_before_the_crash"),
+            "own_private_folder": f.get("scratch") == {"mode": "0o700", "owner": True, "empty": True}, "off_at_first": g("at_first").get("enabled") is False, "can_be_switched_on": g("on").get("enabled") is True,
+            "two_real_failures": len(failed) == 2 and all(r.get("state") == "failed" and r.get("model_calls") == 0 for r in failed), "both_are_waiting": g("waiting").get("pending") == 2 or g("waiting").get("processed") == 2,
+            "one_suggestion": one_note("reviewed") and bool(g("reviewed").get("last_run")), "no_file_name_in_it": bool(g("reviewed").get("last_run")) and "broken.png" not in json.dumps(f["reviewed"]),
+            "not_done_twice": bool(g("same_later")) and g("same_later").get("last_run") == g("reviewed").get("last_run") is not None, "no_new_program": f.get("new_programs") == [],
+            "nothing_under_stop": f.get("under_stop") is not None and g("under_stop").get("scratch") == [] and type(under[0].get("last")) in (int, float) and under[0].get("requested") is True,
+            "stop_was_cleared": "STOP cleared" in str(g("clear").get("then")),
+            "one_result_after_stop": one_note("after_stop") and g("after_stop").get("last_run") != g("same_later").get("last_run"), "one_result_after_a_crash": one_note("after_crash") and g("after_crash").get("last_run") != g("after_stop").get("last_run"),
+            "nothing_left_over": f.get("scratch_at_end") == [], "another_adult_is_off": others.get("adult", {}).get("enabled") is False and not others["adult"].get("drafts"),
+            "a_child_sees_nothing": "error" in (others.get("child") or {}) and "403" in str(others.get("child_core")),
+            "forgotten_and_off_after_a_restart": g("after_restart").get("enabled") is False and not g("after_restart").get("drafts") and not g("after_restart").get("last_run") and "message" in g("after_restart")}, [a]
 
 
 def copy(t, other):
@@ -222,11 +377,8 @@ def update_file(breaks):
 
 def update(t, other, breaks=False):
     n, second = "back" if breaks else "up", update_file(breaks)
-    try:
-        a = boot(n + "1", t, other, "update-in", second=second, seconds=10800)
-        runs = [a, *([boot(n + "2", t, other, "update-after")] if breaks else []), boot(n + "3", t, other, "update-after")]
-    finally:
-        second[0].unlink(missing_ok=True)
+    a = boot(n + "1", t, other, "update-in", second=second, seconds=10800)
+    runs = [a, *([boot(n + "2", t, other, "update-after")] if breaks else []), boot(n + "3", t, other, "update-after")]
     f, z = a["facts"], runs[-1]
     g, no = z["facts"], lambda k, word: (f.get(k) or {}).get("ok") is False and word in str(f[k].get("why"))
     checks = {**true(a, *UP), "off_without_a_key": no("off", "switched off"), "damaged_file_refused": no("damaged", "not a genuine"), "genuine_file_taken": (f.get("genuine") or {}).get("ok") is True,
@@ -299,32 +451,29 @@ def cut_restore(name, pc, other, second, key, first_cut, undo):
             "then_it_ended_well": [row.get("ok") for row in runs[-1]["rescue"]] == [True]}, runs
 
 
+def own_identity(old, rows):
+    """A restored PC is still itself: the backup leaves the old PC's machine id out, so two PCs never share one."""
+    ids = [old.get("machine"), *(r["facts"].get("machine") for r in rows)]
+    return len(ids) > 1 and all(isinstance(m, str) and len(m) == 32 for m in ids) and ids[0] != ids[1] and ids[1:] == ids[1:2] * len(rows)
+
+
 def backup(t, other):
-    raw, drive = WORK / "backup.raw", WORK / "backup.qcow2"
-    for p in (raw, drive):
-        p.unlink(missing_ok=True)
-    with raw.open("wb") as f:
-        f.truncate(12 << 30)
-    subprocess.run(["/usr/sbin/mkfs.ext4", "-q", "-F", "-L", "PROOFBACKUP", str(raw)], check=True)
-    B.qemu_tool("qemu-img", "convert", "-f", "raw", "-O", "qcow2", raw, drive); raw.unlink()
+    drive = backup_drive()
     second, empty = (drive, "usb", "TROLLBACKUP"), B.installed(500 * 10**9, name="target2")
-    try:
-        a = boot("back-up1", t, other, "backup-make", second=second, seconds=7200, until=lambda log: "\nHX_SAFETY:" in log, cut=1)
-        key = str(a["facts"].pop("key", ""))
-        key2 = str(a["facts"].pop("key2", ""))
-        need(len(key) > 20 and len(key2) > 20 and key != key2, "no two recovery keys, so there is nothing to restore")
-        b = boot("back-up2", empty, other, until=lambda log: "\nHX_TROLL_FIRST:ready" in log, cut=30)       # the new PC: storage made, nobody has an account
-        wrong = key[:-1] + ("2" if key[-1] != "2" else "3")
-        c = boot("back-up3", empty, other, second=second, seconds=7200, until=lambda log: log.count("HX_TROLL_RESCUE:{") >= 5, cut=5,
-                 act=rescue_person([["5", "1", wrong], ["5", "1", key, "1"], ["3", "1"], ["6", "1"], ["1"]]))
-        d = boot("back-up4", empty, other, "backup-check", second=second)
-        # With the second key, which nobody confirmed. It works as well.
-        on, e = cut_restore("on", empty, other, second, key2, 1, undo=False)
-        on_after = boot("on-after", empty, other, "backup-check", second=second)
-        off, g_ = cut_restore("undo", empty, other, second, key, MOVES, undo=True)
-        off_after = boot("undo-after", empty, other, "backup-check", second=second)
-    finally:
-        drive.unlink(missing_ok=True); (WORK / "target2.qcow2").unlink(missing_ok=True)
+    a = boot("back-up1", t, other, "backup-make", second=second, seconds=7200, until=lambda log: "\nHX_SAFETY:" in log, cut=1)
+    key = str(a["facts"].pop("key", ""))
+    key2 = str(a["facts"].pop("key2", ""))
+    need(len(key) > 20 and len(key2) > 20 and key != key2, "no two recovery keys, so there is nothing to restore")
+    b = boot("back-up2", empty, other, until=lambda log: "\nHX_TROLL_FIRST:ready" in log, cut=30)       # the new PC: storage made, nobody has an account
+    wrong = key[:-1] + ("2" if key[-1] != "2" else "3")
+    c = boot("back-up3", empty, other, second=second, seconds=7200, until=lambda log: log.count("HX_TROLL_RESCUE:{") >= 5, cut=5,
+             act=rescue_person([["5", "1", wrong], ["5", "1", key, "1"], ["3", "1"], ["6", "1"], ["1"]]))
+    d = boot("back-up4", empty, other, "backup-check", second=second)
+    # With the second key, which nobody confirmed. It works as well.
+    on, e = cut_restore("on", empty, other, second, key2, 1, undo=False)
+    on_after = boot("on-after", empty, other, "backup-check", second=second)
+    off, g_ = cut_restore("undo", empty, other, second, key, MOVES, undo=True)
+    off_after = boot("undo-after", empty, other, "backup-check", second=second)
     f, g, said = a["facts"], d["facts"], [r.get("ok") for r in c["rescue"]]
     data = g.get("database") or {}
     no = lambda k, word: isinstance(f.get(k), list) and f[k][:1] == [1] and word in str(f[k])
@@ -336,11 +485,12 @@ def backup(t, other):
     return {**true(a, *UP, "one_place", "who_made"), "same_accounts": same(d, []) and f.get("newer") == [], "backup_waits_for_the_paper_key": no("waits_for_the_paper", "First confirm"),
             "a_wrong_paper_key_does_not_count": (f.get("not_the_paper") or {}).get("ok") is False, "the_right_one_does": (f.get("paper") or {}).get("ok") is True,
             "backup_made": bool(status.get("last_stored")) and status.get("result") in ("ok", "partial"),
+            **{k: (r := f.get(k) or {}).get("stored") is True and r.get("over") is True and r.get("wish_over") is True and any("/troll-ai.slice/" in g for g in r.get("groups") or []) for k in ("by_service", "by_page")},
             "status_is_honest": bool(status.get("last_stored")) and (status.get("result") == "ok") == bool(status.get("last_complete")) == (not status.get("skipped") and not status.get("databases_not_checked")),
             **{"finish_" + k: v for k, v in on.items()}, "finished_is_the_backup": same(on_after, []), **{"undo_" + k: v for k, v in off.items()}, "undone_is_as_before": same(off_after, EVERY_PART),
             "new_pc_was_empty": b["ended"] == "seen", "wrong_key_refused": said[:1] == [False], "right_key_restores": said[1:2] == [True], "files_copied_off": said[2:3] == [True],
             "report_written": said[3:4] == [True], "start_repaired": said[4:5] == [True] and (d["health"] or {}).get("pass") is True,
-            "same_files_to_the_last_byte": isinstance(f.get("hash"), str) and len(f["hash"]) == 64 and g.get("hash") == f["hash"], "same_pc_identity": isinstance(f.get("machine"), str) and len(f["machine"]) == 32 and g.get("machine") == f["machine"],
+            "same_files_to_the_last_byte": isinstance(f.get("hash"), str) and len(f["hash"]) == 64 and g.get("hash") == f["hash"], "new_pc_keeps_its_own_identity": own_identity(f, [d, on_after, off_after]),
             **{"new_" + k: v for k, v in true(d, "core_up", "owner").items()}, "live_database_whole": data.get("check") == "ok" and data.get("whole") is True and data.get("rows", 0) > 0,
             "on_the_other_drive": g.get("off_drive") == {"copied_off": True, "report": 1}}, [a, b, c, d, *e, on_after, *g_, off_after]
 
@@ -363,7 +513,7 @@ def sleep(t, other):
     return {**true(a, *UP, "job", "slept", "job_gone", "not_stopped", "same_start", "core_answers", "download_door_open", "new_work", "stop_works"), "was_really_asleep": woken[0]}, [a]
 
 
-PARTS = {"stop": stop, "stop-broken": stop_broken, "stop-hangs": stop_hangs, "copy": copy, "kill": kill, "graphics": graphics, "no-screen": no_screen, "no-copy": no_copy, "update-back": lambda t, o: update(t, o, True), "update": update, "backup": backup, "evidence": evidence, "sleep": sleep}
+PARTS = {"stop": stop, "stop-time": stop_time, "stop-load": stop_load, "stop-clear": stop_clear, "stop-gap": stop_gap, "stop-core": stop_core, "hive": hive, "stop-answers": stop_answers, "stop-broken": stop_broken, "stop-hangs": stop_hangs, "copy": copy, "kill": kill, "graphics": graphics, "no-screen": no_screen, "no-copy": no_copy, "update-back": lambda t, o: update(t, o, True), "update": update, "backup": backup, "evidence": evidence, "sleep": sleep}
 
 
 def main(names):
@@ -373,16 +523,19 @@ def main(names):
     need(B.RAW.is_file() and make_release.partition(B.RAW, 1)[0] == "TROLL_TEST_ONLY", "this needs the proof image: build.py build --proof")
     os.environ.setdefault("HX_BUILD_SLOT", ""); B.kvm_runner.WORK = WORK; B.kvm_runner.firmware_files()
     other = B.windows_drive(); before, bad = B.sha256_file(other), 0
+    disks = [WORK / (n + ".qcow2") for n in ("target", "target2", "backup", "update")]
     for name in names or PARTS:
+        for d in disks:
+            d.unlink(missing_ok=True)
         target = B.installed(500 * 10**9)
         try:
             checks, runs = PARTS[name](target, other)
         except Exception as exc:                                      # this part failed, the others still get their turn
             checks, runs = {"broke: " + repr(exc)[:300]: False}, []
-        finally:
-            target.unlink(missing_ok=True)
         checks["other_drive_unchanged"] = B.sha256_file(other) == before
-        bad += B.report("safety-" + name, checks, runs)
+        failed = B.report("safety-" + name, checks, runs); bad += failed
+        for d in disks if not failed else ():                         # the disks of a failure stay until the next part, to look at
+            d.unlink(missing_ok=True)
     print("NOT_RUN", json.dumps(NOT_RUN, indent=1))
     return 1 if bad else 0
 

@@ -315,6 +315,7 @@ def build(proof, owner=False):
         stage_chat(vol)
     if proof:
         rows.update(tree(HERE / "proof"))
+        rows.update({path: (data, "speech-test") for path, data in payload_packager.speech_samples()})   # none, unless HX_GUIDED_TEST_SAMPLES says so
         (vol / "proof").touch()
     payload_packager.checked_engines({path: data for path, (data, _) in rows.items()})
     payload_packager.write_tar(rows, vol / "payload.tar")
@@ -477,6 +478,10 @@ def update_checks(proofs):
         return (pack.get("ready") is True and pack.get("engine") in ("whisper-base.en", "debian-pocketsphinx-en-us")
                 and all(record.get(key) is True for key in ("HIVE-334", "HIVE-408")))
 
+    def hears(u, *when):
+        """Two recordings became exactly their words, and the near miss was refused."""
+        return all(sum(v is True for k, v in (u.get(w) or {}).items() if k.endswith("_right")) == 3 for w in when)
+
     def label(u):
         try:
             made = json.loads((u.get("ability") or {}).get("output", ""))
@@ -499,11 +504,15 @@ def update_checks(proofs):
     tuning = lambda u: u.get("tuning") or {}
     shows = lambda u, page, *words: all(w.lower() in str(u.get(page)).lower() for w in words)  # headings are drawn in capitals
     look = "look for new models"
+    lens = ((U[0].get("door") or {}).get("camera") or {}) if U else {}
+    camera = {k: lens.get(k) for k in ("before", "used", "still")}
     return {
         "new_libraries_in_the_core": every(libs),
-        **({"offline_voice_in_the_core": every(speech)} if os.environ.get("HX_LOCAL_TOOLS") else {}),
+        **({"offline_voice_in_the_core": every(speech), "she_hears_recordings": len(U) > 1 and every(lambda u: hears(u, "hears", "hears_later"))
+            and all(hears(u, "hears_restarted") for u in U[1:])} if os.environ.get("HX_LOCAL_TOOLS") else {}),
         "new_ability_runs": every(label),
-        "camera_turns_on_from_trollies_page": bool(U) and ((((U[0].get("door") or {}).get("camera") or {}).get("used")) or [0, 0])[1] == 1,
+        "camera_turns_on_from_trollies_page": camera == {"before": [1, []], "used": [1, ["trollie"]], "still": [1, ["trollie"]]},
+        "camera_turns_off_again": bool(U) and lens.get("after") == [1, []] and camera["used"] == [1, ["trollie"]],
         "technology_scout_searches": technology_ok(U[0].get("technology") if U else None),
         "code_map_across_boots": len(U) > 1 and every(lambda u: u.get("code_memory") is True),
         "all_new_abilities_run_their_example": bool(U) and U[0].get("rows") == WAITING,
@@ -661,7 +670,7 @@ OPEN = {"choose": ["2 ret"]}
 DRIVE = {"nvme": "nvme", "usb": "usb-storage"}
 
 
-def turn_on(name, target, other, bus="nvme", cut=None, smbios=None, serial_no="TROLL1", second=None, memory=6144):
+def turn_on(name, target, other, bus="nvme", cut=None, smbios=None, serial_no="TROLL1", second=None, memory=6144, slow=""):
     """Start the pretend PC. Returns its process, its serial log and its control socket."""
     serial, mon = WORK / f"{name}.log", WORK / "qmp"
     for f in (serial, mon):
@@ -674,12 +683,12 @@ def turn_on(name, target, other, bus="nvme", cut=None, smbios=None, serial_no="T
              # the other drive comes FIRST, so "first disk" assumptions fail this test
              "-drive", f"file={other},format=raw,if=none,id=win", "-device", "ide-hd,drive=win", "-device", "qemu-xhci",
              # writethrough: what the guest was told is saved really is saved when the plug is pulled
-             "-drive", f"file={target},format=qcow2,if=none,id=os,cache={'writethrough' if cut else 'unsafe'},discard=unmap",
+             "-drive", f"file={target},format=qcow2,if=none,id=os,cache={'writethrough' if cut else 'unsafe'},discard=unmap{slow}",
              "-device", DRIVE[bus] + f",drive=os,serial={serial_no},bootindex=0",
              "-device", "VGA,xres=1280,yres=800,edid=on", "-device", "usb-kbd", "-device", "usb-tablet",
              "-netdev", "user,id=n", "-device", "e1000,netdev=n,romfile=", "-qmp", f"unix:{mon},server=on,wait=off"]
     if second:   # (file, bus, serial number): another Troll OS drive, not the one the PC is told to start from
-        argv += ["-drive", f"file={second[0]},format=qcow2,if=none,id=os2,cache=unsafe,discard=unmap", "-device", DRIVE[second[1]] + f",drive=os2,serial={second[2]}"]
+        argv += ["-drive", f"file={second[0]},format=qcow2,if=none,id=os2,cache=unsafe,discard=unmap{slow}", "-device", DRIVE[second[1]] + f",drive=os2,serial={second[2]}"]
     if smbios:
         argv += ["-smbios", "type=11,value=" + smbios]
     return subprocess.Popen(argv, env=disk.QENV, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
@@ -1102,50 +1111,50 @@ def prove(what, download=False):
     other = windows_drive(); before = sha256_file(other)
     same = lambda: sha256_file(other) == before
     size = made().stat().st_size if what == "boot" else 500 * 10**9
+    (WORK / "target2.qcow2").unlink(missing_ok=True)
     target = installed(size)
-    try:
-        if what == "usb":
-            wrong_once = {**LOCK, "passphrase": [typed(WRONG), typed(PASSPHRASE)]}
-            runs = [start("usb1", target, other, "usb"), start("usb2", target, other, "usb", wrong_once, smbios="troll-break-a"),
-                    start("usb3", target, other, "usb"), start("usb4", target, other, "usb")]
-            checks = usb_checks(runs, size, same())
-        elif what == "power-cut":
-            runs = [start("cut1", target, other, cut=("HX_TROLL_FIRST:formatting", 0.1)),
-                    start("cut2", target, other, cut=("HX_TROLL_SPARE_START:", 5)), start("cut3", target, other)]
-            checks = cut_checks(runs, same())
-        elif what == "lanes":
-            runs = [start("lanes1", target, other, answers=OPEN, smbios="troll-lanes-one", memory=10240),   # 3 GiB always stays free for the desktop, so a model needs a bigger PC
-                    start("lanes2", target, other, answers=OPEN, smbios="troll-lanes-two" + " troll-download" * download, limit=7000),
-                    start("lanes3", target, other, answers=OPEN, smbios="troll-lanes-three")]
-            checks = lanes_checks(runs, same())
-        elif what == "two-drives":
-            nvme = installed(size, name="target2")
-            drives = [(target, "usb", "TROLLUSB"), (nvme, "nvme", "TROLLNVME")]
-            runs, untouched = [], []
-            for n in range(4):
-                (file, bus, no), rest = drives[n % 2], drives[1 - n % 2]
-                was = sha256_file(rest[0])
-                runs.append(start(f"two{n + 1}", file, other, bus, OPEN, smbios="troll-short", serial_no=no, second=rest))
-                untouched.append(sha256_file(rest[0]) == was)
-            checks = two_drives_checks(runs, untouched, same())
-        elif what == "slots":
-            short = dict(answers=OPEN, smbios="troll-short")
-            runs = [start("slots1", target, other, answers=OPEN, smbios="troll-short troll-break-a troll-distrust-a"),
-                    start("slots2", target, other, cut=("HX_TROLL_SPARE_START:", 5), **short),
-                    start("slots3", target, other, cut=(".*HX_GRUB: .*default=1", 6), **short), start("slots4", target, other, **short)]
-            checks = slots_checks(runs, same())
-        elif what == "welcome":
-            runs = [start("welcome", target, other, answers=LOCK, welcome=True)]
-            checks = welcome_checks(runs[0], same())
-        elif what == "account":
-            for old in WORK.glob("account?-*.png"):
-                old.unlink()
-            runs, refused = account(target, other)
-            checks = account_checks(runs, refused, same())
-        else:
-            runs = [start(f"boot{n}", target, other, answers=OPEN) for n in (1, 2)]
-            checks = boot_checks(runs, same())
-    finally:
+    if what == "usb":
+        wrong_once = {**LOCK, "passphrase": [typed(WRONG), typed(PASSPHRASE)]}
+        runs = [start("usb1", target, other, "usb"), start("usb2", target, other, "usb", wrong_once, smbios="troll-break-a"),
+                start("usb3", target, other, "usb"), start("usb4", target, other, "usb")]
+        checks = usb_checks(runs, size, same())
+    elif what == "power-cut":
+        runs = [start("cut1", target, other, cut=("HX_TROLL_FIRST:formatting", 0.1)),
+                start("cut2", target, other, cut=("HX_TROLL_SPARE_START:", 5)), start("cut3", target, other)]
+        checks = cut_checks(runs, same())
+    elif what == "lanes":
+        runs = [start("lanes1", target, other, answers=OPEN, smbios="troll-lanes-one", memory=10240),   # 3 GiB always stays free for the desktop, so a model needs a bigger PC
+                start("lanes2", target, other, answers=OPEN, smbios="troll-lanes-two" + " troll-download" * download, limit=7000),
+                start("lanes3", target, other, answers=OPEN, smbios="troll-lanes-three")]
+        checks = lanes_checks(runs, same())
+    elif what == "two-drives":
+        nvme = installed(size, name="target2")
+        drives = [(target, "usb", "TROLLUSB"), (nvme, "nvme", "TROLLNVME")]
+        runs, untouched = [], []
+        for n in range(4):
+            (file, bus, no), rest = drives[n % 2], drives[1 - n % 2]
+            was = sha256_file(rest[0])
+            runs.append(start(f"two{n + 1}", file, other, bus, OPEN, smbios="troll-short", serial_no=no, second=rest))
+            untouched.append(sha256_file(rest[0]) == was)
+        checks = two_drives_checks(runs, untouched, same())
+    elif what == "slots":
+        short = dict(answers=OPEN, smbios="troll-short")
+        runs = [start("slots1", target, other, answers=OPEN, smbios="troll-short troll-break-a troll-distrust-a"),
+                start("slots2", target, other, cut=("HX_TROLL_SPARE_START:", 5), **short),
+                start("slots3", target, other, cut=(".*HX_GRUB: .*default=1", 6), **short), start("slots4", target, other, **short)]
+        checks = slots_checks(runs, same())
+    elif what == "welcome":
+        runs = [start("welcome", target, other, answers=LOCK, welcome=True)]
+        checks = welcome_checks(runs[0], same())
+    elif what == "account":
+        for old in WORK.glob("account?-*.png"):
+            old.unlink()
+        runs, refused = account(target, other)
+        checks = account_checks(runs, refused, same())
+    else:
+        runs = [start(f"boot{n}", target, other, answers=OPEN) for n in (1, 2)]
+        checks = boot_checks(runs, same())
+    if all(checks.values()):                                          # the disks of a failure stay until the next proof, to look at
         for name in ("target", "target2"):
             (WORK / f"{name}.qcow2").unlink(missing_ok=True)
     live = live_search(runs)

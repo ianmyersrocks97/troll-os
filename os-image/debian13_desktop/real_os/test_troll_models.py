@@ -61,6 +61,12 @@ class Walls(unittest.TestCase):
         proof = (HERE / "proof/usr/libexec/hexgenie/test/troll-models-proof.py").read_text(encoding="utf-8")
         names = set(re.findall(r'checks\["([a-z_]+)"\] =', proof))
         self.assertEqual(len(names), int(re.search(r"len\(checks\) >= (\d+)", proof)[1]), "a check that did not run must fail the proof")
+        tool = {}
+        exec(proof[proof.index("def noise("):proof.index("def answers(")], tool)
+        self.assertTrue(tool["noise"]("\x07\ufffd3k\x1b" * 30))
+        for said in (None, "", "\ufffd" * 39, "None of your models fits in this PC's free memory right now. Close something big and try again.",
+                     "The local model gave an empty answer. Ask again in other words."):
+            self.assertFalse(tool["noise"](said), said)
 
 
 if __name__ == "__main__":

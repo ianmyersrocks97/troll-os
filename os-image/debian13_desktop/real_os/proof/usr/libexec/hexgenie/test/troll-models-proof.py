@@ -171,11 +171,17 @@ def add():
     checks["only_the_keeper_can_change_it"] = facts["folder"] == ["750 hxkeep:hxmodels", *["640 hxkeep:hxmodels"] * 2]
 
 
+def noise(text):
+    """The made-up model picks random bytes, so its answer is long and mostly not letters. No sentence of Troll OS is."""
+    return isinstance(text, str) and len(text) >= 40 and sum(c.isascii() and (c.isalpha() or c == " ") for c in text) < len(text) / 2
+
+
 def answers():
+    before = engine()
     code, said = say("What is the capital of France?")
-    facts["answer"] = [code, said.get("model_calls"), said.get("why_line", "")[:120], run("grep", "MemAvailable", "/proc/meminfo")[1]]
-    checks["trollie_answers_with_the_local_model"] = code == 200 and said["model_calls"] == 1 and bool(said["why_line"]) \
-        and "None of your models" not in said["why_line"]
+    text, after = said.get("why_line"), engine()
+    facts["answer"] = [code, said.get("model_calls"), len(text or ""), ascii(text)[:200], before, after, run("grep", "MemAvailable", "/proc/meminfo")[1]]
+    checks["trollie_answers_with_the_local_model"] = not before and bool(after) and code == 200 and said.get("model_calls") == 1 and noise(text)
     code, said = say("Which model are you using?")
     facts["which"] = said.get("why_line")
     checks["she_says_which_and_where"] = "I am using small on the processor" in facts["which"] and "slower" in facts["which"]
