@@ -4,6 +4,7 @@
 import FORMS from '../genie-forms.json' with {type: 'json'}
 import CSS from './genie.css?raw'
 import {createPantheonStyleController} from './pantheon-styles.mjs'
+import {createScreenRippleOverlay} from './style-ripple.mjs'
 // Vite inlines the second sheet into offline builds. Plain Node has no CSS loader for skins.
 const skins = import.meta.env ? import.meta.glob('./pantheon-skins.css', {query: '?raw', import: 'default', eager: true})['./pantheon-skins.css'] : ''
 import {createBlobStateMachine} from './state.mjs'
@@ -148,7 +149,7 @@ export function createGenie({place: where, menu: what, live: ear, lean, size, sp
       face.talk(said.n < said.text.length); if (said.n >= said.text.length && (said.left -= dt) < 0) { said = null; offerTill = t + 3; bubble.classList.remove('on') }
     } else if (waiting) { const w = waiting; waiting = null; if (w.till > t) talk('', w) }
     // Left alone he fades, as a shortcut button does; one word or one move and he is all there.
-    const dim = !held && !said && !act && !model && brain.quiet > 5 && brain.state === 'COMPANION_IDLE'; canvas.classList.toggle('dim', dim)
+    const dim = !held && !said && !act && !model && !body.rippling && brain.quiet > 5 && brain.state === 'COMPANION_IDLE'; canvas.classList.toggle('dim', dim)
     // When nothing may move, nothing is drawn again until something is different.
     const now = calm ? [x, y, at.scale, face.text, !!said, act, model?.id, blob, brain.menu, fitted, ring.path, ring.shape?.iw, innerWidth, innerHeight, inked, look.map(v => v.toFixed(1)), dim].join() : ''
     if (!calm || now !== drawn) {
@@ -226,11 +227,18 @@ export function createGenie({place: where, menu: what, live: ear, lean, size, sp
   const held = () => ring.open || drag || brain.menu !== null || !!said
   let storage, worldSymbols = true, explicitSymbols
   try { storage = globalThis.localStorage } catch { /* file: storage can be blocked */ }
+  const screen = createScreenRippleOverlay({doc: document})
   function syncSymbols() {
+    screen.setSymbolsEnabled(explicitSymbols !== false)
     body.setSymbolsEnabled(explicitSymbols ?? (worldSymbols || !!body.style))
     drawn = ''
   }
   const styles = createPantheonStyleController({doc: document, storage,
+    /** The worlds and the room make their own wave from their own picture; the page around them needs this one. */
+    swap(layer, paint, fromId, toId) {
+      if (layer === 'trackA' && (onWorldStyle || document.getElementById('roomCanvas'))) return paint()
+      screen.sweep(paint, {fromId, toId, calm: wants.matches || still()})
+    },
     onTrackA(style) {
       if (onWorldStyle) onWorldStyle(style)
       else {

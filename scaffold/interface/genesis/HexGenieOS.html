@@ -1148,7 +1148,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 			};
 		}
 	}
-	function hash$1(x, y, s) {
+	function hash$2(x, y, s) {
 		let h = (Math.imul(x, 73856093) ^ Math.imul(y, 19349663) ^ Math.imul(s, 83492791)) >>> 0;
 		h = (h ^ h >>> 16) >>> 0;
 		h = Math.imul(h, 0x7feb352d) >>> 0;
@@ -1157,7 +1157,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		return (h ^ h >>> 16) >>> 0;
 	}
 	/** 0..1 with 24 bits: exact in float32, so GLSL and JS agree bit for bit. */
-	var h01 = (x, y, s) => (hash$1(x, y, s) >>> 8) / 16777216;
+	var h01 = (x, y, s) => (hash$2(x, y, s) >>> 8) / 16777216;
 	var SALT = {
 		dither: 1,
 		variant: 2,
@@ -3856,7 +3856,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 	}
 	// interface/genesis/scenery.mjs
 	var { min: min$8, max: max$8, floor: floor$5, round: round$5, ceil: ceil$1, abs: abs$5, sin: sin$2, cos: cos$2, sqrt: sqrt$2, PI: PI$1 } = Math;
-	var clamp$11 = (n, a, b) => min$8(b, max$8(a, n));
+	var clamp$12 = (n, a, b) => min$8(b, max$8(a, n));
 	var pick$2 = (s, x, y, salt) => s[floor$5(h01(x, y, salt) * s.length)];
 	var pack = (g, tone) => g.charCodeAt(0) | tone << 7;
 	var cache$1 = /* @__PURE__ */ new Map();
@@ -3959,7 +3959,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 	}
 	function city(board) {
 		const { w, h, cells, put, text } = board;
-		const water = clamp$11(round$5(h * .11), 2, 9), shore = h - water - 1;
+		const water = clamp$12(round$5(h * .11), 2, 9), shore = h - water - 1;
 		for (let x = 0; x < w;) {
 			const width = 3 + floor$5(h01(x, 44, 71) * 4);
 			const y = shore - 2 - floor$5(h01(x, 66, 73) * max$8(2, h * .1));
@@ -3968,13 +3968,13 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		}
 		for (const side of [0, 1]) {
 			for (let x = 0; x < w * .34;) {
-				const width = clamp$11(round$5(w * (.027 + .024 * h01(x, side, 23))), 4, 13);
+				const width = clamp$12(round$5(w * (.027 + .024 * h01(x, side, 23))), 4, 13);
 				const height = round$5(h * (.23 + .235 * h01(x, side, 33)) * (1 - x / w * 1.74));
 				tower(board, side ? w - x - width : x, width, shore - 1, max$8(3, height), false);
 				x += width + 1;
 			}
 			if (w >= 52 && h >= 24) {
-				const width = clamp$11(round$5(w * .055), 7, 15);
+				const width = clamp$12(round$5(w * .055), 7, 15);
 				const mid = round$5(w * (side ? .84 : .115));
 				const height = round$5(h * (side ? .33 : .39));
 				tower(board, mid - floor$5(width / 2), width, shore - 1, height, true);
@@ -3985,9 +3985,9 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		for (let dy = 1; dy <= water; dy++) for (let x = 0; x < w; x++) {
 			const k = h01(x, dy, 55);
 			const shift = round$5(sin$2(x * .17 + dy * 1.9) * 1.6);
-			const source = cells[(shore - 2 * dy + 1) * w + clamp$11(x + shift, 0, w - 1)] >> 7;
+			const source = cells[(shore - 2 * dy + 1) * w + clamp$12(x + shift, 0, w - 1)] >> 7;
 			if (k < .21 + dy / water * .18) continue;
-			const tone = clamp$11(source - floor$5(dy / water * 2) + (k > .74 ? 1 : 0), 1, 5);
+			const tone = clamp$12(source - floor$5(dy / water * 2) + (k > .74 ? 1 : 0), 1, 5);
 			put(x, shore + dy, k > .92 ? "~" : source >= 4 ? pick$2("=-:", x, dy, 1) : pick$2("..--", x, dy, 2), tone);
 		}
 	}
@@ -4058,8 +4058,8 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		put(x + 1, base, "\\", 4);
 	}
 	function cottage({ put, text }, x, base, width, seed) {
-		const rise = clamp$11(floor$5(width * .19) + seed % 2, 2, 6);
-		const wall = clamp$11(round$5(width * .23) - seed % 3, 3, 7);
+		const rise = clamp$12(floor$5(width * .19) + seed % 2, 2, 6);
+		const wall = clamp$12(round$5(width * .23) - seed % 3, 3, 7);
 		const eave = base - wall, tip = x + rise, top = eave - rise, right = x + width - 1;
 		const chimney = right - rise - 2;
 		if (width >= 14) {
@@ -4102,7 +4102,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 	function neighborhood(board) {
 		const { w, h, put, text } = board;
 		stars(board, .018, true);
-		const ground = h - clamp$11(round$5(h * .08), 2, 5);
+		const ground = h - clamp$12(round$5(h * .08), 2, 5);
 		for (let x = 0; x < w; x++) {
 			const ridge = ground - round$5((.055 + .031 * sin$2(x * .23) + .02 * cos$2(x * .091)) * h) - 2;
 			put(x, ridge, pick$2(".*'o", x, ridge, 5), 2);
@@ -4112,14 +4112,14 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 				put(x, ground - 1, "|", 4);
 			} else put(x, ground - 1, "-", 3);
 		}
-		const lots = clamp$11(round$5(w / 41), w >= 60 ? 2 : 1, 5);
+		const lots = clamp$12(round$5(w / 41), w >= 60 ? 2 : 1, 5);
 		const available = (w - 2) / lots;
 		for (let i = 0; i < lots; i++) {
 			const x = round$5(1 + i * available);
-			const width = clamp$11(floor$5(min$8(h * .55, available * .63)) - i % 3, 11, 30);
+			const width = clamp$12(floor$5(min$8(h * .55, available * .63)) - i % 3, 11, 30);
 			const right = i >= lots / 2;
 			const gap = available - width;
-			const crown = clamp$11(round$5(h * (i === 0 ? .29 : .21 + .08 * h01(i, w, 31))), 5, 19);
+			const crown = clamp$12(round$5(h * (i === 0 ? .29 : .21 + .08 * h01(i, w, 31))), 5, 19);
 			tree(board, x + round$5(right ? available - gap * .31 - 1 : gap * .31), ground - 1, crown);
 			cottage(board, x + round$5(gap * (right ? .23 : .77)), ground - 1, width, i);
 		}
@@ -4152,9 +4152,9 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 			const u = i / r, v = j * 1.5 / r, d = u * u + v * v;
 			if (d > 1) continue;
 			const z = sqrt$2(1 - d);
-			const light = clamp$11(-.55 * u - .56 * v + .42 * z, 0, 1);
+			const light = clamp$12(-.55 * u - .56 * v + .42 * z, 0, 1);
 			const stripe = moon ? h01(i, j, 93) * .3 : .18 * cos$2(j * 1.55 + i * .13);
-			let tone = clamp$11(floor$5(light * 3.4 + stripe * 4.4) + 1, 1, 5);
+			let tone = clamp$12(floor$5(light * 3.4 + stripe * 4.4) + 1, 1, 5);
 			if (moon) {
 				const pit = min$8(abs$5(Math.hypot(u + .52, v + .54) - .137), abs$5(Math.hypot(u + .07, v + .81) - .08), abs$5(Math.hypot(u - .12, v + .62) - .058));
 				if (pit < .034) tone = 1;
@@ -4178,7 +4178,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 			}
 		}
 		const ax = round$5(w * .153), ay = round$5(h * .23);
-		const r = clamp$11(round$5(min$8(w * .12, h * .28)), 3, 22);
+		const r = clamp$12(round$5(min$8(w * .12, h * .28)), 3, 22);
 		for (let i = -r; i <= r; i++) for (let j = -r; j <= r; j++) {
 			const u = i / r, v = (1.6 * j + i * .51) / r, d = sqrt$2(u * u + v * v);
 			if (d > 1) continue;
@@ -4205,10 +4205,10 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 			line(x, y, xx, yy, abs$5(yy - y) < 2 ? "-" : yy > y ? "\\" : "/", 2);
 		}
 		for (const [x, y] of constellation) put(x, y, "*", 6);
-		const saturn = clamp$11(round$5(min$8(w * .068, h * .13)), 2, 14);
+		const saturn = clamp$12(round$5(min$8(w * .068, h * .13)), 2, 14);
 		planet(board, round$5(w * .154), round$5(h * .72), saturn, true, false);
 		planet(board, round$5(w * .89), round$5(h * .41), max$8(2, round$5(saturn * .51)), false, false);
-		const moon = clamp$11(round$5(min$8(w * .345, h * .58)), 5, 52);
+		const moon = clamp$12(round$5(min$8(w * .345, h * .58)), 5, 52);
 		planet(board, round$5(w * .945), h + round$5(moon * .19), moon, false, true);
 		if (w > 75) planet(board, round$5(w * .34), round$5(h * .88), max$8(2, round$5(saturn * .43)), false, true);
 	}
@@ -4239,7 +4239,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		const tiny = w < 36 || h < 17;
 		const levels = tiny ? 1 : h >= 30 ? 5 : 3;
 		const podium = h - levels - 1, top = h > 26 ? round$5(h * .055) : 0;
-		const width = tiny ? min$8(4, max$8(1, floor$5(w * .14))) : clamp$11(round$5(w * .087), 6, 15);
+		const width = tiny ? min$8(4, max$8(1, floor$5(w * .14))) : clamp$12(round$5(w * .087), 6, 15);
 		const x = w >= 44 ? 1 : 0;
 		if (tiny) for (let y = 0; y < podium; y++) if (y === 0 || y === podium - 1) text(x, y, "=".repeat(width), 5);
 		else if (y === 1) text(x, y, "@==@".slice(0, width), 4);
@@ -4313,7 +4313,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 			text(0, h - 1, "=".repeat(w), 4);
 		} else if (mood === "space") {
 			stars(board, .08, true);
-			planet(board, round$5(w * .18), round$5(h * .73), clamp$11(floor$5(w * .07), 1, 3), true, false);
+			planet(board, round$5(w * .18), round$5(h * .73), clamp$12(floor$5(w * .07), 1, 3), true, false);
 			put(floor$5(w * .84), floor$5(h * .19), "*", 5);
 		} else if (mood === "neighborhood") {
 			stars(board, .018, false);
@@ -4366,7 +4366,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		}
 		emit(record.ink, record.ink.length, cols, put);
 		if (record.streaks) {
-			const tick = Number.isFinite(time) ? floor$5(clamp$11(time, 0, 1e9) * 3) : 0;
+			const tick = Number.isFinite(time) ? floor$5(clamp$12(time, 0, 1e9) * 3) : 0;
 			if (record.streaks.tick !== tick) rain(record.streaks, cols, tick);
 			emit(record.streaks.ink, record.streaks.count, cols, put);
 		}
@@ -5424,9 +5424,9 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 	}
 	var kinds$2 = Object.assign(Object.create(null), Object.fromEntries(shapes_default.map((s) => [s.on, readShapeFile(s)])));
 	var { abs: abs$4, min: min$7, max: max$7, round: round$4, cos: cos$1, sin: sin$1, exp: exp$2, sqrt: sqrt$1, PI } = Math;
-	var clamp$10 = (x) => max$7(0, min$7(1, x));
+	var clamp$11 = (x) => max$7(0, min$7(1, x));
 	var smooth01 = (x) => {
-		const u = clamp$10(x);
+		const u = clamp$11(x);
 		return u * u * (3 - 2 * u);
 	};
 	var smin = (a, b, k) => {
@@ -5449,7 +5449,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 			sd = smin(sd, armD, .26);
 		}
 		if (py > .06 && py < 1.06) {
-			const u = clamp$10((py - .12) / .82);
+			const u = clamp$11((py - .12) / .82);
 			const cx = .22 * sin$1(py * 4.4 - t * 2.45) * smooth01(u * 1.4) + .11 * u * u;
 			const halfW = max$7(.045, .28 * Math.pow(1 - u, .82));
 			const tailD = abs$4(px - cx) / halfW - 1 + max$7(0, (py - .92) * 8);
@@ -5458,17 +5458,17 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		let reflect = 0;
 		if (y > .98 && y < 1.26) {
 			const ry = 1.96 - y;
-			const ru = clamp$10((ry - .12) / .82);
+			const ru = clamp$11((ry - .12) / .82);
 			const rdist = abs$4(x - (.22 * sin$1(ry * 4.4 - t * 2.45) * smooth01(ru * 1.4) + .11 * ru * ru) + .04 * sin$1(y * 34 + t * 4)) / (.32 * (1 - ru * .55));
 			if (rdist < 1) reflect = (1 - rdist) * (1 - (y - .98) / .28) * .34;
 		}
 		if (sd > .18) return reflect;
 		const body = smooth01((.14 - sd) * 4.2);
 		const current = .8 + .18 * sin$1(px * 7.2 - py * 5.8 - t * 2.3) + .1 * cos$1((px + py) * 11 + t * 1.5);
-		const depth = sqrt$1(max$7(0, 1 - clamp$10((sd + .92) / .96) * clamp$10((sd + .92) / .96)));
+		const depth = sqrt$1(max$7(0, 1 - clamp$11((sd + .92) / .96) * clamp$11((sd + .92) / .96)));
 		const spec = exp$2(-((px + .16) ** 2 + (py + .46) ** 2) * 7.5) * .32;
 		const rim = smooth01(1 - abs$4(sd + .06) * 5.5) * .28;
-		return max$7(body * clamp$10((.24 + .46 * depth + spec + rim) * current + n * .06), reflect);
+		return max$7(body * clamp$11((.24 + .46 * depth + spec + rim) * current + n * .06), reflect);
 	}
 	var ORBIT_GLYPHS = [
 		"@",
@@ -5566,7 +5566,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		}
 	}
 	function paintSplitLightning(cells, { cols, rows, midX, midY, radius, scale, step, lobeCount, t }) {
-		const glow = sin$1(clamp$10(step / .86) * PI);
+		const glow = sin$1(clamp$11(step / .86) * PI);
 		if (glow < .08) return;
 		const ry = radius / scale;
 		const put = (c, r, ch, shade) => {
@@ -5713,7 +5713,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		if (g.cols * g.rows > 36e3 || g.cols > 360) throw Error("Grid exceeds budget");
 		return g;
 	}
-	async function ink() {
+	async function ink$1() {
 		const image = new Image();
 		image.src = "data:image/png;base64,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";
 		await image.decode();
@@ -5754,7 +5754,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 	var toText = (g) => g < 11 ? atlas_default.ramp[g] : g < 15 ? atlas_default.edges[g - 11] : String.fromCharCode(g + 17);
 	var duration = (m) => m.field === "buds" ? 305 : m === kinds$2.listen ? 85 : 460;
 	async function engine$1(canvas, settings, done, { clock = null, hold = null, calmIdleMs = 5e3 } = {}) {
-		const mask = await ink();
+		const mask = await ink$1();
 		const ctx = canvas.getContext("2d", { alpha: false });
 		const contact = new Contact(), surface = new MaterialField(), events = [], sample = {};
 		let layout, sheet, tones, background, history, cells, noise, dither, backdrop;
@@ -5823,7 +5823,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 				if (progress(data.value) === null) return false;
 				amount = data.value;
 			}
-			if (type === "speak") speaking = clamp$10((data.rate || 0) / 22);
+			if (type === "speak") speaking = clamp$11((data.rate || 0) / 22);
 			if (type === "dial") pressKey = data.key || "";
 			if (type === "show") {
 				if (!Number.isInteger(data.index) || !portraits[data.index]) return false;
@@ -5840,7 +5840,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 				overlay = [];
 			}
 			if (type === "menu") filter = data.filter || "";
-			fray = Number.isFinite(data.confidence) ? clamp$10((.5 - data.confidence) / .5) : 0;
+			fray = Number.isFinite(data.confidence) ? clamp$11((.5 - data.confidence) / .5) : 0;
 			if (next !== mode) {
 				previous = mode;
 				mode = next;
@@ -5915,7 +5915,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 			const midX = cols * .5, midY = rows * .5;
 			const scale = ch / cw;
 			const drawShape = mode.id, shape = mode.field, menu = shape === "buds";
-			const phase = reduced ? 1 : clamp$10((now - transition) / duration(mode));
+			const phase = reduced ? 1 : clamp$11((now - transition) / duration(mode));
 			const motion = mode.motion, arg = (f) => f === "split" ? lobeCount : amount;
 			const step = phase * phase * (3 - 2 * phase);
 			const h = headSizes[mode.head];
@@ -5941,7 +5941,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 			const faceMask = activeFace && !mode.face ? activeFace.mask : null;
 			cells.set(background);
 			const points = mode.points;
-			const p = reduced ? 1 : clamp$10((now - started) / 3400);
+			const p = reduced ? 1 : clamp$11((now - started) / 3400);
 			const mix = marks ? formationMix(p) : 0;
 			const activeWord = wordInk;
 			const minY = menu || mix ? 0 : max$7(0, Math.floor(midY - radius * 1.6 / scale));
@@ -6019,7 +6019,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 						history[i] = -1;
 						continue;
 					}
-					const light = clamp$10(Math.pow(q, .88) * (.94 + .2 * n + sample.density));
+					const light = clamp$11(Math.pow(q, .88) * (.94 + .2 * n + sample.density));
 					const id = stableGlyph(light * 10 + dither[i] * .49, n, history[i]);
 					history[i] = id;
 					let glyph = id;
@@ -31319,8 +31319,8 @@ if(uCrumble>0.0){
 	}
 	({ ...woodEffect() });
 	// interface/genesis/vendor/coach-portal/cracked-glass-core.mjs
-	var TAU$2 = Math.PI * 2;
-	function clamp$9(v, lo, hi) {
+	var TAU$3 = Math.PI * 2;
+	function clamp$10(v, lo, hi) {
 		return v < lo ? lo : v > hi ? hi : v;
 	}
 	function clamp01(v) {
@@ -31651,10 +31651,10 @@ if(uCrumble>0.0){
 			height: opts.height,
 			seed,
 			instanceId: opts.instanceId ?? `cg${seed.toString(36)}`,
-			edgeDetail: clamp$9(Math.round(opts.edgeDetail ?? 2), 0, 3),
-			jaggedness: clamp$9(opts.jaggedness ?? .5, 0, 1),
+			edgeDetail: clamp$10(Math.round(opts.edgeDetail ?? 2), 0, 3),
+			jaggedness: clamp$10(opts.jaggedness ?? .5, 0, 1),
 			seamOutsetPx: opts.seamOutsetPx ?? .4,
-			deviation: clamp$9(opts.deviation ?? .35, 0, 1),
+			deviation: clamp$10(opts.deviation ?? .35, 0, 1),
 			microCount: micro === false ? 0 : Math.max(0, Math.round(micro?.count ?? defaultMicroCount)),
 			microSizeRange: micro === false ? [0, 0] : micro?.sizeRange ?? [1.5, 5],
 			stubs: opts.stubs === false ? false : {
@@ -31663,50 +31663,50 @@ if(uCrumble>0.0){
 			},
 			bands: {
 				count: opts.bands?.count ?? [3, 5],
-				waviness: clamp$9(opts.bands?.waviness ?? .5, 0, 1),
-				diagonalChance: clamp$9(opts.bands?.diagonalChance ?? .6, 0, 1),
-				tilt: clamp$9(opts.bands?.tilt ?? .6, 0, 1),
-				splitters: clamp$9(Math.round(opts.bands?.splitters ?? 3), 1, 3),
-				diagonal: clamp$9(opts.bands?.diagonal ?? .7, 0, 1)
+				waviness: clamp$10(opts.bands?.waviness ?? .5, 0, 1),
+				diagonalChance: clamp$10(opts.bands?.diagonalChance ?? .6, 0, 1),
+				tilt: clamp$10(opts.bands?.tilt ?? .6, 0, 1),
+				splitters: clamp$10(Math.round(opts.bands?.splitters ?? 3), 1, 3),
+				diagonal: clamp$10(opts.bands?.diagonal ?? .7, 0, 1)
 			},
-			impact: opts.impact ? [clamp$9(opts.impact.x, 0, opts.width), clamp$9(opts.impact.y, 0, opts.height)] : [opts.width / 2, opts.height / 2],
-			impactHole: clamp$9(opts.impactHole ?? 1, .3, 3),
+			impact: opts.impact ? [clamp$10(opts.impact.x, 0, opts.width), clamp$10(opts.impact.y, 0, opts.height)] : [opts.width / 2, opts.height / 2],
+			impactHole: clamp$10(opts.impactHole ?? 1, .3, 3),
 			rays: {
 				count: Math.max(3, Math.round(opts.rays?.count ?? 6)),
-				angleJitter: clamp$9(opts.rays?.angleJitter ?? .6, 0, 1),
-				waviness: clamp$9(opts.rays?.waviness ?? .5, 0, 1),
+				angleJitter: clamp$10(opts.rays?.angleJitter ?? .6, 0, 1),
+				waviness: clamp$10(opts.rays?.waviness ?? .5, 0, 1),
 				doubling: opts.rays?.doubling ?? true,
 				doublingStartRing: Math.max(1, Math.round(opts.rays?.doublingStartRing ?? 3))
 			},
 			rings: {
 				count: Math.max(1, Math.round(opts.rings?.count ?? 4)),
 				spacing: opts.rings?.spacing ?? "geometric",
-				jitter: clamp$9(opts.rings?.jitter ?? .5, 0, 1),
-				partial: clamp$9(opts.rings?.partial ?? .88, 0, 1),
-				asymmetry: clamp$9(opts.rings?.asymmetry ?? .45, 0, 1)
+				jitter: clamp$10(opts.rings?.jitter ?? .5, 0, 1),
+				partial: clamp$10(opts.rings?.partial ?? .88, 0, 1),
+				asymmetry: clamp$10(opts.rings?.asymmetry ?? .45, 0, 1)
 			},
 			collapse: {
 				angleA,
 				angleB,
 				countA: opts.collapse?.countA ?? [3, 5],
 				countB: opts.collapse?.countB ?? [4, 7],
-				waviness: clamp$9(opts.collapse?.waviness ?? .5, 0, 1),
-				merge: clamp$9(opts.collapse?.merge ?? .3, 0, 1)
+				waviness: clamp$10(opts.collapse?.waviness ?? .5, 0, 1),
+				merge: clamp$10(opts.collapse?.merge ?? .3, 0, 1)
 			},
 			hero: {
-				count: clamp$9(Math.round(opts.hero?.count ?? 1), 1, 3),
-				sizeFrac: clamp$9(opts.hero?.sizeFrac ?? .34, .05, .48),
-				spread: clamp$9(opts.hero?.spread ?? .5, 0, 1),
-				overlap: clamp$9(opts.hero?.overlap ?? 0, 0, 1)
+				count: clamp$10(Math.round(opts.hero?.count ?? 1), 1, 3),
+				sizeFrac: clamp$10(opts.hero?.sizeFrac ?? .34, .05, .48),
+				spread: clamp$10(opts.hero?.spread ?? .5, 0, 1),
+				overlap: clamp$10(opts.hero?.overlap ?? 0, 0, 1)
 			},
 			web: {
 				rays: Math.max(3, Math.round(opts.web?.rays ?? 9)),
 				rings: Math.max(1, Math.round(opts.web?.rings ?? 4)),
-				irregularity: clamp$9(opts.web?.irregularity ?? .6, 0, 1),
+				irregularity: clamp$10(opts.web?.irregularity ?? .6, 0, 1),
 				dir: opts.web?.dir ?? 90,
-				distance: clamp$9(opts.web?.distance ?? 1.2, .2, 6)
+				distance: clamp$10(opts.web?.distance ?? 1.2, .2, 6)
 			},
-			corners: opts.corners === false ? false : { relief: clamp$9(opts.corners?.relief ?? .55, 0, 1) }
+			corners: opts.corners === false ? false : { relief: clamp$10(opts.corners?.relief ?? .55, 0, 1) }
 		};
 	}
 	function makeCrack(seed, id, kind, pts, birth, growDuration, withTicks = true) {
@@ -31886,9 +31886,9 @@ if(uCrumble>0.0){
 		for (let pass = 0; pass < 2; pass++) {
 			for (let i = 1; i < v.length; i++) {
 				const du = u[i] - u[i - 1];
-				v[i] = clamp$9(v[i], v[i - 1] - o.slopeMax * du, v[i - 1] + o.slopeMax * du);
+				v[i] = clamp$10(v[i], v[i - 1] - o.slopeMax * du, v[i - 1] + o.slopeMax * du);
 			}
-			for (let i = 0; i < v.length; i++) v[i] = clamp$9(v[i], o.offset - o.corridorHalf, o.offset + o.corridorHalf);
+			for (let i = 0; i < v.length; i++) v[i] = clamp$10(v[i], o.offset - o.corridorHalf, o.offset + o.corridorHalf);
 		}
 		return {
 			u,
@@ -31898,7 +31898,7 @@ if(uCrumble>0.0){
 	function generateTitleFracture(o) {
 		const { width: w, height: h, seed } = o;
 		const rngCount = rngFor(seed, "title:count");
-		const bandCount = Array.isArray(o.bands.count) ? Math.round(clamp$9(o.bands.count[0] + rngCount() * (o.bands.count[1] - o.bands.count[0]), Math.min(o.bands.count[0], o.bands.count[1]), Math.max(o.bands.count[0], o.bands.count[1]))) : Math.max(2, Math.round(o.bands.count));
+		const bandCount = Array.isArray(o.bands.count) ? Math.round(clamp$10(o.bands.count[0] + rngCount() * (o.bands.count[1] - o.bands.count[0]), Math.min(o.bands.count[0], o.bands.count[1]), Math.max(o.bands.count[0], o.bands.count[1]))) : Math.max(2, Math.round(o.bands.count));
 		const gap = h / bandCount;
 		const tiltOn = o.bands.tilt > 0;
 		const offs = new Array(bandCount + 1).fill(0);
@@ -32171,11 +32171,11 @@ if(uCrumble>0.0){
 		const count = doubling ? 2 * N : N;
 		const R = Math.max(Math.hypot(ix, iy), Math.hypot(w - ix, iy), Math.hypot(ix, h - iy), Math.hypot(w - ix, h - iy)) * 1.08;
 		const r0 = Math.max(6, .05 * Math.min(w, h)) * o.impactHole;
-		const slot = TAU$2 / N;
+		const slot = TAU$3 / N;
 		const stepAtRing = (j) => !doubling ? 1 : j >= dS ? 1 : 2;
 		const rayStartRing = (a) => !doubling || a % 2 === 0 ? 0 : dS;
 		const asym = o.rings.asymmetry;
-		const strongDir = rand01(seed, "radial:strongDir") * TAU$2;
+		const strongDir = rand01(seed, "radial:strongDir") * TAU$3;
 		const keepArc = (j, a) => {
 			if (j <= 0 || j >= M) return true;
 			if (doubling && j === dS) return true;
@@ -32197,7 +32197,7 @@ if(uCrumble>0.0){
 		const angles = [];
 		if (doubling) for (let i = 0; i < N; i++) {
 			angles.push(baseAngles[i]);
-			const next = i + 1 < N ? baseAngles[i + 1] : baseAngles[0] + TAU$2;
+			const next = i + 1 < N ? baseAngles[i + 1] : baseAngles[0] + TAU$3;
 			const r = rand01(seed, "radial:secAngle", i);
 			angles.push((baseAngles[i] + next) / 2 + (r - .5) * 2 * .1 * slot);
 		}
@@ -32231,8 +32231,8 @@ if(uCrumble>0.0){
 		const kinkMag = [];
 		const kinkRing = [];
 		for (let a = 0; a < count; a++) {
-			const prev = angles[(a - 1 + count) % count] - (a === 0 ? TAU$2 : 0);
-			const next = angles[(a + 1) % count] + (a === count - 1 ? TAU$2 : 0);
+			const prev = angles[(a - 1 + count) % count] - (a === 0 ? TAU$3 : 0);
+			const next = angles[(a + 1) % count] + (a === count - 1 ? TAU$3 : 0);
 			budget.push(.32 * Math.min(angles[a] - prev, next - angles[a]));
 			if (hasDeviation && rand01(seed, "radial:kink", a) < o.deviation * .55 && M > 1) {
 				const jk = 1 + Math.floor(rand01(seed, "radial:kinkJ", a) * (M - 1));
@@ -32284,7 +32284,7 @@ if(uCrumble>0.0){
 				const B = anchors[b][j];
 				const angA = anchorAngle(a, j);
 				let angB = anchorAngle(b, j);
-				if (angB <= angA) angB += TAU$2;
+				if (angB <= angA) angB += TAU$3;
 				const rA = radii[a][j];
 				const rB = radii[b][j];
 				const gapDown = j > 0 ? Math.min(rA - radii[a][j - 1], rB - radii[b][j - 1]) : r0;
@@ -32652,9 +32652,9 @@ if(uCrumble>0.0){
 		for (let k = 0; k < centers.length; k++) {
 			const rng = rngFor(o.seed, "hero", k);
 			const nV = 11 + Math.floor(rng() * 5);
-			const rotOff = rng() * TAU$2;
+			const rotOff = rng() * TAU$3;
 			const rScale = .88 + rng() * .24;
-			const slot = TAU$2 / nV;
+			const slot = TAU$3 / nV;
 			const ring = [];
 			for (let i = 0; i < nV; i++) {
 				const ang = rotOff + i * slot + (rng() - .5) * slot * .55;
@@ -32688,13 +32688,13 @@ if(uCrumble>0.0){
 		const a0 = -Math.PI / 2 + (rng() - .5) * .5;
 		const out = [];
 		for (let k = 0; k < 3; k++) {
-			const a = a0 + k * TAU$2 / 3;
+			const a = a0 + k * TAU$3 / 3;
 			out.push([cx + Math.cos(a) * sep * .62, cy + Math.sin(a) * sep * .62]);
 		}
 		return out;
 	}
 	function wrapAngle(d) {
-		return ((d + Math.PI) % TAU$2 + TAU$2) % TAU$2 - Math.PI;
+		return ((d + Math.PI) % TAU$3 + TAU$3) % TAU$3 - Math.PI;
 	}
 	function webOrigin(w, h, dirDeg, distance) {
 		const dirRad = degToRad(dirDeg);
@@ -32736,7 +32736,7 @@ if(uCrumble>0.0){
 			if (d > maxCornerDist) maxCornerDist = d;
 		}
 		const slot0 = 2 * maxDev / Math.max(1, N - 1);
-		const spread = Math.min(TAU$2 * .95, 2 * maxDev + 2 * slot0);
+		const spread = Math.min(TAU$3 * .95, 2 * maxDev + 2 * slot0);
 		const slot = spread / Math.max(1, N - 1);
 		const nearX = Math.max(0, Math.min(w, px));
 		const nearY = Math.max(0, Math.min(h, py));
@@ -33131,17 +33131,17 @@ if(uCrumble>0.0){
 			const pts = unflattenPts(crack.points);
 			const s = rng() * crack.totalLen;
 			const p = pointAtLength(pts, crack.cumLen, s);
-			const offAng = rng() * TAU$2;
+			const offAng = rng() * TAU$3;
 			const offDist = 1 + rng() * 4;
 			const origin = [p[0] + Math.cos(offAng) * offDist, p[1] + Math.sin(offAng) * offDist];
 			const sizeT = Math.pow(rng(), 1.6);
 			const size = lerp(o.microSizeRange[0], o.microSizeRange[1], sizeT);
 			const nPts = rng() < .6 ? 3 : 4;
-			const baseAng = rng() * TAU$2;
+			const baseAng = rng() * TAU$3;
 			const elong = .45 + rng() * .55;
 			const poly = [];
 			for (let k = 0; k < nPts; k++) {
-				const a = baseAng + k / nPts * TAU$2 + (rng() - .5) * .9;
+				const a = baseAng + k / nPts * TAU$3 + (rng() - .5) * .9;
 				const r = size * (.5 + rng() * .6);
 				poly.push(Math.cos(a) * r, Math.sin(a) * r * elong);
 			}
@@ -33431,7 +33431,7 @@ if(uCrumble>0.0){
 			dirX /= n;
 			dirY /= n;
 		} else {
-			const a = rng() * TAU$2;
+			const a = rng() * TAU$3;
 			dirX = Math.cos(a) * .4;
 			dirY = .6 + rng() * .5;
 			const n = Math.hypot(dirX, dirY) || 1;
@@ -33723,7 +33723,7 @@ if(uCrumble>0.0){
 				const wSeed2 = hashCombine(pattern.seed, hashString("stubribbon"), stubOrdinal);
 				const halfs = [];
 				for (let i = 0; i < part2.pts.length; i++) {
-					const profile = clamp$9(1 + style.widthVariance * 1.25 * fbm1D(wSeed2, part2.s[i] * .06), .35, 2.2);
+					const profile = clamp$10(1 + style.widthVariance * 1.25 * fbm1D(wSeed2, part2.s[i] * .06), .35, 2.2);
 					const taper = Math.min(1, (vis2 - part2.s[i]) / 9);
 					const base = .5 * style.coreWidth * .4 * profile * Math.max(0, taper);
 					halfs.push(Math.min(base, frame2.maxHalf[i]));
@@ -33765,7 +33765,7 @@ if(uCrumble>0.0){
 			const halfDim = [];
 			const halfShadow = [];
 			for (let i = 0; i < part.pts.length; i++) {
-				const profile = clamp$9(1 + style.widthVariance * 1.25 * fbm1D(wSeed, part.s[i] * .06), .35, 2.2);
+				const profile = clamp$10(1 + style.widthVariance * 1.25 * fbm1D(wSeed, part.s[i] * .06), .35, 2.2);
 				const taper = Math.min(1, (vis - part.s[i]) / 9);
 				const base = .5 * style.coreWidth * profile * Math.max(0, taper);
 				const bright = brightAt ? brightAt(part.s[i]) : 1;
@@ -33949,10 +33949,10 @@ if(uCrumble>0.0){
 			dy: 0,
 			rot: 0
 		};
-		const phaseA = hashTo01(hashCombine(shardHash, 41)) * TAU$2;
-		const phaseB = hashTo01(hashCombine(shardHash, 53)) * TAU$2;
-		const phaseC = hashTo01(hashCombine(shardHash, 67)) * TAU$2;
-		const w = TAU$2 * f.cycles;
+		const phaseA = hashTo01(hashCombine(shardHash, 41)) * TAU$3;
+		const phaseB = hashTo01(hashCombine(shardHash, 53)) * TAU$3;
+		const phaseC = hashTo01(hashCombine(shardHash, 67)) * TAU$3;
+		const w = TAU$3 * f.cycles;
 		return {
 			dx: Math.sin(w * t + phaseA) * f.swayPx,
 			dy: Math.sin(w * t + phaseB) * f.bobPx,
@@ -33967,9 +33967,9 @@ if(uCrumble>0.0){
 		};
 		const tau = Math.max(0, t - sinceT);
 		const damp = Math.exp(-3.2 * tau);
-		const phaseA = hashTo01(hashCombine(shardHash, 11)) * TAU$2;
-		const phaseB = hashTo01(hashCombine(shardHash, 23)) * TAU$2;
-		const w = TAU$2 * frequency;
+		const phaseA = hashTo01(hashCombine(shardHash, 11)) * TAU$3;
+		const phaseB = hashTo01(hashCombine(shardHash, 23)) * TAU$3;
+		const w = TAU$3 * frequency;
 		return {
 			dx: Math.sin(w * tau + phaseA) * amplitudePx * damp,
 			dy: Math.cos(w * tau * .9 + phaseB) * amplitudePx * .7 * damp,
@@ -34014,8 +34014,8 @@ if(uCrumble>0.0){
 			const dy = y2 - y1;
 			if (Math.hypot(dx, dy) < .5) continue;
 			let ang = Math.atan2(-dx, dy);
-			if (ang < 0) ang += TAU$2;
-			const sector = Math.min(BEVEL_SECTORS - 1, Math.floor(ang / TAU$2 * BEVEL_SECTORS));
+			if (ang < 0) ang += TAU$3;
+			const sector = Math.min(BEVEL_SECTORS - 1, Math.floor(ang / TAU$3 * BEVEL_SECTORS));
 			const seg = `M${fmt(x1)} ${fmt(y1)}L${fmt(x2)} ${fmt(y2)}`;
 			full[sector] += seg;
 			if (hashTo01(hashCombine(shard.hash, BEVEL_SCATTER_KEY, i)) < BEVEL_SPEC_FRACTION) spec[sector] += seg;
@@ -34026,7 +34026,7 @@ if(uCrumble>0.0){
 			dFull: full[s],
 			dSpec: spec[s],
 			dShaded: shaded[s],
-			angle: (s + .5) / BEVEL_SECTORS * TAU$2,
+			angle: (s + .5) / BEVEL_SECTORS * TAU$3,
 			intrinsic: .45 + .55 * hashTo01(hashCombine(shard.hash, BEVEL_INTRINSIC_KEY, s)),
 			jitter: (hashTo01(hashCombine(shard.hash, BEVEL_JITTER_KEY, s)) - .5) * .8
 		});
@@ -34035,11 +34035,11 @@ if(uCrumble>0.0){
 	function shardPose(hash, fx) {
 		const rng = rngFor(hash, "pose");
 		return {
-			refrAngle: rng() * TAU$2,
+			refrAngle: rng() * TAU$3,
 			refrMag: fx.refraction.offsetPx * (.4 + .6 * rng()),
 			rotZ: fx.refraction.rotateDeg * (rng() * 2 - 1),
 			scaleDev: fx.refraction.scaleAmp * (rng() * 2 - 1),
-			tiltAxis: rng() * TAU$2,
+			tiltAxis: rng() * TAU$3,
 			tiltMag: fx.refraction.tiltDeg * (.35 + .65 * rng()),
 			facetAngle: rng() * 360,
 			facetMag: .6 + .4 * rng(),
@@ -34065,8 +34065,8 @@ if(uCrumble>0.0){
 		const flying = info.phase === "shattering" && tau > 0;
 		const [fdx, fdy] = flightOffset(tau, motion.v0, fx.shatter.gravity, fx.shatter.drag);
 		const spin = motion.omega * tau;
-		const tumX = clamp$9(motion.tumbleX * tau, -78, 78);
-		const tumY = clamp$9(motion.tumbleY * tau, -78, 78);
+		const tumX = clamp$10(motion.tumbleX * tau, -78, 78);
+		const tumY = clamp$10(motion.tumbleY * tau, -78, 78);
 		const speedStrength = clamp01(((flying ? flightSpeed(tau, motion.v0, fx.shatter.gravity, fx.shatter.drag) : 0) - fx.motionBlur.speedThreshold) / (fx.motionBlur.speedThreshold * 2));
 		const st = info.phase === "cracked" ? settleOffset(t, shard.hash, fx.settle.amplitudePx, fx.settle.frequency, 0) : {
 			dx: 0,
@@ -34089,7 +34089,7 @@ if(uCrumble>0.0){
 		const vanish = Math.max(punch, dropEase);
 		opacity *= 1 - vanish;
 		const gdir = gravityDir(fx.shatter.gravity);
-		const sinkPx = clamp$9(.12 * Math.sqrt(shard.area / Math.PI), 1.5, 5) * vanish;
+		const sinkPx = clamp$10(.12 * Math.sqrt(shard.area / Math.PI), 1.5, 5) * vanish;
 		const rigidScale = (1 - (1 - fx.crush.scaleTo) * punch) * (1 - .05 * dropEase);
 		let slipDx = 0;
 		let slipDy = 0;
@@ -34149,7 +34149,7 @@ if(uCrumble>0.0){
 		const brightness = 1 + fx.optics.brightnessAmp * lightDot * ease;
 		const contrast = 1 + fx.optics.contrastAmp * pose.contrastSign * ease;
 		const smearBlurAdd = flying ? fx.motionBlur.smearBlurPx * speedStrength : 0;
-		const blurPx = clamp$9(clamp$9(fx.optics.blurPx, 0, q.maxBlurPx) * ease + smearBlurAdd, 0, q.maxBlurPx);
+		const blurPx = clamp$10(clamp$10(fx.optics.blurPx, 0, q.maxBlurPx) * ease + smearBlurAdd, 0, q.maxBlurPx);
 		const chromaScale = (ease + (flying ? Math.min(1, tau * 2.2) : 0)) * pose.chromaMagF;
 		let chDx;
 		let chDy;
@@ -34215,7 +34215,7 @@ if(uCrumble>0.0){
 			let edgeCore = `translate(${fmt(eDx)}px, ${fmt(eDy)}px)`;
 			if (fx.refraction.tiltDeg > 0) edgeCore += ` perspective(${fmt(fx.refraction.perspectivePx)}px) rotateX(${fmt(tiltX, 3)}deg) rotateY(${fmt(tiltY, 3)}deg)`;
 			edgeCore += ` rotate(${fmt(eRot, 3)}deg) scale(${fmt(eScale, 4)})`;
-			const eBlur = clamp$9(fx.edgeDistortion.blurPx, 0, q.maxBlurPx);
+			const eBlur = clamp$10(fx.edgeDistortion.blurPx, 0, q.maxBlurPx);
 			let edgeFilter = contentFilter;
 			if (eBlur > .02) edgeFilter += ` blur(${fmt(eBlur, 2)}px)`;
 			edge = {
@@ -34351,7 +34351,7 @@ if(uCrumble>0.0){
 			if (tk <= 0) break;
 			const [gx, gy] = flightOffset(tk, motion.v0, fx.shatter.gravity, fx.shatter.drag);
 			let gt = `translate(${fmt(gx + st.dx)}px, ${fmt(gy + st.dy)}px)`;
-			if (fx.shatter.tumbleDegMax > 0) gt += ` perspective(${fmt(fx.refraction.perspectivePx)}px) rotateX(${fmt(clamp$9(motion.tumbleX * tk, -78, 78), 3)}deg) rotateY(${fmt(clamp$9(motion.tumbleY * tk, -78, 78), 3)}deg)`;
+			if (fx.shatter.tumbleDegMax > 0) gt += ` perspective(${fmt(fx.refraction.perspectivePx)}px) rotateX(${fmt(clamp$10(motion.tumbleX * tk, -78, 78), 3)}deg) rotateY(${fmt(clamp$10(motion.tumbleY * tk, -78, 78), 3)}deg)`;
 			gt += ` rotate(${fmt(motion.omega * tk, 3)}deg)`;
 			ghosts.push({
 				shardTransform: gt,
@@ -34473,7 +34473,7 @@ if(uCrumble>0.0){
 		let candidates = [];
 		for (let i = 0; i < pattern.shards.length; i++) if (pattern.shards[i].area >= minArea) candidates.push(i);
 		if (candidates.length === 0) candidates = pattern.shards.map((_, i) => i);
-		const edgeOnly = clamp$9(fx.spectrum.edgeOnly, 0, 1);
+		const edgeOnly = clamp$10(fx.spectrum.edgeOnly, 0, 1);
 		let maxArea = 1;
 		if (edgeOnly > 0) for (const i of candidates) maxArea = Math.max(maxArea, pattern.shards[i].area);
 		const score = (i) => {
@@ -34494,10 +34494,10 @@ if(uCrumble>0.0){
 				if (pr > eMax) eMax = pr;
 			}
 			const extent01 = (eMax - eMin) / span;
-			const baseCenter = clamp$9(centroidT + (rng() - .5) * .12, .05, .95);
-			const baseWidth = clamp$9(extent01 * fx.spectrum.bandWidth, .02, .5);
+			const baseCenter = clamp$10(centroidT + (rng() - .5) * .12, .05, .95);
+			const baseWidth = clamp$10(extent01 * fx.spectrum.bandWidth, .02, .5);
 			out[i] = {
-				center01: baseCenter + (clamp$9((eMax - tMin) / span - baseWidth * .3, .05, .95) - baseCenter) * edgeOnly,
+				center01: baseCenter + (clamp$10((eMax - tMin) / span - baseWidth * .3, .05, .95) - baseCenter) * edgeOnly,
 				width01: baseWidth * (1 - .55 * edgeOnly)
 			};
 		}
@@ -35625,7 +35625,7 @@ if(uCrumble>0.0){
 		y: 0,
 		a: 0
 	}) {
-		const r = rng(seed * 7919 + 13), a = r() * TAU$1, off = (r() - .5) * .5, dx = Math.cos(a), dy = Math.sin(a), R = Math.hypot(.5, A / 2) + len * .6;
+		const r = rng(seed * 7919 + 13), a = r() * TAU$2, off = (r() - .5) * .5, dx = Math.cos(a), dy = Math.sin(a), R = Math.hypot(.5, A / 2) + len * .6;
 		const cx = .5 - dy * off, cy = A / 2 + dx * off;
 		out.x = cx + dx * R * (2 * t01 - 1);
 		out.y = cy + dy * R * (2 * t01 - 1);
@@ -35687,9 +35687,9 @@ if(uCrumble>0.0){
 			y: A * (.1 + .8 * rand()),
 			vx: 0,
 			vy: 0,
-			a: rand() * TAU$1,
-			w: rand() * TAU$1,
-			phase: rand() * TAU$1,
+			a: rand() * TAU$2,
+			w: rand() * TAU$2,
+			phase: rand() * TAU$2,
 			member: -1
 		}));
 	}
@@ -35759,9 +35759,9 @@ if(uCrumble>0.0){
 			steer(f, tx, ty, max, K.maxForce, arrive, dt);
 			const sp = Math.hypot(f.vx, f.vy);
 			let da = (face ? Math.atan2(touch.y - f.y, touch.x - f.x) : sp > .004 ? Math.atan2(f.vy, f.vx) : f.a) - f.a;
-			da -= TAU$1 * Math.round(da / TAU$1);
+			da -= TAU$2 * Math.round(da / TAU$2);
 			f.a += da * Math.min(1, dt * (face ? 2.5 : 4));
-			f.phase += dt * TAU$1 * K.swimHz * (.5 + Math.min(2, sp / K.wanderSpeed) * .5);
+			f.phase += dt * TAU$2 * K.swimHz * (.5 + Math.min(2, sp / K.wanderSpeed) * .5);
 		}
 		if (touch) {
 			let n = 0;
@@ -35848,7 +35848,7 @@ if(uCrumble>0.0){
 			.05
 		], idx = [];
 		for (let i = 0; i <= seg; i++) {
-			const a = notch / 2 + (TAU$1 - notch) * i / seg;
+			const a = notch / 2 + (TAU$2 - notch) * i / seg;
 			pos.push(Math.cos(a) * .55, Math.sin(a) * .55, .03 + rand() * .04);
 			pos.push(Math.cos(a) * (.97 + rand() * .06), Math.sin(a) * (.97 + rand() * .06), .1 + rand() * .08);
 		}
@@ -35897,7 +35897,7 @@ if(uCrumble>0.0){
 			w: .34,
 			rot: .4
 		}]) for (let i = 0; i < L.n; i++) {
-			const a = L.rot + TAU$1 * i / L.n, c = Math.cos(a), s = Math.sin(a), at = (r, da, z) => [
+			const a = L.rot + TAU$2 * i / L.n, c = Math.cos(a), s = Math.sin(a), at = (r, da, z) => [
 				Math.cos(a + da) * r,
 				Math.sin(a + da) * r,
 				z
@@ -35939,10 +35939,10 @@ if(uCrumble>0.0){
 		x.shadowBlur = 9;
 		x.fillStyle = "#000";
 		x.beginPath();
-		x.ellipse(150, 64, 74, 20, 0, 0, TAU$1);
+		x.ellipse(150, 64, 74, 20, 0, 0, TAU$2);
 		x.fill();
 		x.beginPath();
-		x.ellipse(205, 64, 22, 15, 0, 0, TAU$1);
+		x.ellipse(205, 64, 22, 15, 0, 0, TAU$2);
 		x.fill();
 		x.beginPath();
 		x.moveTo(84, 64);
@@ -36011,9 +36011,9 @@ if(uCrumble>0.0){
 			p.hx = p.x;
 			p.hy = p.y;
 			p.vx = p.vy = 0;
-			p.rot = lr() * TAU$1;
+			p.rot = lr() * TAU$2;
 			p.s = p.anchor && !p.vertex ? K.anchorScale : .85 + lr() * .3;
-			p.seed = lr() * TAU$1;
+			p.seed = lr() * TAU$2;
 			p.lily = p.vertex || !p.anchor && lr() < K.lilyShare;
 			p.hidden = false;
 		}
@@ -36224,7 +36224,7 @@ if(uCrumble>0.0){
 			m.compose(v, q, sc);
 			pondStretchMatrix(m, py / px);
 			fishMesh.setMatrixAt(n, m);
-			arr[4 * n] = now / 1e3 * TAU$1 * .35 * (1 + 6 * b.e);
+			arr[4 * n] = now / 1e3 * TAU$2 * .35 * (1 + 6 * b.e);
 			arr[4 * n + 1] = b.alpha;
 			arr[4 * n + 2] = bend * (.7 + .8 * b.e);
 			arr[4 * n + 3] = b.mix;
@@ -36235,7 +36235,7 @@ if(uCrumble>0.0){
 		} else if (idle) {
 			const b = bigFishPose(S.bigSeed + idle.cycle, idle.t / K.bigMs, A, K.bigLen, S.big), fadeIn = Math.min(1, idle.t / 1500, (K.bigMs - idle.t) / 1500);
 			fishMesh.setMatrixAt(n, put(b.x, b.y, .4, 0, 0, -b.a, K.bigLen * px));
-			arr[4 * n] = now / 1e3 * TAU$1 * .35;
+			arr[4 * n] = now / 1e3 * TAU$2 * .35;
 			arr[4 * n + 1] = .8 * Math.max(0, fadeIn) * (.92 + .08 * Math.sin(now / 300));
 			arr[4 * n + 2] = bend * .7;
 			arr[4 * n + 3] = .6;
@@ -36251,7 +36251,7 @@ if(uCrumble>0.0){
 		for (const p of pads) {
 			if (p.hidden) continue;
 			const drift = p.anchor ? 0 : K.drift;
-			const hx = p.hx + Math.sin(t * K.driftHz * TAU$1 + p.seed) * drift, hy = p.hy + Math.cos(t * K.driftHz * TAU$1 * .8 + p.seed * 1.7) * drift;
+			const hx = p.hx + Math.sin(t * K.driftHz * TAU$2 + p.seed) * drift, hy = p.hy + Math.cos(t * K.driftHz * TAU$2 * .8 + p.seed * 1.7) * drift;
 			let fx = (hx - p.x) * K.spring - p.vx * K.damping, fy = (hy - p.y) * K.spring - p.vy * K.damping;
 			for (const f of pointers.values()) {
 				let dx = p.x - f.x, dy = p.y - f.y, d = Math.hypot(dx, dy);
@@ -36279,7 +36279,7 @@ if(uCrumble>0.0){
 	function stepWater(t) {
 		const { K, waves, pointers } = S;
 		for (const f of pointers.values()) {
-			disturb(waves, f.x, f.y / S.A, f.moved ? K.wave.drag : K.wave.hold * Math.sin(t * TAU$1 * K.wave.holdHz));
+			disturb(waves, f.x, f.y / S.A, f.moved ? K.wave.drag : K.wave.hold * Math.sin(t * TAU$2 * K.wave.holdHz));
 			f.moved = false;
 		}
 		const e = stepWaves(waves, K.wave.damping);
@@ -36359,7 +36359,7 @@ if(uCrumble>0.0){
 		S.ringN = 0;
 		S.drops = [];
 		for (let i = 0; i < DROPS; i++) {
-			const ang = Math.random() * TAU$1, up = i % 2 === 0;
+			const ang = Math.random() * TAU$2, up = i % 2 === 0;
 			S.drops.push({
 				x: c.x + Math.cos(ang) * .03,
 				y: c.y + Math.sin(ang) * .02,
@@ -36595,7 +36595,7 @@ if(uCrumble>0.0){
 		S.waveTex.dispose();
 		S = null;
 	}
-	var POND, TAU$1, SECRET, toPond, pondPoint, P0, F, G, WATER_DECLS, WATER_FRAGMENT, FISH_VS, FISH_FS, S, DROPS, reducedMotion, validTint, selectedTint, wrapA, ease$3, claims, pond;
+	var POND, TAU$2, SECRET, toPond, pondPoint, P0, F, G, WATER_DECLS, WATER_FRAGMENT, FISH_VS, FISH_FS, S, DROPS, reducedMotion, validTint, selectedTint, wrapA, ease$3, claims, pond;
 	var init_portal_board_pond = __esmMin((() => {
 		init_portal_shapes();
 		init_portal_cut();
@@ -36672,7 +36672,7 @@ if(uCrumble>0.0){
 				.03
 			]
 		};
-		TAU$1 = Math.PI * 2;
+		TAU$2 = Math.PI * 2;
 		SECRET = {
 			riseMs: 2e3,
 			drift: .07,
@@ -36739,7 +36739,7 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 		reducedMotion = () => typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
 		validTint = (hex) => typeof hex === "string" && /^#[0-9a-f]{6}$/i.test(hex);
 		selectedTint = null;
-		wrapA = (d) => d - TAU$1 * Math.round(d / TAU$1);
+		wrapA = (d) => d - TAU$2 * Math.round(d / TAU$2);
 		ease$3 = (p) => p * p * (3 - 2 * p);
 		claims = (id) => !!S && S.sec.id === id;
 		pond = {
@@ -36829,7 +36829,7 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 		return {
 			x: s.x - .035,
 			y: s.y + .035,
-			progress: clamp$8(s.progress)
+			progress: clamp$9(s.progress)
 		};
 	}
 	function paperScissorsAnchor(face, s) {
@@ -36874,7 +36874,7 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 				...s,
 				x: e.x,
 				y: e.y,
-				progress: clamp$8(Math.min(dx / (PAPER_SECRET.endX - s.x0), dy / (s.y0 - PAPER_SECRET.endY)))
+				progress: clamp$9(Math.min(dx / (PAPER_SECRET.endX - s.x0), dy / (s.y0 - PAPER_SECRET.endY)))
 			};
 		}
 		if (e.type === "up" && s.phase === "drag") return s.progress >= .98 ? {
@@ -37186,7 +37186,7 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 		}
 		function drawCut(c, now) {
 			if (!cutState) return;
-			const { poly, color, t0, ms } = cutState, p = clamp$8((now - t0) / ms), pts = path(poly, face);
+			const { poly, color, t0, ms } = cutState, p = clamp$9((now - t0) / ms), pts = path(poly, face);
 			if (p >= .83) return;
 			c.save();
 			polygon(c, pts);
@@ -37199,7 +37199,7 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 			c.restore();
 			if (p >= .17 && p < .83) {
 				c.save();
-				c.translate(0, -(1 - ease$2(clamp$8((p - .17) / .66))) * Math.min(110, face.height * .16));
+				c.translate(0, -(1 - ease$2(clamp$9((p - .17) / .66))) * Math.min(110, face.height * .16));
 				polygon(c, pts);
 				c.fillStyle = color || "#d47296";
 				c.shadowColor = "#222";
@@ -37220,7 +37220,7 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 			sc.setTransform(scale, 0, 0, scale, 0, 0);
 			const split = secret.phase === "split" || secret.phase === "done";
 			if (split) {
-				const gap = ease$2(clamp$8((now - splitAt) / PAPER_SECRET.splitMs)) * face.width * .12, edge = path(ZIG, face);
+				const gap = ease$2(clamp$9((now - splitAt) / PAPER_SECRET.splitMs)) * face.width * .12, edge = path(ZIG, face);
 				for (const [side, poly, shift] of [[
 					-1,
 					[
@@ -37504,7 +37504,7 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 			dispose
 		};
 	}
-	var ART, FRAME, clamp$8, ease$2, PAPER_SECRET, paperSecretInit, paperLayout, polygon, zigzag, ZIG;
+	var ART, FRAME, clamp$9, ease$2, PAPER_SECRET, paperSecretInit, paperLayout, polygon, zigzag, ZIG;
 	var init_portal_board_paper = __esmMin((() => {
 		init_three_headless();
 		ART = "/pod/worlds/boards/paper/graph-guide.png";
@@ -37514,7 +37514,7 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 			x1: 751 / 768,
 			y1: 1094 / 1344
 		};
-		clamp$8 = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+		clamp$9 = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
 		ease$2 = (t) => t * t * (3 - 2 * t);
 		PAPER_SECRET = {
 			startX: .2,
@@ -37541,7 +37541,7 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 		};
 		zigzag = (n = 28) => Array.from({ length: n + 1 }, (_, i) => {
 			const t = i / n, z = (i % 2 ? 1 : -1) * .012;
-			return [clamp$8(t + z), clamp$8(1 - t + z)];
+			return [clamp$9(t + z), clamp$9(1 - t + z)];
 		});
 		ZIG = zigzag();
 	}));
@@ -38627,12 +38627,12 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 		crystal: "ice"
 	});
 	var { exp: exp$1, sin, cos, hypot: hypot$2, min: min$5, max: max$5, floor: floor$3, round: round$2, abs: abs$3 } = Math;
-	var clamp$7 = (v, a = 0, b = 1) => max$5(a, min$5(b, v));
+	var clamp$8 = (v, a = 0, b = 1) => max$5(a, min$5(b, v));
 	var FACE = {
 		min: [-1, -1],
 		size: [2, 2]
 	};
-	var toUV = (x, y) => [clamp$7((x + 1) / 2), clamp$7((y + 1) / 2)];
+	var toUV = (x, y) => [clamp$8((x + 1) / 2), clamp$8((y + 1) / 2)];
 	var threeHookReady = false;
 	async function ensureThreeHook() {
 		if (threeHookReady) return;
@@ -38933,15 +38933,15 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 			field(x, y, down, out) {
 				if (!mod || !waves) return out;
 				const [u, v] = toUV(x, y);
-				const ix = clamp$7(round$2(u * (waves.cols - 1)), 0, waves.cols - 1);
-				const iy = clamp$7(round$2(v * (waves.rows - 1)), 0, waves.rows - 1);
+				const ix = clamp$8(round$2(u * (waves.cols - 1)), 0, waves.cols - 1);
+				const iy = clamp$8(round$2(v * (waves.rows - 1)), 0, waves.rows - 1);
 				const h = waves.cur[iy * waves.cols + ix];
 				mod.slopeAt(waves, u, v, sl);
-				out.dz += clamp$7(h * .6, -.5, .5);
-				out.dx += clamp$7(sl[0] * P.glass.bend * 2.5, -.3, .3);
-				out.dy += clamp$7(sl[1] * P.glass.bend * 2.5, -.3, .3);
-				out.gx += clamp$7(sl[0] * 4, -2, 2);
-				out.gy += clamp$7(sl[1] * 4, -2, 2);
+				out.dz += clamp$8(h * .6, -.5, .5);
+				out.dx += clamp$8(sl[0] * P.glass.bend * 2.5, -.3, .3);
+				out.dy += clamp$8(sl[1] * P.glass.bend * 2.5, -.3, .3);
+				out.gx += clamp$8(sl[0] * 4, -2, 2);
+				out.gy += clamp$8(sl[1] * 4, -2, 2);
 				for (let i = max$5(0, trail.length - 8); i < trail.length; i++) {
 					const p = trail[i], age = max$5(0, timeS - p.z);
 					if (age > 1.2) continue;
@@ -39132,7 +39132,7 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 					dx: 0,
 					dy: 0
 				};
-				const gi = clamp$7(round$2(u * 12), 1, 11), gj = clamp$7(round$2(v * 12), 1, 11);
+				const gi = clamp$8(round$2(u * 12), 1, 11), gj = clamp$8(round$2(v * 12), 1, 11);
 				z[idx(gi, gj)] -= .45;
 				trail.push({
 					x: u,
@@ -39147,10 +39147,10 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 					dx: u - lu,
 					dy: v - lv
 				};
-				const gi = clamp$7(round$2(u * 12), 1, 11), gj = clamp$7(round$2(v * 12), 1, 11);
+				const gi = clamp$8(round$2(u * 12), 1, 11), gj = clamp$8(round$2(v * 12), 1, 11);
 				const k = idx(gi, gj);
-				pos[2 * k] = clamp$7(pos[2 * k] + lastDrag.dx * Q.drag, -.35, .35);
-				pos[2 * k + 1] = clamp$7(pos[2 * k + 1] + lastDrag.dy * Q.drag, -.35, .35);
+				pos[2 * k] = clamp$8(pos[2 * k] + lastDrag.dx * Q.drag, -.35, .35);
+				pos[2 * k + 1] = clamp$8(pos[2 * k + 1] + lastDrag.dy * Q.drag, -.35, .35);
 				z[k] -= .25;
 				trail.push({
 					x: u,
@@ -39168,7 +39168,7 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 			step(dt, _frameNow, t) {
 				timeS = t;
 				if (!Q) return false;
-				const sdt = clamp$7(dt, 1 / 120, 1 / 30) / Q.substeps;
+				const sdt = clamp$8(dt, 1 / 120, 1 / 30) / Q.substeps;
 				let energy = 0;
 				for (let s = 0; s < Q.substeps; s++) for (let j = 1; j < 12; j++) for (let i = 1; i < 12; i++) {
 					const k = idx(i, j);
@@ -39189,11 +39189,11 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 			live: (down) => down || z.some((v) => abs$3(v) > .001),
 			field(x, y, down, out) {
 				const [u, v] = toUV(x, y);
-				const i = clamp$7(round$2(u * 12), 0, 12), j = clamp$7(round$2(v * 12), 0, 12);
+				const i = clamp$8(round$2(u * 12), 0, 12), j = clamp$8(round$2(v * 12), 0, 12);
 				const k = idx(i, j);
-				out.dx += clamp$7(pos[2 * k], -.35, .35);
-				out.dy += clamp$7(pos[2 * k + 1], -.35, .35);
-				out.dz += clamp$7(z[k], -.45, .45);
+				out.dx += clamp$8(pos[2 * k], -.35, .35);
+				out.dy += clamp$8(pos[2 * k + 1], -.35, .35);
+				out.dz += clamp$8(z[k], -.45, .45);
 				if (i > 0 && i < 12) out.gx += (z[idx(i + 1, j)] - z[idx(i - 1, j)]) * 1.5;
 				if (j > 0 && j < 12) out.gy += (z[idx(i, j + 1)] - z[idx(i, j - 1)]) * 1.5;
 				if (down) {
@@ -39653,7 +39653,7 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 	}
 	// interface/genesis/living-window.mjs
 	var { exp, sign, abs: abs$2, min: min$4, max: max$4 } = Math;
-	var clamp$6 = (x) => min$4(1, max$4(-1, x));
+	var clamp$7 = (x) => min$4(1, max$4(-1, x));
 	var ease$1 = (v) => {
 		const a = min$4(1, abs$2(v));
 		return sign(v) * a * a * (3 - 2 * a);
@@ -39676,8 +39676,8 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 		const stamp = () => view?.performance?.now?.() ?? Date.now();
 		function aim(x, y, from, force = false) {
 			if (frozen && !force) return;
-			target.x = clamp$6(x);
-			target.y = clamp$6(y);
+			target.x = clamp$7(x);
+			target.y = clamp$7(y);
 			source = from;
 			onChange();
 		}
@@ -39970,7 +39970,7 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 	}
 	// interface/genesis/trail-tool.mjs
 	var { min: min$2, max: max$2, round: round$1, floor: floor$1, abs: abs$1, hypot: hypot$1 } = Math;
-	var clamp$5 = (x, a, b) => min$2(b, max$2(a, x));
+	var clamp$6 = (x, a, b) => min$2(b, max$2(a, x));
 	var ease = (t) => t * t * (3 - 2 * t);
 	function createArc() {
 		const points = [];
@@ -40006,7 +40006,7 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 		[y0, y1] = grow(y0, y1);
 		const fit = (a, b) => {
 			const s = a < -limit ? -limit - a : b > limit ? limit - b : 0;
-			return [clamp$5(a + s, -limit, limit), clamp$5(b + s, -limit, limit)];
+			return [clamp$6(a + s, -limit, limit), clamp$6(b + s, -limit, limit)];
 		};
 		[x0, x1] = fit(x0, x1);
 		[y0, y1] = fit(y0, y1);
@@ -40026,8 +40026,8 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 	var toCell = (x, y, L) => [round$1(L.midX + x * L.radius - .5), round$1(L.midY + y * L.radius / L.scale - .5)];
 	function frameCells(f, L) {
 		const [c0, r0] = toCell(f.x0, f.y0, L), [c1, r1] = toCell(f.x1, f.y1, L);
-		const a = clamp$5(min$2(c0, c1), 0, L.cols - 1), b = clamp$5(max$2(c0, c1), 0, L.cols - 1);
-		const t = clamp$5(min$2(r0, r1), 0, L.rows - 1), d = clamp$5(max$2(r0, r1), 0, L.rows - 1);
+		const a = clamp$6(min$2(c0, c1), 0, L.cols - 1), b = clamp$6(max$2(c0, c1), 0, L.cols - 1);
+		const t = clamp$6(min$2(r0, r1), 0, L.rows - 1), d = clamp$6(max$2(r0, r1), 0, L.rows - 1);
 		const out = [];
 		for (let c = a; c <= b; c++) out.push([c, t]);
 		for (let r = t + 1; r <= d; r++) out.push([b, r]);
@@ -40041,7 +40041,7 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 		const points = [];
 		for (let i = 0; i < cells.length && points.length < 2048; i += step) {
 			const [c, r] = cells[floor$1(i)];
-			points.push([clamp$5((c - (cols - 1) / 2) / halfX, -1, 1), clamp$5((r - (rows - 1) / 2) / halfY, -1, 1)]);
+			points.push([clamp$6((c - (cols - 1) / 2) / halfX, -1, 1), clamp$6((r - (rows - 1) / 2) / halfY, -1, 1)]);
 		}
 		return loadShape({
 			id: "crop-frame",
@@ -40106,7 +40106,7 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 	function paintTool(tool, cells, p, cols = tool?.cols, rows = tool?.rows) {
 		if (!tool || cols !== tool.cols || rows !== tool.rows || cells.length < cols * rows) return false;
 		for (const s of tool.sources) cells[s.i] = 0;
-		const e = ease(clamp$5(p, 0, 1));
+		const e = ease(clamp$6(p, 0, 1));
 		if (e >= .5) {
 			const drawn = min$2(tool.edge.length, Math.ceil((e - .5) * 2 * tool.edge.length));
 			if (drawn === tool.edge.length) for (const i of tool.band) cells[i] = 0;
@@ -45637,7 +45637,7 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 		};
 	}
 	// interface/genesis/genie/pantheon-skins.css?raw
-	var pantheon_skins_default = "/* World filters stay on the picture, below the interactive HTML and the floating body. */\nhtml[data-world-style] :is(#flat pre, #stage > canvas, #roomCanvas) {\n  filter: var(--pantheon-world-filter, none);\n}\n\nhtml:is([data-world-style=\"crt_phosphor\"], [data-world-style=\"bayer_halftone\"], [data-world-style=\"ps1_psx\"]) #roomCanvas {\n  filter: none;\n}\n\n/* A common surface contract keeps input layout stable across the three hosts. */\nhtml[data-ui-skin=\"neobrutalism\"] { --heading-weight: 900; --heading-spacing: -.03em }\nhtml[data-ui-skin=\"orbit_radial\"] { --panel-pattern: radial-gradient(ellipse at 50% 0%, #4bf3ce12, transparent 65%) }\nhtml[data-ui-skin=\"dos_tui\"] { --edge-style: double; --heading-spacing: .09em }\nhtml[data-ui-skin=\"system_classic\"] { --heading-decoration: underline double }\nhtml[data-ui-skin=\"nes_8bit\"] { --heading-spacing: .12em; --heading-case: uppercase }\nhtml[data-ui-skin=\"win98\"] { --edge-style: outset; --heading-weight: 700 }\nhtml[data-ui-skin=\"blueprint_tech\"] {\n  --panel-pattern: linear-gradient(#aceaff12 1px, transparent 1px), linear-gradient(90deg, #aceaff12 1px, transparent 1px);\n  --tile: 18px 18px;\n}\nhtml[data-ui-skin=\"broadcast_tally\"] { --heading-case: uppercase; --heading-spacing: .08em }\nhtml[data-ui-skin=\"swiss_mono\"] { --heading-weight: 800; --heading-spacing: -.045em }\nhtml[data-ui-skin=\"tufte_print\"] { --heading-weight: 500; --heading-style: italic }\nhtml[data-ui-skin=\"aero_ledger\"] { --panel-pattern: linear-gradient(#ffffff96, transparent 72px); font-variant-numeric: tabular-nums }\nhtml[data-ui-skin=\"eink_parchment\"] { --heading-decoration: underline; --heading-weight: 500 }\nhtml[data-ui-skin=\"highvis_industrial\"] { --heading-case: uppercase; --heading-weight: 900 }\n\nhtml[data-ui-skin] :is(#surface, #grimoire, #works, #side, #flat, #prompt, #world-bar, body > header, body > footer) {\n  --ink: var(--text-primary);\n  --dim: var(--text-primary);\n  --line: var(--border-color);\n  --gold: var(--text-primary);\n  --mint: var(--text-primary);\n  --glass: var(--bg-surface);\n  color: var(--text-primary);\n  background: var(--bg-surface);\n  background-image: var(--panel-pattern, none);\n  background-size: var(--tile, auto);\n  border: var(--border-width) var(--edge-style, solid) var(--border-color);\n  border-radius: var(--radius);\n  box-shadow: var(--shadow-offset);\n  font-family: var(--font-critical);\n}\nhtml[data-ui-skin] :is(#surface, #grimoire, #side, #flat, body > header) :is(h1, h2, h3, .panelTitle) {\n  color: var(--text-primary);\n  font-family: var(--font-display);\n  font-weight: var(--heading-weight, 750);\n  font-style: var(--heading-style, normal);\n  letter-spacing: var(--heading-spacing, normal);\n  text-transform: var(--heading-case, none);\n  text-decoration: var(--heading-decoration, none);\n}\nhtml[data-ui-skin] :is(#surface, #grimoire, #side, #prompt, #world-bar, #flat) :is(button, select, input, textarea, kbd) {\n  color: var(--text-primary);\n  background: var(--bg-surface);\n  border: var(--border-width) var(--edge-style, solid) var(--border-color);\n  border-radius: var(--radius);\n  font-family: var(--font-critical);\n}\nhtml[data-ui-skin] :is(#surface, #grimoire, #side, #prompt, #world-bar) button:is(:hover, :focus-visible, [aria-pressed=true]) {\n  color: var(--on-accent);\n  background: var(--accent-primary);\n}\n\n/* Fixed geometry and type in the HUD. Use opaque, tested foreground/background pairs. */\nhtml[data-ui-skin] :is(#genie-ring button, #genie-says, #genie-note, [data-critical=\"true\"]) {\n  box-sizing: border-box;\n  font-family: system-ui, \"Segoe UI\", sans-serif !important;\n  background: var(--bg-surface);\n  color: var(--text-primary);\n  border: 1px solid var(--border-color);\n  border-radius: 10px;\n  text-shadow: none;\n}\nhtml[data-ui-skin] #genie-ring { font-family: system-ui, \"Segoe UI\", sans-serif }\nhtml[data-ui-skin] #side button :is(small, b),\nhtml[data-ui-skin] #side button::before,\nhtml[data-ui-skin] #side button::after { color: inherit }\nhtml[data-ui-skin] #genie-note { padding: 3px 5px }\nhtml[data-ui-skin] #genie-note b,\nhtml[data-ui-skin] #genie-says.ask::after,\nhtml[data-ui-skin] #genie-ring .more span::after { color: inherit }\nhtml[data-ui-skin] #genie-ring button:is(:hover, :focus, [aria-checked=true]) {\n  background: var(--accent-primary);\n  color: var(--on-accent);\n}\nhtml[data-ui-skin] #genie-ring button:focus-visible {\n  outline: 2px solid var(--text-primary);\n  box-shadow: 0 0 0 5px var(--bg-surface);\n}\nhtml[data-ui-skin] :is(#genie-ring button, [data-critical=\"true\"], button.danger, button[data-danger], button[aria-label=\"Stop\"], #do-stop) {\n  min-width: 44px !important;\n  min-height: 44px !important;\n  font-family: system-ui, \"Segoe UI\", sans-serif !important;\n}\nhtml[data-ui-skin] :is(button.danger, button[data-danger=\"true\"], #do-stop, button[aria-label=\"Stop\"]) {\n  background: var(--danger-bg) !important;\n  color: var(--on-danger) !important;\n  border-color: var(--on-danger) !important;\n  font-family: system-ui, \"Segoe UI\", sans-serif !important;\n}\n";
+	var pantheon_skins_default = "/* World filters stay on the picture, below the interactive HTML and the floating body. */\nhtml[data-world-style] :is(#flat pre, #stage > canvas, #roomCanvas) {\n  filter: var(--pantheon-world-filter, none);\n}\n\nhtml:is([data-world-style=\"crt_phosphor\"], [data-world-style=\"bayer_halftone\"], [data-world-style=\"ps1_psx\"]) #roomCanvas {\n  filter: none;\n}\n\n/* A new skin opens as a circle: style-ripple.mjs moves the edge. Trollie, his ring and the ring of symbols are\n   pictures of their own above it, so the Trolley HUD never waits for the wave. */\nhtml[data-style-sweep]::view-transition { pointer-events: none }\nhtml[data-style-sweep]::view-transition-group(*),\nhtml[data-style-sweep]::view-transition-image-pair(*),\nhtml[data-style-sweep]::view-transition-old(*),\nhtml[data-style-sweep]::view-transition-new(*) { animation: none; mix-blend-mode: normal }\nhtml[data-style-sweep]::view-transition-new(root) { clip-path: circle(0) }\nhtml[data-style-sweep]::view-transition-old(genie-ink),\nhtml[data-style-sweep]::view-transition-old(genie-hud),\nhtml[data-style-sweep]::view-transition-old(genie-says),\nhtml[data-style-sweep]::view-transition-old(pantheon-ripple) { display: none }\nhtml[data-style-sweep] #genie-ink { view-transition-name: genie-ink }\nhtml[data-style-sweep] #genie-ring { view-transition-name: genie-hud }\nhtml[data-style-sweep] #genie-says { view-transition-name: genie-says }\n\n/* A common surface contract keeps input layout stable across the three hosts. */\nhtml[data-ui-skin=\"neobrutalism\"] { --heading-weight: 900; --heading-spacing: -.03em }\nhtml[data-ui-skin=\"orbit_radial\"] { --panel-pattern: radial-gradient(ellipse at 50% 0%, #4bf3ce12, transparent 65%) }\nhtml[data-ui-skin=\"dos_tui\"] { --edge-style: double; --heading-spacing: .09em }\nhtml[data-ui-skin=\"system_classic\"] { --heading-decoration: underline double }\nhtml[data-ui-skin=\"nes_8bit\"] { --heading-spacing: .12em; --heading-case: uppercase }\nhtml[data-ui-skin=\"win98\"] { --edge-style: outset; --heading-weight: 700 }\nhtml[data-ui-skin=\"blueprint_tech\"] {\n  --panel-pattern: linear-gradient(#aceaff12 1px, transparent 1px), linear-gradient(90deg, #aceaff12 1px, transparent 1px);\n  --tile: 18px 18px;\n}\nhtml[data-ui-skin=\"broadcast_tally\"] { --heading-case: uppercase; --heading-spacing: .08em }\nhtml[data-ui-skin=\"swiss_mono\"] { --heading-weight: 800; --heading-spacing: -.045em }\nhtml[data-ui-skin=\"tufte_print\"] { --heading-weight: 500; --heading-style: italic }\nhtml[data-ui-skin=\"aero_ledger\"] { --panel-pattern: linear-gradient(#ffffff96, transparent 72px); font-variant-numeric: tabular-nums }\nhtml[data-ui-skin=\"eink_parchment\"] { --heading-decoration: underline; --heading-weight: 500 }\nhtml[data-ui-skin=\"highvis_industrial\"] { --heading-case: uppercase; --heading-weight: 900 }\n\nhtml[data-ui-skin] :is(#surface, #grimoire, #works, #side, #flat, #prompt, #world-bar, body > header, body > footer) {\n  --ink: var(--text-primary);\n  --dim: var(--text-primary);\n  --line: var(--border-color);\n  --gold: var(--text-primary);\n  --mint: var(--text-primary);\n  --glass: var(--bg-surface);\n  color: var(--text-primary);\n  background: var(--bg-surface);\n  background-image: var(--panel-pattern, none);\n  background-size: var(--tile, auto);\n  border: var(--border-width) var(--edge-style, solid) var(--border-color);\n  border-radius: var(--radius);\n  box-shadow: var(--shadow-offset);\n  font-family: var(--font-critical);\n}\nhtml[data-ui-skin] :is(#surface, #grimoire, #side, #flat, body > header) :is(h1, h2, h3, .panelTitle) {\n  color: var(--text-primary);\n  font-family: var(--font-display);\n  font-weight: var(--heading-weight, 750);\n  font-style: var(--heading-style, normal);\n  letter-spacing: var(--heading-spacing, normal);\n  text-transform: var(--heading-case, none);\n  text-decoration: var(--heading-decoration, none);\n}\nhtml[data-ui-skin] :is(#surface, #grimoire, #side, #prompt, #world-bar, #flat) :is(button, select, input, textarea, kbd) {\n  color: var(--text-primary);\n  background: var(--bg-surface);\n  border: var(--border-width) var(--edge-style, solid) var(--border-color);\n  border-radius: var(--radius);\n  font-family: var(--font-critical);\n}\nhtml[data-ui-skin] :is(#surface, #grimoire, #side, #prompt, #world-bar) button:is(:hover, :focus-visible, [aria-pressed=true]) {\n  color: var(--on-accent);\n  background: var(--accent-primary);\n}\n\n/* Fixed geometry and type in the HUD. Use opaque, tested foreground/background pairs. */\nhtml[data-ui-skin] :is(#genie-ring button, #genie-says, #genie-note, [data-critical=\"true\"]) {\n  box-sizing: border-box;\n  font-family: system-ui, \"Segoe UI\", sans-serif !important;\n  background: var(--bg-surface);\n  color: var(--text-primary);\n  border: 1px solid var(--border-color);\n  border-radius: 10px;\n  text-shadow: none;\n}\nhtml[data-ui-skin] #genie-ring { font-family: system-ui, \"Segoe UI\", sans-serif }\nhtml[data-ui-skin] #side button :is(small, b),\nhtml[data-ui-skin] #side button::before,\nhtml[data-ui-skin] #side button::after { color: inherit }\nhtml[data-ui-skin] #genie-note { padding: 3px 5px }\nhtml[data-ui-skin] #genie-note b,\nhtml[data-ui-skin] #genie-says.ask::after,\nhtml[data-ui-skin] #genie-ring .more span::after { color: inherit }\nhtml[data-ui-skin] #genie-ring button:is(:hover, :focus, [aria-checked=true]) {\n  background: var(--accent-primary);\n  color: var(--on-accent);\n}\nhtml[data-ui-skin] #genie-ring button:focus-visible {\n  outline: 2px solid var(--text-primary);\n  box-shadow: 0 0 0 5px var(--bg-surface);\n}\nhtml[data-ui-skin] :is(#genie-ring button, [data-critical=\"true\"], button.danger, button[data-danger], button[aria-label=\"Stop\"], #do-stop) {\n  min-width: 44px !important;\n  min-height: 44px !important;\n  font-family: system-ui, \"Segoe UI\", sans-serif !important;\n}\nhtml[data-ui-skin] :is(button.danger, button[data-danger=\"true\"], #do-stop, button[aria-label=\"Stop\"]) {\n  background: var(--danger-bg) !important;\n  color: var(--on-danger) !important;\n  border-color: var(--on-danger) !important;\n  font-family: system-ui, \"Segoe UI\", sans-serif !important;\n}\n";
 	// interface/genesis/genie/genie.css?raw
 	var genie_default = "/* The Genie and his ring, the same on every screen. --genie-z: above what he floats over. */\n#genie-ink{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:var(--genie-z,5);transition:opacity .7s,background .2s}\n#genie-ink.dim{opacity:.5}#genie-ink.ring{background:rgba(10,4,24,.5)}\n#genie,#genie:hover,#genie:active{position:fixed;left:0;top:0;z-index:calc(var(--genie-z,5) + 2);display:flex;align-items:flex-end;justify-content:center;margin:0;padding:0;min-width:44px;min-height:44px;max-width:none;border:0;border-radius:45%;background:none;color:#f6ecff;font:700 13px/22px var(--genie-font,Glyph,ui-monospace,monospace);translate:none;cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}\n#genie:focus-visible{outline:2px solid #f3e6ff;outline-offset:2px}\n#genie-ring{position:fixed;inset:0;z-index:calc(var(--genie-z,5) + 1);margin:0;padding:0;touch-action:manipulation}#genie-ring[hidden],#genie-note[hidden],#genie-says[hidden]{display:none}\n#genie-ring button{position:absolute;display:flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;max-width:none;margin:0;padding:2px 5px;border:1px solid #8a4fe6;border-radius:12px;background:rgba(24,9,54,.95);color:#f6ecff;font:600 clamp(10.5px,.55vw + 8.4px,13.5px)/1.16 var(--genie-font,Glyph,ui-monospace,monospace);letter-spacing:0;text-align:center;text-transform:none;cursor:pointer;animation:genie-out .22s backwards}\n#genie-ring span{min-width:0;overflow-wrap:anywhere;hyphens:auto}\n#genie-ring .more span::after{content:' >';color:#ab74ff}\n#genie-ring button:hover,#genie-ring button:focus{background:#6a35c4;color:#fff;border-color:#f3e6ff}#genie-ring button:focus-visible{outline:2px solid #f3e6ff;outline-offset:2px}\n#genie-ring [aria-checked=true]{background:#7d45dd}#genie-ring [aria-checked=true] span::before{content:'* '}\n#genie-ring .danger{border-color:#ff5d7c;color:#ffc2cd}#genie-ring [aria-disabled=true]{border-style:dashed;color:#b9a6d6}\n#genie-ring.flat{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));align-content:start;gap:6px;overflow:auto;padding:max(76px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left));background:rgba(10,4,24,.94)}#genie-ring.flat button{position:static}\n#genie-note{position:fixed;z-index:calc(var(--genie-z,5) + 2);margin:0;translate:-50% 0;pointer-events:none;text-align:center;color:#d9c6ff;font:600 11.5px/1.25 var(--genie-font,Glyph,ui-monospace,monospace)}#genie-note b{display:block;color:#fff}#genie-note span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}\n#genie-says{position:fixed;z-index:calc(var(--genie-z,5) + 2);width:max-content;margin:0;padding:8px 13px 9px;pointer-events:none;border:1px solid #8a4fe6;border-radius:14px 14px 3px 14px;background:rgba(20,8,46,.93);color:#f6ecff;font:600 14.5px/1.35 var(--genie-font,Glyph,ui-monospace,monospace);opacity:0;transition:opacity .2s}\n#genie-says.on{opacity:1}#genie-says:empty{opacity:0}#genie-says.flip{border-radius:14px 14px 14px 3px}#genie-says.over{translate:-50% 0;border-radius:14px}#genie-says.ask::after{content:'[ poke me ]';display:block;margin-top:4px;color:#c9a2ff;font-size:12px}\n#genie-live{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%)}\n#genie-edge{position:fixed;visibility:hidden;pointer-events:none;width:0;height:0;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}\n@keyframes genie-out{from{opacity:0;scale:.6}}\n@media(max-width:900px){#genie-says{font-size:13px}}\n@media(prefers-reduced-motion:reduce){#genie-ink,#genie-says{transition:none}#genie-ring button{animation:none}}\nhtml[data-hg-motion=reduce] #genie-ink,html[data-hg-motion=reduce] #genie-says{transition:none}html[data-hg-motion=reduce] #genie-ring button{animation:none}\n@media print{#genie-ink,#genie,#genie-says{display:none}}\n";
 	// interface/genesis/genie/pantheon-world.mjs
@@ -45899,9 +45899,11 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 		trackB: room.trackB.id,
 		morphEntity: room.morphEntity.id
 	});
-	function createPantheonStyleController({ doc = globalThis.document, onTrackA, onTrackB, onEntity, storage } = {}) {
+	function createPantheonStyleController({ doc = globalThis.document, onTrackA, onTrackB, onEntity, storage, swap } = {}) {
 		const root = doc?.documentElement, original = /* @__PURE__ */ new Map();
-		let state = defaults;
+		let state = defaults, built = false;
+		/** swap(layer, paint, fromId, toId): the host may show the change its own way, but must call paint. A restored style is simply there. */
+		const show = (layer, from, paint) => built && swap && from[layer] !== state[layer] ? swap(layer, paint, from[layer], state[layer]) : paint();
 		function attr(name, value) {
 			if (value) root?.setAttribute(name, value);
 			else root?.removeAttribute(name);
@@ -45935,15 +45937,18 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 				...values,
 				presetId: room?.presetId ?? "mixed"
 			});
-			if (before.trackB !== state.trackB) {
+			if (before.trackB !== state.trackB) show("trackB", before, () => {
 				shell(skin);
 				onTrackB?.(skin ?? null);
-			}
+			});
 			if (before.morphEntity !== state.morphEntity) onEntity?.(entityStyle(state.morphEntity));
 			if (before.trackA !== state.trackA || notifyWorld && Object.hasOwn(patch, "trackA")) {
 				const a = TRACK_A_STYLES.find((style) => style.id === state.trackA) ?? null;
-				attr("data-world-style", a?.id);
-				if (notifyWorld) onTrackA?.(a);
+				const paint = () => {
+					attr("data-world-style", a?.id);
+					if (notifyWorld) onTrackA?.(a);
+				};
+				notifyWorld ? show("trackA", before, paint) : paint();
 			}
 			try {
 				clear ? storage?.removeItem(KEY) : storage?.setItem(KEY, JSON.stringify(state));
@@ -45961,6 +45966,7 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 			saved = JSON.parse(storage?.getItem(KEY) ?? "null");
 		} catch {}
 		if (saved && Object.keys(layers).every((k) => typeof saved[k] === "string")) apply(saved, saved.trackA !== "default");
+		built = true;
 		return {
 			get current() {
 				return state;
@@ -45988,6 +45994,415 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 				});
 			}
 		};
+	}
+	// interface/genesis/genie/style-ripple.mjs
+	var RIPPLE_DURATION = 1.45;
+	var RIPPLE_GLYPHS = "01@#*=+~:/\\oO8%$<>^";
+	var TAU$1 = Math.PI * 2;
+	var GOLDEN = .6180339887;
+	var GAP = .15;
+	/** Changes this close together are one choice (a preset swaps the world, the shell and the body): they share one wave. */
+	var JOIN = .1;
+	var clamp$5 = (v, a, b) => Math.max(a, Math.min(b, v));
+	var fract = (v) => v - Math.floor(v);
+	var smooth$1 = (a, b, v) => {
+		const k = clamp$5((v - a) / (b - a), 0, 1);
+		return k * k * (3 - 2 * k);
+	};
+	var hash$1 = (v) => fract(Math.sin(v * 127.1 + 11.7) * 43758.5453);
+	/** From the middle to a corner, and as far again as the ring is wide. */
+	var maxRippleRadius = (width, height) => Math.hypot(.5 * (width / Math.max(1, height)), .5) + .14;
+	/** No movement wanted: by the system, or by the page's own setting. */
+	function rippleCalm(doc = globalThis.document) {
+		if (doc?.documentElement?.dataset?.hgMotion === "reduce") return true;
+		try {
+			return Boolean(globalThis.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches);
+		} catch {
+			return false;
+		}
+	}
+	function createStyleRippleState({ duration = RIPPLE_DURATION } = {}) {
+		const s = {
+			active: false,
+			elapsed: 0,
+			duration,
+			progress: 1,
+			radius: 0,
+			maxRadius: maxRippleRadius(1, 1),
+			aspect: 1,
+			fromId: null,
+			toId: null,
+			phase: 0,
+			ringWidth: .035,
+			echo1Radius: 0,
+			echo2Radius: 0,
+			seed: 0,
+			/** Starts at the middle, also when another wave is still under way. False: nothing to animate, the new style is there. */
+			trigger(fromId, toId, { width = 1280, height = 720, calm = false } = {}) {
+				s.fromId = fromId;
+				s.toId = toId;
+				s.seed++;
+				s.aspect = width / Math.max(1, height);
+				s.maxRadius = maxRippleRadius(width, height);
+				if (calm || fromId === toId) return s.finish();
+				s.active = true;
+				s.elapsed = s.progress = s.phase = s.radius = s.echo1Radius = s.echo2Radius = 0;
+				return true;
+			},
+			step(dt, options) {
+				if (!s.active) return false;
+				if (options?.calm) return s.finish();
+				s.elapsed += Math.max(0, dt);
+				s.progress = Math.min(1, s.elapsed / s.duration);
+				s.radius = s.maxRadius * (1 - (1 - s.progress) ** 2.2);
+				s.phase = s.elapsed * .9;
+				const lead = GAP * Math.min(1, s.aspect) * smooth$1(0, .12, s.progress);
+				s.echo1Radius = s.radius + lead;
+				s.echo2Radius = s.radius + lead * 2.05;
+				return s.radius >= s.maxRadius ? s.finish() : true;
+			},
+			finish() {
+				s.active = false;
+				s.progress = 1;
+				s.elapsed = s.duration;
+				s.radius = s.echo1Radius = s.echo2Radius = s.maxRadius;
+				return false;
+			},
+			/** nx, ny: 0..1 over the picture. mixNew: how much of the new style shows there. */
+			sampleMask(nx, ny, aspect = s.aspect) {
+				const dist = Math.hypot((nx - .5) * aspect, ny - .5);
+				if (!s.active) return {
+					mixNew: 1,
+					ringGlow: 0,
+					echoGlow: 0,
+					dist
+				};
+				const soft = Math.min(s.ringWidth * .5, s.radius), glow = (r, w) => r > 0 ? Math.exp(-(((dist - r) / w) ** 2)) : 0;
+				return {
+					mixNew: s.radius > 0 ? 1 - smooth$1(s.radius - soft, s.radius + soft, dist) : 0,
+					ringGlow: glow(s.radius, s.ringWidth),
+					echoGlow: Math.max(glow(s.echo1Radius, s.ringWidth * .7), glow(s.echo2Radius, s.ringWidth * .7) * .7),
+					dist
+				};
+			}
+		};
+		return s;
+	}
+	var FONT = "Glyph, ui-monospace, monospace";
+	var sheets = /* @__PURE__ */ new Map();
+	/** The symbols, each drawn once with its shadow. The browser rasters text anew for every angle, and a ring has hundreds of them;
+	*  a turned picture costs nothing. null where no canvas can be made: then the ring is written as text. */
+	function glyphSheet(em, colour) {
+		const doc = globalThis.document;
+		if (!doc?.createElement) return null;
+		const px = Math.ceil(em / 4) * 8, key = `${px} ${colour} ${doc.fonts?.check?.("12px Glyph")}`;
+		let sheet = sheets.get(key);
+		if (!sheet) {
+			const cell = Math.ceil(px * 1.5), canvas = doc.createElement("canvas"), g = canvas.getContext?.("2d");
+			if (!g) return null;
+			canvas.width = cell * 19;
+			canvas.height = cell;
+			g.font = `800 ${px}px ${FONT}`;
+			g.textAlign = "center";
+			g.textBaseline = "middle";
+			[...RIPPLE_GLYPHS].forEach((ch, i) => {
+				ink(g, ch, (i + .5) * cell, cell / 2, px, colour);
+			});
+			if (sheets.size > 11) sheets.clear();
+			sheets.set(key, sheet = {
+				canvas,
+				cell,
+				grow: 1 / px
+			});
+		}
+		return sheet;
+	}
+	function ink(g, ch, x, y, em, colour) {
+		g.fillStyle = "rgba(18,10,34,.6)";
+		g.fillText(ch, x + em * .07, y + em * .09);
+		g.fillStyle = colour;
+		g.fillText(ch, x, y);
+	}
+	/** The rings of symbols. cx, cy: the middle; scale: pixels in one length of the state; size: of a symbol; limit: where the rings
+	*  fade out. Without symbols the same rings are plain light. A symbol changes at most 2.5 times a second and nothing ever blinks. */
+	function paintRippleFrontier(ctx, state, width, height, { glyphColor = "#ffffff", glowColor = "#e8d8ff", accentColor = null, cx = width / 2, cy = height / 2, scale = height, size = clamp$5(Math.min(width, height) * .03, 12, 26), limit = 1e400, symbolsEnabled = true } = {}) {
+		if (!ctx || !state?.active || !(state.radius > 0)) return;
+		ctx.save();
+		ctx.lineCap = "round";
+		ctx.textAlign = "center";
+		ctx.textBaseline = "middle";
+		for (let k = 0; k < 3; k++) {
+			const r = k === 0 ? state.radius : k === 1 ? state.echo1Radius : state.echo2Radius, R = r * scale;
+			const alpha = [
+				1,
+				.8,
+				.6
+			][k] * clamp$5((limit - r) / .12, 0, 1);
+			if (R < 1 || alpha <= 0) continue;
+			const line = (w, a, colour) => {
+				ctx.globalAlpha = alpha * a;
+				ctx.lineWidth = w;
+				ctx.strokeStyle = colour;
+				ctx.beginPath();
+				ctx.arc(cx, cy, R, 0, TAU$1);
+				ctx.stroke();
+			};
+			line(size * (k ? 1.6 : 2.6), .13, accentColor ?? glowColor);
+			line(size * (k ? .7 : 1.2), .22, glowColor);
+			if (!symbolsEnabled) {
+				line(size * (k ? .1 : .2), .9, glyphColor);
+				continue;
+			}
+			const em = size * (k ? .84 : 1), count = Math.min(k ? 230 : 460, Math.floor(TAU$1 * R / (em * (k ? 1.05 : .58))));
+			const sheet = glyphSheet(em, glyphColor), wide = sheet ? sheet.cell * sheet.grow * em : 0;
+			if (!sheet) ctx.font = `800 ${em.toFixed(1)}px ${FONT}`;
+			ctx.globalAlpha = alpha;
+			for (let i = 0; i < count; i++) {
+				const h = hash$1(i + state.seed * 31 + k * 977), a = TAU$1 * fract(i * GOLDEN + state.seed * .37 + k * .21) + state.phase * (k === 1 ? -1 : 1);
+				const at = R * (1 + .01 * Math.sin(a * 3 + state.phase * 2 + state.seed)) + (h - .5) * em * (k ? 1 : 1.5);
+				const x = cx + Math.cos(a) * at, y = cy + Math.sin(a) * at;
+				if (limit === 1e400 && (x < -em || y < -em || x > width + em || y > height + em)) continue;
+				const glyph = Math.floor(hash$1(i * 3.7 + Math.floor(state.elapsed * 2.5 + h * 7)) * 19), turn = a + Math.PI / 2 + (hash$1(h * 91) - .5) * .9;
+				ctx.translate(x, y);
+				ctx.rotate(turn);
+				if (sheet) ctx.drawImage(sheet.canvas, glyph * sheet.cell, 0, sheet.cell, sheet.cell, -wide / 2, -wide / 2, wide, wide);
+				else ink(ctx, RIPPLE_GLYPHS[glyph], 0, 0, em, glyphColor);
+				ctx.rotate(-turn);
+				ctx.translate(-x, -y);
+			}
+		}
+		ctx.restore();
+	}
+	var overlays = /* @__PURE__ */ new WeakMap();
+	/** The wave over a page. One for each document, whoever asks: the world, the room and the shell then share one ring.
+	*  trigger({source}): the picture in that canvas is frozen as it is and lies on it until the wave has passed; call it before you change it.
+	*  sweep(paint): the same for the page itself. paint() changes it, with a View Transition where there is one. */
+	function createScreenRippleOverlay({ doc = globalThis.document, canvasId = "pantheon-ripple" } = {}) {
+		const view = doc?.defaultView, root = doc?.documentElement;
+		if (!view || !doc.body?.append || !view.requestAnimationFrame) return {
+			state: createStyleRippleState(),
+			active: false,
+			trigger: () => false,
+			sweep(paint) {
+				paint();
+				return false;
+			},
+			setSymbolsEnabled() {},
+			dispose() {}
+		};
+		if (overlays.has(doc)) return overlays.get(doc);
+		const state = createStyleRippleState();
+		let canvas = null, ctx = null, layers = [], raf = 0, last = 0, w = 0, h = 0, ratio = 1, symbols = true;
+		let cover = null, jobs = [], names = ["", ""], pressed = false;
+		function show() {
+			if (!canvas) {
+				canvas = doc.createElement("canvas");
+				canvas.id = canvasId;
+				canvas.setAttribute("aria-hidden", "true");
+				canvas.style.cssText = "position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:2147483000;view-transition-name:pantheon-ripple";
+				doc.body.append(canvas);
+				ctx = canvas.getContext("2d");
+			}
+			canvas.style.display = "block";
+		}
+		function fit() {
+			const now = Math.min(view.devicePixelRatio || 1, 1.5);
+			if (w === view.innerWidth && h === view.innerHeight && ratio === now && canvas.width > 1) return;
+			w = view.innerWidth;
+			h = view.innerHeight;
+			ratio = now;
+			canvas.width = Math.round(w * ratio);
+			canvas.height = Math.round(h * ratio);
+		}
+		function begin(fromId, toId) {
+			show();
+			fit();
+			if (!(state.active && state.elapsed < JOIN)) {
+				state.trigger(fromId, toId, {
+					width: w,
+					height: h
+				});
+				last = 0;
+			}
+			raf ||= view.requestAnimationFrame(tick);
+		}
+		/** The old picture, straight above the canvas it came from and so below everything that lies on that canvas. */
+		function freeze(source, filter) {
+			if (!source.parentNode || !source.width || !source.height) return;
+			const c = doc.createElement("canvas"), g = c.getContext("2d"), css = view.getComputedStyle(source), fixed = css.position === "fixed", at = source.getBoundingClientRect();
+			c.width = source.width;
+			c.height = source.height;
+			if (!g) return;
+			g.drawImage(source, 0, 0);
+			c.setAttribute("aria-hidden", "true");
+			c.dataset.styleRipple = "";
+			c.style.cssText = `position:${fixed ? "fixed" : "absolute"};left:${fixed ? at.left : source.offsetLeft}px;top:${fixed ? at.top : source.offsetTop}px;right:auto;bottom:auto;margin:0;width:${at.width}px;height:${at.height}px;pointer-events:none;z-index:${css.zIndex};image-rendering:${css.imageRendering};filter:${filter || "none"}`;
+			source.after(c);
+			layers.push({
+				c,
+				g,
+				source
+			});
+			if (layers.length > 6) layers.shift().c.remove();
+		}
+		function open({ c, g, source }) {
+			const b = source.getBoundingClientRect(), R = state.radius * h, soft = Math.min(R, state.ringWidth * h * .6);
+			if (!b.width || !b.height || R <= 0) return;
+			g.setTransform(c.width / b.width, 0, 0, c.height / b.height, -b.left * c.width / b.width, -b.top * c.height / b.height);
+			const hole = g.createRadialGradient(w / 2, h / 2, R - soft, w / 2, h / 2, R);
+			hole.addColorStop(0, "#000");
+			hole.addColorStop(1, "rgba(0,0,0,0)");
+			g.globalCompositeOperation = "destination-out";
+			g.fillStyle = hole;
+			g.beginPath();
+			g.arc(w / 2, h / 2, R, 0, TAU$1);
+			g.fill();
+		}
+		function tick(now) {
+			raf = 0;
+			const dt = last ? Math.min(.05, (now - last) / 1e3) : 0;
+			last = now;
+			state.step(cover?.anim && jobs.length ? dt * 4 : dt, { calm: rippleCalm(doc) });
+			if (!state.active) return end();
+			fit();
+			layers.forEach(open);
+			if (cover?.anim) cover.anim.currentTime = Math.max(cover.anim.currentTime, Math.min(999, state.radius / state.maxRadius * 1e3));
+			ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+			ctx.clearRect(0, 0, w, h);
+			paintRippleFrontier(ctx, state, w, h, { symbolsEnabled: symbols });
+			raf = view.requestAnimationFrame(tick);
+		}
+		function end() {
+			if (raf) view.cancelAnimationFrame(raf);
+			raf = 0;
+			state.finish();
+			for (const l of layers) l.c.remove();
+			layers = [];
+			if (canvas) {
+				canvas.style.display = "none";
+				canvas.width = canvas.height = 1;
+			}
+			uncover();
+			if (jobs.length) launch();
+		}
+		const flush = () => {
+			const list = jobs;
+			jobs = [];
+			for (const paint of list) paint();
+		};
+		/** The page itself is covered: its old picture outside the circle, itself inside. */
+		function launch() {
+			if (!doc.startViewTransition || doc.hidden || rippleCalm(doc)) {
+				flush();
+				return begin(...names);
+			}
+			show();
+			fit();
+			root.dataset.styleSweep = "";
+			let vt;
+			try {
+				vt = doc.startViewTransition(flush);
+			} catch {
+				delete root.dataset.styleSweep;
+				flush();
+				return begin(...names);
+			}
+			const mine = cover = {
+				vt,
+				anim: null
+			};
+			vt.ready.then(() => {
+				if (cover !== mine) return;
+				begin(...names);
+				const R = state.maxRadius * h;
+				mine.anim = root.animate({ clipPath: ["circle(0px at 50% 50%)", `circle(${R}px at 50% 50%)`] }, {
+					duration: 1e3,
+					fill: "both",
+					pseudoElement: "::view-transition-new(root)"
+				});
+				mine.anim.pause();
+				mine.anim.currentTime = state.radius / state.maxRadius * 1e3;
+			}).catch(() => {
+				if (cover === mine) {
+					uncover();
+					flush();
+					begin(...names);
+				}
+			});
+			vt.finished.catch(() => {}).then(() => {
+				if (cover !== mine) return;
+				uncover();
+				if (jobs.length && !state.active) launch();
+			});
+		}
+		function uncover() {
+			if (!cover) return;
+			const { vt, anim } = cover;
+			cover = null;
+			anim?.cancel();
+			vt.skipTransition();
+			delete root.dataset.styleSweep;
+		}
+		const onPointerDown = (e) => {
+			pressed = Boolean(cover) && e.target === root;
+			if (cover) {
+				uncover();
+				flush();
+			}
+		};
+		const onClick = (e) => {
+			if (!pressed) return;
+			pressed = false;
+			const under = e.isTrusted && e.target === root ? doc.elementFromPoint(e.clientX, e.clientY)?.closest("button,a,label,input,select,textarea,summary,[role],canvas") : null;
+			if (under) {
+				e.stopImmediatePropagation();
+				under.focus?.({ preventScroll: true });
+				under.click();
+			}
+		};
+		view.addEventListener("pointerdown", onPointerDown, true);
+		view.addEventListener("click", onClick, true);
+		const api = {
+			state,
+			get active() {
+				return state.active;
+			},
+			get covered() {
+				return Boolean(cover);
+			},
+			get layers() {
+				return layers.length;
+			},
+			setSymbolsEnabled(on) {
+				symbols = Boolean(on);
+			},
+			trigger({ fromId, toId, source = null, filter = "", calm = false } = {}) {
+				if (calm || fromId === toId || doc.hidden || rippleCalm(doc)) return false;
+				if (source) freeze(source, filter);
+				begin(fromId, toId);
+				return true;
+			},
+			sweep(paint, { fromId, toId, calm = false } = {}) {
+				jobs.push(paint);
+				if (calm || fromId === toId || doc.hidden || rippleCalm(doc)) {
+					flush();
+					return false;
+				}
+				names = [fromId, toId];
+				if (!cover) launch();
+				return true;
+			},
+			dispose() {
+				jobs = [];
+				end();
+				canvas?.remove();
+				view.removeEventListener?.("pointerdown", onPointerDown, true);
+				view.removeEventListener?.("click", onClick, true);
+				overlays.delete(doc);
+			}
+		};
+		overlays.set(doc, api);
+		return api;
 	}
 	Object.freeze([
 		"COMPANION_IDLE",
@@ -52956,8 +53371,8 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 			rate[i] = 7 + hash(i) * 9;
 			seed[i] = hash(i + 999) * 6.283;
 		}
-		let shape = null, atlas = null, cell = 0, dpr = 1, unit = 9, dirty = null, t = 0, stir = 0, open = 0, awake = false, calm = quiet();
-		let symbolsEnabled = true, style = null, pending = 0, repaint = true, lastText = "";
+		let shape = null, cell = 0, dpr = 1, unit = 9, dirty = null, t = 0, stir = 0, open = 0, awake = false, calm = quiet();
+		let symbolsEnabled = true, pending = 0, repaint = true, lastText = "";
 		const face = {
 			x: 0,
 			y: 0,
@@ -52965,6 +53380,36 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 			h: 40
 		}, morph = createMorph3DState(), pose = {};
 		let landing = 0;
+		const ripple = createStyleRippleState({ duration: 1.1 }), CORNER = Math.SQRT1_2;
+		const band = (style, spirit = false, radius = 1e400) => ({
+			style,
+			spirit,
+			atlas: null,
+			radius
+		});
+		let bands = [band(null)], reach = 0;
+		const settle = () => {
+			ripple.finish();
+			bands.length = 1;
+			bands[0].radius = 1e400;
+		};
+		/** paint() for every band that shows, each only in its own ring around x, y. */
+		function each(x, y, per, paint) {
+			if (bands.length === 1) return paint(bands[0]);
+			bands.forEach((b, k) => {
+				g.save();
+				g.beginPath();
+				if (b.radius === 1e400) g.rect(-1e4, -1e4, 3e4, 3e4);
+				else g.arc(x, y, b.radius * per, 0, Math.PI * 2);
+				if (k) {
+					g.moveTo(x + bands[k - 1].radius * per, y);
+					g.arc(x, y, bands[k - 1].radius * per, 0, Math.PI * 2);
+				}
+				g.clip("evenodd");
+				paint(b);
+				g.restore();
+			});
+		}
 		function targets(c, start = 0, end = N) {
 			const n = c.length / 3;
 			for (let i = start; i < end; i++) {
@@ -52980,14 +53425,14 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 			canvas.width = Math.round(innerWidth * dpr);
 			canvas.height = Math.round(innerHeight * dpr);
 			unit = clamp$2(Math.min(innerWidth, innerHeight) * .0105, 6, 13);
-			atlas = null;
+			for (const b of bands) b.atlas = null;
 			dirty = null;
 		}
-		/** Every symbol in every shade, drawn once. */
-		function ink() {
+		/** Every symbol in every shade, drawn once for each style he wears. */
+		function ink(style) {
 			const glyphs = style?.glyphs ?? GLYPHS, shades = style?.shades ?? SHADES;
 			cell = Math.ceil(unit * 1.7 * dpr);
-			atlas = document.createElement("canvas");
+			const atlas = document.createElement("canvas");
 			atlas.width = cell * GLYPHS.length;
 			atlas.height = cell * SHADES.length;
 			const a = atlas.getContext("2d");
@@ -52998,6 +53443,7 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 				a.fillStyle = c;
 				[...glyphs].forEach((ch, x) => a.fillText(ch, (x + .5) * cell, (y + .54) * cell));
 			});
+			return atlas;
 		}
 		return {
 			get unit() {
@@ -53012,20 +53458,33 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 				repaint = true;
 			},
 			get style() {
-				return style;
+				return bands[0].style;
+			},
+			/** A new style is spreading through him. */
+			get rippling() {
+				return ripple.active;
 			},
 			setStyle(value) {
 				const next = entityStyle(value);
-				if (next !== style) {
-					style = next;
-					atlas = null;
-					pending = 0;
-					repaint = true;
+				if (next === bands[0].style) return;
+				pending = 0;
+				repaint = true;
+				if (!awake || quiet()) {
+					bands = [band(next)];
+					settle();
+					return;
 				}
+				if (!symbolsEnabled && !ripple.active) bands[0].spirit = true;
+				bands.unshift(band(next, false, 0));
+				reach = 0;
+				ripple.trigger(bands[1].style?.id ?? "default", next?.id ?? "default", {
+					width: 1,
+					height: 1
+				});
 			},
 			/** The drawing font has arrived: draw the symbols again. */
 			ink() {
-				atlas = null;
+				for (const b of bands) b.atlas = null;
 			},
 			become(next) {
 				if (next.model3D) {
@@ -53048,20 +53507,24 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 			/** p: {x, y, scale, sx, sy, look: [x, y], text, loud, act, mouse: [x, y]|null, frame: 0..1 how much of a window he is} */
 			draw(dt, p) {
 				if (!shape) return;
-				if (symbolsEnabled && !atlas) ink();
+				if (symbolsEnabled) {
+					for (const b of bands) if (!b.spirit) b.atlas ??= ink(b.style);
+				}
 				const wasCalm = calm;
 				calm = quiet();
-				const mat = symbolsEnabled ? style : null;
-				if (mat && !calm && mat.fpsCap < 60) {
+				const mat = symbolsEnabled ? bands[0].style : null;
+				const cap = Math.max(mat?.fpsCap ?? 60, ripple.active ? 30 : 0);
+				if (mat && !calm && cap < 60) {
 					pending += dt;
-					const frames = Math.floor(pending * mat.fpsCap + 1e-7);
+					const frames = Math.floor(pending * cap + 1e-7);
 					if (!frames && !repaint && !wasCalm && lastText === p.text) return;
-					dt = frames / mat.fpsCap;
+					dt = frames / cap;
 					pending -= dt;
 				} else pending = 0;
 				repaint = false;
 				lastText = p.text;
 				if (!calm) t += dt;
+				if (ripple.active && !ripple.step(dt, { calm })) settle();
 				stir = Math.max(0, stir - dt * 1.6);
 				open += ((shape.window ? 1 : 0) - open) * (calm ? 1 : 1 - Math.exp(-dt * 9));
 				const model = shape.model3D;
@@ -53096,6 +53559,7 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 					const e = f || (follow === 1 ? 1 : 1 - (1 - follow) * Math.exp(-dt * rate[i] * (shape.window ? 1.25 : 1.9)));
 					px[i] += (gx - px[i]) * e;
 					py[i] += (gy - py[i]) * e;
+					if (ripple.active && shown[i]) reach = Math.max(reach, Math.hypot(px[i] - p.x, py[i] - p.y));
 					if (px[i] < x0) x0 = px[i];
 					if (px[i] > x1) x1 = px[i];
 					if (py[i] < y0) y0 = py[i];
@@ -53110,19 +53574,54 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 				face.h += (q.h * ky - face.h) * ease;
 				const fx = p.x + face.x + (model ? 0 : p.look[0] * face.w * .12 + Math.sin(t * 2.3 + face.y * .04) * amp);
 				const fy = p.y + face.y + (model ? 0 : p.look[1] * face.h * .14);
+				const per = Math.max(reach, 24) / CORNER, limit = CORNER + .12, bx0 = x0, by0 = y0, bx1 = x1, by1 = y1;
+				if (ripple.active) {
+					const R = limit * per + unit * 2;
+					bands[0].radius = ripple.radius;
+					bands = bands.filter((b, k) => !k || b.radius > ripple.radius);
+					x0 = Math.min(x0, p.x - R);
+					x1 = Math.max(x1, p.x + R);
+					y0 = Math.min(y0, p.y - R);
+					y1 = Math.max(y1, p.y + R);
+				}
+				const wave = {
+					cx: p.x,
+					cy: p.y,
+					scale: per,
+					limit,
+					size: clamp$2(reach * .1, 6, 15),
+					symbolsEnabled
+				};
+				const spirit = () => {
+					const w = Math.max(unit * 1.5, face.w * (shape.window ? .58 : .83)), h = Math.max(unit * 1.65, face.h * (shape.window ? .87 : 1.16));
+					paintWisp(g, fx, fy, w, h, {
+						time: t,
+						look: p.look,
+						mood: p.expression,
+						stir,
+						calm
+					});
+					x0 = Math.min(x0, fx - w * 1.7);
+					x1 = Math.max(x1, fx + w * 1.7);
+					y0 = Math.min(y0, fy - h * 1.55);
+					y1 = Math.max(y1, fy + h * 1.95);
+				};
 				if (symbolsEnabled && open < .98) {
-					const r = Math.max(x1 - x0, y1 - y0) * .62, cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, glow = g.createRadialGradient(cx, cy, 0, cx, cy, Math.max(1, r));
-					if (mat) {
-						glow.addColorStop(0, mat.faceBg + "ba");
-						glow.addColorStop(.66, mat.glowColor + (mat.paperWash ? "80" : "47"));
-						glow.addColorStop(1, mat.glowColor + "00");
-					} else {
-						glow.addColorStop(0, `rgba(34,10,82,${.62 * (1 - open)})`);
-						glow.addColorStop(.5, `rgba(76,28,168,${.3 * (1 - open)})`);
-						glow.addColorStop(1, "rgba(90,40,200,0)");
-					}
-					g.fillStyle = glow;
-					g.fillRect(cx - r, cy - r, r * 2, r * 2);
+					const r = Math.max(bx1 - bx0, by1 - by0) * .62, cx = (bx0 + bx1) / 2, cy = (by0 + by1) / 2;
+					each(p.x, p.y, per, ({ style: mat }) => {
+						const glow = g.createRadialGradient(cx, cy, 0, cx, cy, Math.max(1, r));
+						if (mat) {
+							glow.addColorStop(0, mat.faceBg + "ba");
+							glow.addColorStop(.66, mat.glowColor + (mat.paperWash ? "80" : "47"));
+							glow.addColorStop(1, mat.glowColor + "00");
+						} else {
+							glow.addColorStop(0, `rgba(34,10,82,${.62 * (1 - open)})`);
+							glow.addColorStop(.5, `rgba(76,28,168,${.3 * (1 - open)})`);
+							glow.addColorStop(1, "rgba(90,40,200,0)");
+						}
+						g.fillStyle = glow;
+						g.fillRect(cx - r, cy - r, r * 2, r * 2);
+					});
 					x0 = Math.min(x0, cx - r);
 					y0 = Math.min(y0, cy - r);
 					x1 = Math.max(x1, cx + r);
@@ -53130,10 +53629,12 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 				}
 				if (shape.window && open > .02) {
 					const w = shape.window.W * (.25 + .75 * open), h = shape.window.H * (.1 + .9 * open);
-					g.fillStyle = mat ? mat.faceBg + "ed" : `rgba(17,8,38,${.95 * open})`;
-					g.beginPath();
-					g.roundRect(p.x - w / 2, p.y - h / 2, w, h, 20);
-					g.fill();
+					each(p.x, p.y, per, (b) => {
+						g.fillStyle = symbolsEnabled && b.style ? b.style.faceBg + "ed" : `rgba(17,8,38,${.95 * open})`;
+						g.beginPath();
+						g.roundRect(p.x - w / 2, p.y - h / 2, w, h, 20);
+						g.fill();
+					});
 					if (!symbolsEnabled) {
 						g.lineWidth = 2.5;
 						g.strokeStyle = `rgba(185,135,255,${.63 * open})`;
@@ -53150,19 +53651,8 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 							g.stroke();
 						}
 					}
-					const w = Math.max(unit * 1.5, face.w * (shape.window ? .58 : .83));
-					const h = Math.max(unit * 1.65, face.h * (shape.window ? .87 : 1.16));
-					paintWisp(g, fx, fy, w, h, {
-						time: t,
-						look: p.look,
-						mood: p.expression,
-						stir,
-						calm
-					});
-					x0 = Math.min(x0, fx - w * 1.7);
-					x1 = Math.max(x1, fx + w * 1.7);
-					y0 = Math.min(y0, fy - h * 1.55);
-					y1 = Math.max(y1, fy + h * 1.95);
+					spirit();
+					paintRippleFrontier(g, ripple, 0, 0, wave);
 					const pad = unit * 2;
 					dirty = [
 						x0 - pad,
@@ -53172,19 +53662,30 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 					];
 					return;
 				}
-				const s = (shape.ink ?? unit * 1.7) * big, half = s / 2, step = calm ? 0 : Math.floor(t * 3);
-				const motion = !calm && mat;
-				const snap = mat?.snapPx;
-				if (mat?.cascade) {
+				const s = (shape.ink ?? unit * 1.7) * big, step = calm ? 0 : Math.floor(t * 3);
+				if (bands.some((b) => b.spirit)) each(p.x, p.y, per, (b) => {
+					if (b.spirit) spirit();
+				});
+				if (bands.some((b) => b.style?.cascade)) each(p.x, p.y, per, ({ style: mat }) => {
+					if (!mat?.cascade) return;
 					g.strokeStyle = mat.faceGlow;
 					g.lineWidth = 1;
 					const w = shape.window?.W ?? face.w * 1.28, h = shape.window?.H ?? face.h * 1.45;
 					const cx = shape.window ? p.x : fx, cy = shape.window ? p.y : fy;
 					for (let j = 0; j <= 3; j += 3) g.strokeRect(cx - w / 2 - j, cy - h / 2 - j, w + j * 2, h + j * 2);
-				}
+				});
 				const scatter = calm || model ? 0 : stir * unit * .9;
+				let wears = bands[0], flare = false;
 				for (let i = 0; i < N; i++) {
 					if (!shown[i]) continue;
+					if (ripple.active) {
+						const d = Math.hypot(px[i] - p.x, py[i] - p.y) / per;
+						wears = bands[0];
+						for (let k = 1; k < bands.length && d >= wears.radius; k++) wears = bands[k];
+						if (wears.spirit) continue;
+						flare = Math.abs(d - ripple.radius) < .055;
+					}
+					const mat = wears.style, motion = !calm && mat, snap = mat?.snapPx, atlas = wears.atlas, half = flare ? s * .66 : s / 2, s2 = half * 2;
 					let x = px[i] + Math.sin(ty[i] * .045 + t * 2.3) * amp + Math.sin(seed[i] + t * 5) * scatter, y = py[i] + Math.sin(tx[i] * .05 + t * 1.9) * amp + Math.cos(seed[i] * 2 + t * 4) * scatter;
 					if (p.mouse && !model && !calm) {
 						const dx = x - p.mouse[0], dy = y - p.mouse[1], d = dx * dx + dy * dy;
@@ -53213,9 +53714,10 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 					let shade = clamp$2(Math.floor(l * .62 + hash(i + (flip + i & 7) * 13) * 1.1), 0, 5);
 					if (mat?.spikeAmp) shade = l >= 7 || i % 37 === 0 ? 5 : Math.min(3, shade);
 					if (mat?.scan && (Math.floor(y / snap) + flip) % 4 === 0) shade = Math.max(0, shade - 1);
+					if (flare) shade = 5;
 					const src = (l * 3 + (i * 7 + (flip + i >> 2)) % 3) * cell;
 					if (mat?.blockGrid) {
-						g.fillStyle = mat.shades[1 + i % 4];
+						g.fillStyle = mat.shades[flare ? 5 : 1 + i % 4];
 						g.beginPath();
 						g.roundRect(x - 3, y - 3, 6, 6, 1.25);
 						g.fill();
@@ -53224,8 +53726,8 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 						shade = 0;
 					} else if (mat?.rgbSplit) {
 						g.globalAlpha = .48;
-						g.drawImage(atlas, src, cell * 3, cell, cell, x - half - mat.rgbSplit, y - half, s, s);
-						g.drawImage(atlas, src, cell * 4, cell, cell, x - half + mat.rgbSplit, y - half, s, s);
+						g.drawImage(atlas, src, cell * 3, cell, cell, x - half - mat.rgbSplit, y - half, s2, s2);
+						g.drawImage(atlas, src, cell * 4, cell, cell, x - half + mat.rgbSplit, y - half, s2, s2);
 						g.globalAlpha = .76;
 					} else if (mat?.paperWash && i % 3 === 0) {
 						g.fillStyle = mat.shades[shade];
@@ -53250,15 +53752,17 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 						}
 						g.stroke();
 					}
-					g.drawImage(atlas, src, shade * cell, cell, cell, x - half, y - half, s, s);
+					g.drawImage(atlas, src, shade * cell, cell, cell, x - half, y - half, s2, s2);
 					if (mat?.rgbSplit) g.globalAlpha = 1;
 				}
-				const rows = !mat && !model && !p.loud && shape.rows ? shape.rows : [p.text], tall = rows.length > 1 ? face.h / rows.length * 1.35 : Math.min(face.h * 1.15, face.w / Math.max(2, p.text.length) * 1.75);
+				paintRippleFrontier(g, ripple, 0, 0, wave);
+				const away = Math.hypot(fx - p.x, fy - p.y) / per, skin = (bands.find((b) => away < b.radius) ?? bands[bands.length - 1]).style;
+				const rows = !skin && !model && !p.loud && shape.rows ? shape.rows : [p.text], tall = rows.length > 1 ? face.h / rows.length * 1.35 : Math.min(face.h * 1.15, face.w / Math.max(2, p.text.length) * 1.75);
 				const halo = Math.max(face.w * .62, 8), dark = g.createRadialGradient(fx, fy, 0, fx, fy, halo);
-				if (mat) {
-					dark.addColorStop(0, mat.faceBg);
-					dark.addColorStop(.86, mat.faceBg);
-					dark.addColorStop(1, mat.faceBg + "00");
+				if (skin) {
+					dark.addColorStop(0, skin.faceBg);
+					dark.addColorStop(.86, skin.faceBg);
+					dark.addColorStop(1, skin.faceBg + "00");
 				} else {
 					dark.addColorStop(0, "rgba(22,6,56,.9)");
 					dark.addColorStop(.62, "rgba(22,6,56,.72)");
@@ -53274,15 +53778,15 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 				g.textAlign = "center";
 				g.textBaseline = "middle";
 				g.font = `800 ${tall.toFixed(1)}px Glyph, ui-monospace, monospace`;
-				g.shadowColor = mat?.faceGlow ?? "#b98bff";
-				g.shadowBlur = (mat ? 2 : 9) * dpr;
-				g.fillStyle = mat?.faceFg ?? "#fff";
-				if (mat) {
+				g.shadowColor = skin?.faceGlow ?? "#b98bff";
+				g.shadowBlur = (skin ? 2 : 9) * dpr;
+				g.fillStyle = skin?.faceFg ?? "#fff";
+				if (skin) {
 					g.save();
 					g.translate(fx, fy);
 					if (model) g.rotate(q.roll);
 					g.shadowBlur = 0;
-					g.fillStyle = mat.faceBg;
+					g.fillStyle = skin.faceBg;
 					g.beginPath();
 					g.roundRect(-face.w * .59, -tall * .59, face.w * 1.18, tall * 1.18, tall * .4);
 					g.fill();
@@ -53306,7 +53810,7 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 					g.fillStyle = colour;
 					g.fillText(text, p.x + x, p.y + y);
 				}, t, S);
-				const m = unit * (mat?.spikeAmp ? 12 : 5) + (PROPS[p.act] ? S * .5 : 0);
+				const m = unit * (bands.some((b) => b.style?.spikeAmp) ? 12 : 5) + (PROPS[p.act] ? S * .5 : 0);
 				dirty = [
 					x0 - m,
 					y0 - m,
@@ -54306,7 +54810,7 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 				waiting = null;
 				if (w.till > t) talk("", w);
 			}
-			const dim = !held && !said && !act && !model && brain.quiet > 5 && brain.state === "COMPANION_IDLE";
+			const dim = !held && !said && !act && !model && !body.rippling && brain.quiet > 5 && brain.state === "COMPANION_IDLE";
 			canvas.classList.toggle("dim", dim);
 			const now = calm ? [
 				x,
@@ -54542,13 +55046,24 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 		try {
 			storage = globalThis.localStorage;
 		} catch {}
+		const screen = createScreenRippleOverlay({ doc: document });
 		function syncSymbols() {
+			screen.setSymbolsEnabled(explicitSymbols !== false);
 			body.setSymbolsEnabled(explicitSymbols ?? (worldSymbols || !!body.style));
 			drawn = "";
 		}
 		const styles = createPantheonStyleController({
 			doc: document,
 			storage,
+			/** The worlds and the room make their own wave from their own picture; the page around them needs this one. */
+			swap(layer, paint, fromId, toId) {
+				if (layer === "trackA" && (onWorldStyle || document.getElementById("roomCanvas"))) return paint();
+				screen.sweep(paint, {
+					fromId,
+					toId,
+					calm: wants.matches || still()
+				});
+			},
 			onTrackA(style) {
 				if (onWorldStyle) onWorldStyle(style);
 				else {

@@ -7,6 +7,22 @@ html:is([data-world-style="crt_phosphor"], [data-world-style="bayer_halftone"], 
   filter: none;
 }
 
+/* A new skin opens as a circle: style-ripple.mjs moves the edge. Trollie, his ring and the ring of symbols are
+   pictures of their own above it, so the Trolley HUD never waits for the wave. */
+html[data-style-sweep]::view-transition { pointer-events: none }
+html[data-style-sweep]::view-transition-group(*),
+html[data-style-sweep]::view-transition-image-pair(*),
+html[data-style-sweep]::view-transition-old(*),
+html[data-style-sweep]::view-transition-new(*) { animation: none; mix-blend-mode: normal }
+html[data-style-sweep]::view-transition-new(root) { clip-path: circle(0) }
+html[data-style-sweep]::view-transition-old(genie-ink),
+html[data-style-sweep]::view-transition-old(genie-hud),
+html[data-style-sweep]::view-transition-old(genie-says),
+html[data-style-sweep]::view-transition-old(pantheon-ripple) { display: none }
+html[data-style-sweep] #genie-ink { view-transition-name: genie-ink }
+html[data-style-sweep] #genie-ring { view-transition-name: genie-hud }
+html[data-style-sweep] #genie-says { view-transition-name: genie-says }
+
 /* A common surface contract keeps input layout stable across the three hosts. */
 html[data-ui-skin="neobrutalism"] { --heading-weight: 900; --heading-spacing: -.03em }
 html[data-ui-skin="orbit_radial"] { --panel-pattern: radial-gradient(ellipse at 50% 0%, #4bf3ce12, transparent 65%) }

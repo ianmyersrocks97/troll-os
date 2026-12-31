@@ -117,9 +117,11 @@ const next = (list, id) => list[(list.findIndex(i => i.id === id) + 1) % list.le
 const findRoom = key => PANTHEON_ROOMS.find(r => r.presetId === key || r.roomCode === key || r.room === Number(key))
 const ids = room => ({trackA: room.trackA.id, trackB: room.trackB.id, morphEntity: room.morphEntity.id})
 
-export function createPantheonStyleController({doc = globalThis.document, onTrackA, onTrackB, onEntity, storage} = {}) {
+export function createPantheonStyleController({doc = globalThis.document, onTrackA, onTrackB, onEntity, storage, swap} = {}) {
   const root = doc?.documentElement, original = new Map()
-  let state = defaults
+  let state = defaults, built = false
+  /** swap(layer, paint, fromId, toId): the host may show the change its own way, but must call paint. A restored style is simply there. */
+  const show = (layer, from, paint) => built && swap && from[layer] !== state[layer] ? swap(layer, paint, from[layer], state[layer]) : paint()
   function attr(name, value) {
     if (value) root?.setAttribute(name, value)
     else root?.removeAttribute(name)
@@ -151,12 +153,12 @@ export function createPantheonStyleController({doc = globalThis.document, onTrac
     const room = PANTHEON_ROOMS.find(r => r.trackA.id === values.trackA && r.trackB.id === values.trackB && r.morphEntity.id === values.morphEntity)
     const clear = Object.keys(layers).every(k => values[k] === 'default')
     state = clear ? defaults : freeze({...values, presetId: room?.presetId ?? 'mixed'})
-    if (before.trackB !== state.trackB) { shell(skin); onTrackB?.(skin ?? null) }
+    if (before.trackB !== state.trackB) show('trackB', before, () => { shell(skin); onTrackB?.(skin ?? null) })
     if (before.morphEntity !== state.morphEntity) onEntity?.(entityStyle(state.morphEntity))
     if (before.trackA !== state.trackA || (notifyWorld && Object.hasOwn(patch, 'trackA'))) {
       const a = TRACK_A_STYLES.find(style => style.id === state.trackA) ?? null
-      attr('data-world-style', a?.id)
-      if (notifyWorld) onTrackA?.(a)
+      const paint = () => { attr('data-world-style', a?.id); if (notifyWorld) onTrackA?.(a) }
+      notifyWorld ? show('trackA', before, paint) : paint()
     }
     try { clear ? storage?.removeItem(KEY) : storage?.setItem(KEY, JSON.stringify(state)) } catch { /* private browsing */ }
     return state
@@ -173,6 +175,7 @@ export function createPantheonStyleController({doc = globalThis.document, onTrac
     // A skin-only preference must not overwrite the host's independently saved look.
     apply(saved, saved.trackA !== 'default')
   }
+  built = true
   return {
     get current() { return state }, get state() { return state },
     applyPreset, reset, validateContrast,

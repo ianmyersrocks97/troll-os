@@ -2,6 +2,7 @@
 // swims to its place in the next one, so he is the same stuff as a blob, as a genie, as Zeus and as a window.
 // A shape is {cells: [x, y, level, ...], face: {x, y, w, h}, rows?}; x and y in pixels from his middle, level 0..8 from thin to dense.
 import {entityStyle} from './pantheon-styles.mjs'
+import {createStyleRippleState, paintRippleFrontier} from './style-ripple.mjs'
 import {paintWisp} from './wisp.mjs'
 import {createMorph3DState, setMorph3D, stepMorph3D, projectModel3DToCells, surfacePoints} from './morph3d.mjs'
 
@@ -83,10 +84,26 @@ export function createGenieBody({canvas, lean = false, calm: quiet = () => false
   const g = canvas.getContext('2d'), N = lean ? 1000 : 1900
   const px = new Float32Array(N), py = new Float32Array(N), tx = new Float32Array(N), ty = new Float32Array(N), lv = new Uint8Array(N), rate = new Float32Array(N), seed = new Float32Array(N), shown = new Uint8Array(N)
   for (let i = 0; i < N; i++) { rate[i] = 7 + hash(i) * 9; seed[i] = hash(i + 999) * 6.283 }
-  let shape = null, atlas = null, cell = 0, dpr = 1, unit = 9, dirty = null, t = 0, stir = 0, open = 0, awake = false, calm = quiet()
-  let symbolsEnabled = true, style = null, pending = 0, repaint = true, lastText = ''
+  let shape = null, cell = 0, dpr = 1, unit = 9, dirty = null, t = 0, stir = 0, open = 0, awake = false, calm = quiet()
+  let symbolsEnabled = true, pending = 0, repaint = true, lastText = ''
   const face = {x: 0, y: 0, w: 60, h: 40}, morph = createMorph3DState(), pose = {}
   let landing = 0
+  // What he is made of, from his middle outwards: {style, spirit, atlas, radius}. One, except while a new style spreads through
+  // him. Every symbol wears the band it swims in, so a change halfway through another one only adds a band.
+  const ripple = createStyleRippleState({duration: 1.1}), CORNER = Math.SQRT1_2
+  const band = (style, spirit = false, radius = Infinity) => ({style, spirit, atlas: null, radius})
+  let bands = [band(null)], reach = 0
+  const settle = () => { ripple.finish(); bands.length = 1; bands[0].radius = Infinity }          // and the old atlas goes
+  /** paint() for every band that shows, each only in its own ring around x, y. */
+  function each(x, y, per, paint) {
+    if (bands.length === 1) return paint(bands[0])
+    bands.forEach((b, k) => {
+      g.save(); g.beginPath()
+      if (b.radius === Infinity) g.rect(-1e4, -1e4, 3e4, 3e4); else g.arc(x, y, b.radius * per, 0, Math.PI * 2)
+      if (k) { g.moveTo(x + bands[k - 1].radius * per, y); g.arc(x, y, bands[k - 1].radius * per, 0, Math.PI * 2) }
+      g.clip('evenodd'); paint(b); g.restore()
+    })
+  }
   function targets(c, start = 0, end = N) {
     const n = c.length / 3
     for (let i = start; i < end; i++) {
@@ -96,26 +113,34 @@ export function createGenieBody({canvas, lean = false, calm: quiet = () => false
   }
   function size() {
     dpr = Math.min(globalThis.devicePixelRatio || 1, lean ? 1.5 : 2)
-    canvas.width = Math.round(innerWidth * dpr); canvas.height = Math.round(innerHeight * dpr); unit = clamp(Math.min(innerWidth, innerHeight) * .0105, 6, 13); atlas = null; dirty = null
+    canvas.width = Math.round(innerWidth * dpr); canvas.height = Math.round(innerHeight * dpr); unit = clamp(Math.min(innerWidth, innerHeight) * .0105, 6, 13); for (const b of bands) b.atlas = null; dirty = null
   }
-  /** Every symbol in every shade, drawn once. */
-  function ink() {
+  /** Every symbol in every shade, drawn once for each style he wears. */
+  function ink(style) {
     const glyphs = style?.glyphs ?? GLYPHS, shades = style?.shades ?? SHADES
-    cell = Math.ceil(unit * 1.7 * dpr); atlas = document.createElement('canvas'); atlas.width = cell * GLYPHS.length; atlas.height = cell * SHADES.length
+    cell = Math.ceil(unit * 1.7 * dpr); const atlas = document.createElement('canvas'); atlas.width = cell * GLYPHS.length; atlas.height = cell * SHADES.length
     const a = atlas.getContext('2d'); a.font = `700 ${Math.round(cell * .82)}px Glyph, ui-monospace, monospace`; a.textAlign = 'center'; a.textBaseline = 'middle'
     shades.forEach((c, y) => { a.fillStyle = c; [...glyphs].forEach((ch, x) => a.fillText(ch, (x + .5) * cell, (y + .54) * cell)) })
+    return atlas
   }
   return {
     get unit() { return unit }, size,
     get symbolsEnabled() { return symbolsEnabled },
     setSymbolsEnabled(on) { symbolsEnabled = Boolean(on); repaint = true },
-    get style() { return style },
+    get style() { return bands[0].style },
+    /** A new style is spreading through him. */
+    get rippling() { return ripple.active },
     setStyle(value) {
       const next = entityStyle(value)
-      if (next !== style) { style = next; atlas = null; pending = 0; repaint = true }
+      if (next === bands[0].style) return
+      pending = 0; repaint = true
+      if (!awake || quiet()) { bands = [band(next)]; return void settle() }
+      if (!symbolsEnabled && !ripple.active) bands[0].spirit = true      // he was the text-free spirit; that is what the new style replaces
+      bands.unshift(band(next, false, 0)); reach = 0
+      ripple.trigger(bands[1].style?.id ?? 'default', next?.id ?? 'default', {width: 1, height: 1})
     },
     /** The drawing font has arrived: draw the symbols again. */
-    ink() { atlas = null },
+    ink() { for (const b of bands) b.atlas = null },
     become(next) {
       if (next.model3D) {
         if (shape?.model3D) next.pose = shape.pose
@@ -133,20 +158,23 @@ export function createGenieBody({canvas, lean = false, calm: quiet = () => false
     /** p: {x, y, scale, sx, sy, look: [x, y], text, loud, act, mouse: [x, y]|null, frame: 0..1 how much of a window he is} */
     draw(dt, p) {
       if (!shape) return
-      if (symbolsEnabled && !atlas) ink()
+      if (symbolsEnabled) for (const b of bands) if (!b.spirit) b.atlas ??= ink(b.style)
       const wasCalm = calm
       calm = quiet()
-      const mat = symbolsEnabled ? style : null
+      const mat = symbolsEnabled ? bands[0].style : null
       // Hold only the paint. Changes to the expression, shape, or Stop take effect immediately.
-      if (mat && !calm && mat.fpsCap < 60) {
+      // The wave itself is no clay: while it runs he is drawn at least 30 times a second.
+      const cap = Math.max(mat?.fpsCap ?? 60, ripple.active ? 30 : 0)
+      if (mat && !calm && cap < 60) {
         pending += dt
-        const frames = Math.floor(pending * mat.fpsCap + 1e-7)
+        const frames = Math.floor(pending * cap + 1e-7)
         if (!frames && !repaint && !wasCalm && lastText === p.text) return
-        dt = frames / mat.fpsCap
+        dt = frames / cap
         pending -= dt
       } else pending = 0
       repaint = false; lastText = p.text
       if (!calm) t += dt
+      if (ripple.active && !ripple.step(dt, {calm})) settle()
       stir = Math.max(0, stir - dt * 1.6); open += ((shape.window ? 1 : 0) - open) * (calm ? 1 : 1 - Math.exp(-dt * 9))
       const model = shape.model3D
       if (model) {
@@ -169,6 +197,7 @@ export function createGenieBody({canvas, lean = false, calm: quiet = () => false
         if (!awake) { px[i] = gx; py[i] = gy }
         const e = f || (follow === 1 ? 1 : 1 - (1 - follow) * Math.exp(-dt * rate[i] * (shape.window ? 1.25 : 1.9)))
         px[i] += (gx - px[i]) * e; py[i] += (gy - py[i]) * e
+        if (ripple.active && shown[i]) reach = Math.max(reach, Math.hypot(px[i] - p.x, py[i] - p.y))
         if (px[i] < x0) x0 = px[i]; if (px[i] > x1) x1 = px[i]; if (py[i] < y0) y0 = py[i]; if (py[i] > y1) y1 = py[i]
       }
       awake = true
@@ -178,19 +207,41 @@ export function createGenieBody({canvas, lean = false, calm: quiet = () => false
       face.w += (q.w * kx - face.w) * ease; face.h += (q.h * ky - face.h) * ease
       const fx = p.x + face.x + (model ? 0 : p.look[0] * face.w * .12 + Math.sin(t * 2.3 + face.y * .04) * amp)
       const fy = p.y + face.y + (model ? 0 : p.look[1] * face.h * .14)
+      // Pixels in one length of the wave: its corner is his farthest symbol.
+      const per = Math.max(reach, 24) / CORNER, limit = CORNER + .12, bx0 = x0, by0 = y0, bx1 = x1, by1 = y1
+      if (ripple.active) {
+        const R = limit * per + unit * 2
+        bands[0].radius = ripple.radius
+        bands = bands.filter((b, k) => !k || b.radius > ripple.radius)
+        x0 = Math.min(x0, p.x - R); x1 = Math.max(x1, p.x + R); y0 = Math.min(y0, p.y - R); y1 = Math.max(y1, p.y + R)
+      }
+      const wave = {cx: p.x, cy: p.y, scale: per, limit, size: clamp(reach * .1, 6, 15), symbolsEnabled}
+      const spirit = () => {
+        const w = Math.max(unit * 1.5, face.w * (shape.window ? .58 : .83)), h = Math.max(unit * 1.65, face.h * (shape.window ? .87 : 1.16))
+        paintWisp(g, fx, fy, w, h, {time: t, look: p.look, mood: p.expression, stir, calm})
+        x0 = Math.min(x0, fx - w * 1.7); x1 = Math.max(x1, fx + w * 1.7)
+        y0 = Math.min(y0, fy - h * 1.55); y1 = Math.max(y1, fy + h * 1.95)
+      }
       // Behind him: his own glow, and the dark he is seen against. As a window it is what you read on.
       if (symbolsEnabled && open < .98) {
-        const r = Math.max(x1 - x0, y1 - y0) * .62, cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, glow = g.createRadialGradient(cx, cy, 0, cx, cy, Math.max(1, r))
-        if (mat) {
-          glow.addColorStop(0, mat.faceBg + 'ba')
-          glow.addColorStop(.66, mat.glowColor + (mat.paperWash ? '80' : '47'))
-          glow.addColorStop(1, mat.glowColor + '00')
-        } else { glow.addColorStop(0, `rgba(34,10,82,${.62 * (1 - open)})`); glow.addColorStop(.5, `rgba(76,28,168,${.3 * (1 - open)})`); glow.addColorStop(1, 'rgba(90,40,200,0)') }
-        g.fillStyle = glow; g.fillRect(cx - r, cy - r, r * 2, r * 2); x0 = Math.min(x0, cx - r); y0 = Math.min(y0, cy - r); x1 = Math.max(x1, cx + r); y1 = Math.max(y1, cy + r)
+        const r = Math.max(bx1 - bx0, by1 - by0) * .62, cx = (bx0 + bx1) / 2, cy = (by0 + by1) / 2
+        each(p.x, p.y, per, ({style: mat}) => {
+          const glow = g.createRadialGradient(cx, cy, 0, cx, cy, Math.max(1, r))
+          if (mat) {
+            glow.addColorStop(0, mat.faceBg + 'ba')
+            glow.addColorStop(.66, mat.glowColor + (mat.paperWash ? '80' : '47'))
+            glow.addColorStop(1, mat.glowColor + '00')
+          } else { glow.addColorStop(0, `rgba(34,10,82,${.62 * (1 - open)})`); glow.addColorStop(.5, `rgba(76,28,168,${.3 * (1 - open)})`); glow.addColorStop(1, 'rgba(90,40,200,0)') }
+          g.fillStyle = glow; g.fillRect(cx - r, cy - r, r * 2, r * 2)
+        })
+        x0 = Math.min(x0, cx - r); y0 = Math.min(y0, cy - r); x1 = Math.max(x1, cx + r); y1 = Math.max(y1, cy + r)
       }
       if (shape.window && open > .02) {
-        const w = shape.window.W * (.25 + .75 * open), h = shape.window.H * (.1 + .9 * open); g.fillStyle = mat ? mat.faceBg + 'ed' : `rgba(17,8,38,${.95 * open})`
-        g.beginPath(); g.roundRect(p.x - w / 2, p.y - h / 2, w, h, 20); g.fill()
+        const w = shape.window.W * (.25 + .75 * open), h = shape.window.H * (.1 + .9 * open)
+        each(p.x, p.y, per, b => {
+          g.fillStyle = symbolsEnabled && b.style ? b.style.faceBg + 'ed' : `rgba(17,8,38,${.95 * open})`
+          g.beginPath(); g.roundRect(p.x - w / 2, p.y - h / 2, w, h, 20); g.fill()
+        })
         if (!symbolsEnabled) {
           g.lineWidth = 2.5; g.strokeStyle = `rgba(185,135,255,${.63 * open})`; g.stroke()
         }
@@ -202,27 +253,33 @@ export function createGenieBody({canvas, lean = false, calm: quiet = () => false
             g.beginPath(); g.ellipse(p.x, p.y + 34, rx, ry, 0, 0, Math.PI * 2); g.stroke()
           }
         }
-        const w = Math.max(unit * 1.5, face.w * (shape.window ? .58 : .83))
-        const h = Math.max(unit * 1.65, face.h * (shape.window ? .87 : 1.16))
-        paintWisp(g, fx, fy, w, h, {time: t, look: p.look, mood: p.expression, stir, calm})
-        x0 = Math.min(x0, fx - w * 1.7); x1 = Math.max(x1, fx + w * 1.7)
-        y0 = Math.min(y0, fy - h * 1.55); y1 = Math.max(y1, fy + h * 1.95)
+        spirit()
+        paintRippleFrontier(g, ripple, 0, 0, wave)
         const pad = unit * 2
         dirty = [x0 - pad, y0 - pad, x1 - x0 + pad * 2, y1 - y0 + pad * 2]
         return
       }
-      const s = (shape.ink ?? unit * 1.7) * big, half = s / 2, step = calm ? 0 : Math.floor(t * 3)
-      const motion = !calm && mat
-      const snap = mat?.snapPx
-      if (mat?.cascade) {
+      const s = (shape.ink ?? unit * 1.7) * big, step = calm ? 0 : Math.floor(t * 3)
+      if (bands.some(b => b.spirit)) each(p.x, p.y, per, b => { if (b.spirit) spirit() })
+      if (bands.some(b => b.style?.cascade)) each(p.x, p.y, per, ({style: mat}) => {
+        if (!mat?.cascade) return
         g.strokeStyle = mat.faceGlow; g.lineWidth = 1
         const w = shape.window?.W ?? face.w * 1.28, h = shape.window?.H ?? face.h * 1.45
         const cx = shape.window ? p.x : fx, cy = shape.window ? p.y : fy
         for (let j = 0; j <= 3; j += 3) g.strokeRect(cx - w / 2 - j, cy - h / 2 - j, w + j * 2, h + j * 2)
-      }
+      })
       const scatter = calm || model ? 0 : stir * unit * .9
+      let wears = bands[0], flare = false
       for (let i = 0; i < N; i++) {
         if (!shown[i]) continue
+        if (ripple.active) {
+          const d = Math.hypot(px[i] - p.x, py[i] - p.y) / per
+          wears = bands[0]
+          for (let k = 1; k < bands.length && d >= wears.radius; k++) wears = bands[k]
+          if (wears.spirit) continue
+          flare = Math.abs(d - ripple.radius) < .055
+        }
+        const mat = wears.style, motion = !calm && mat, snap = mat?.snapPx, atlas = wears.atlas, half = flare ? s * .66 : s / 2, s2 = half * 2
         let x = px[i] + Math.sin(ty[i] * .045 + t * 2.3) * amp + Math.sin(seed[i] + t * 5) * scatter, y = py[i] + Math.sin(tx[i] * .05 + t * 1.9) * amp + Math.cos(seed[i] * 2 + t * 4) * scatter
         if (p.mouse && !model && !calm) { const dx = x - p.mouse[0], dy = y - p.mouse[1], d = dx * dx + dy * dy; if (d < 1600) { const k = (1 - d / 1600) * (shape.window ? 7 : 15) / Math.max(4, Math.sqrt(d)); x += dx * k; y += dy * k } }
         const dx = x - fx, dy = y - fy
@@ -240,16 +297,17 @@ export function createGenieBody({canvas, lean = false, calm: quiet = () => false
         let shade = clamp(Math.floor(l * .62 + hash(i + (flip + i & 7) * 13) * 1.1), 0, 5)
         if (mat?.spikeAmp) shade = l >= 7 || i % 37 === 0 ? 5 : Math.min(3, shade)
         if (mat?.scan && (Math.floor(y / snap) + flip) % 4 === 0) shade = Math.max(0, shade - 1)
+        if (flare) shade = 5
         const src = (l * 3 + (i * 7 + ((flip + i) >> 2)) % 3) * cell
         if (mat?.blockGrid) {
-          g.fillStyle = mat.shades[1 + i % 4]
+          g.fillStyle = mat.shades[flare ? 5 : 1 + i % 4]
           g.beginPath(); g.roundRect(x - 3, y - 3, 6, 6, 1.25); g.fill()
           g.fillStyle = mat.shades[5]; g.fillRect(x - 2, y - 2, 4, 1)
           shade = 0
         } else if (mat?.rgbSplit) {
           g.globalAlpha = .48
-          g.drawImage(atlas, src, cell * 3, cell, cell, x - half - mat.rgbSplit, y - half, s, s)
-          g.drawImage(atlas, src, cell * 4, cell, cell, x - half + mat.rgbSplit, y - half, s, s)
+          g.drawImage(atlas, src, cell * 3, cell, cell, x - half - mat.rgbSplit, y - half, s2, s2)
+          g.drawImage(atlas, src, cell * 4, cell, cell, x - half + mat.rgbSplit, y - half, s2, s2)
           g.globalAlpha = .76
         } else if (mat?.paperWash && i % 3 === 0) {
           g.fillStyle = mat.shades[shade]; g.globalAlpha = mat.impasto ? .8 : .18
@@ -265,19 +323,21 @@ export function createGenieBody({canvas, lean = false, calm: quiet = () => false
           if (mat.fold) { g.fillStyle = mat.shades[shade] + '80'; g.fill() }
           g.stroke()
         }
-        g.drawImage(atlas, src, shade * cell, cell, cell, x - half, y - half, s, s)
+        g.drawImage(atlas, src, shade * cell, cell, cell, x - half, y - half, s2, s2)
         if (mat?.rgbSplit) g.globalAlpha = 1
       }
+      paintRippleFrontier(g, ripple, 0, 0, wave)
       // His face, always the brightest thing on him.
-      const rows = !mat && !model && !p.loud && shape.rows ? shape.rows : [p.text], tall = rows.length > 1 ? face.h / rows.length * 1.35 : Math.min(face.h * 1.15, face.w / Math.max(2, p.text.length) * 1.75)
-      const halo = Math.max(face.w * .62, 8), dark = g.createRadialGradient(fx, fy, 0, fx, fy, halo); if (mat) {
-        dark.addColorStop(0, mat.faceBg); dark.addColorStop(.86, mat.faceBg); dark.addColorStop(1, mat.faceBg + '00')
+      const away = Math.hypot(fx - p.x, fy - p.y) / per, skin = (bands.find(b => away < b.radius) ?? bands[bands.length - 1]).style
+      const rows = !skin && !model && !p.loud && shape.rows ? shape.rows : [p.text], tall = rows.length > 1 ? face.h / rows.length * 1.35 : Math.min(face.h * 1.15, face.w / Math.max(2, p.text.length) * 1.75)
+      const halo = Math.max(face.w * .62, 8), dark = g.createRadialGradient(fx, fy, 0, fx, fy, halo); if (skin) {
+        dark.addColorStop(0, skin.faceBg); dark.addColorStop(.86, skin.faceBg); dark.addColorStop(1, skin.faceBg + '00')
       } else { dark.addColorStop(0, 'rgba(22,6,56,.9)'); dark.addColorStop(.62, 'rgba(22,6,56,.72)'); dark.addColorStop(1, 'rgba(22,6,56,0)') }
       g.save(); g.translate(0, fy); g.scale(1, clamp(face.h / face.w * 1.25, .5, 1)); g.translate(0, -fy); g.fillStyle = dark; g.fillRect(fx - halo, fy - halo, halo * 2, halo * 2); g.restore()
-      g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `800 ${tall.toFixed(1)}px Glyph, ui-monospace, monospace`; g.shadowColor = mat?.faceGlow ?? '#b98bff'; g.shadowBlur = (mat ? 2 : 9) * dpr; g.fillStyle = mat?.faceFg ?? '#fff'
-      if (mat) {
+      g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `800 ${tall.toFixed(1)}px Glyph, ui-monospace, monospace`; g.shadowColor = skin?.faceGlow ?? '#b98bff'; g.shadowBlur = (skin ? 2 : 9) * dpr; g.fillStyle = skin?.faceFg ?? '#fff'
+      if (skin) {
         g.save(); g.translate(fx, fy); if (model) g.rotate(q.roll)
-        g.shadowBlur = 0; g.fillStyle = mat.faceBg
+        g.shadowBlur = 0; g.fillStyle = skin.faceBg
         g.beginPath(); g.roundRect(-face.w * .59, -tall * .59, face.w * 1.18, tall * 1.18, tall * .4); g.fill()
         g.restore()
       }
@@ -289,7 +349,7 @@ export function createGenieBody({canvas, lean = false, calm: quiet = () => false
       g.shadowBlur = 0
       const S = 300 * unit / 9 * p.scale
       PROPS[p.act]?.((text, x, y, size, colour) => { g.font = `800 ${size.toFixed(1)}px Glyph, "Segoe UI Symbol", ui-monospace, monospace`; g.fillStyle = colour; g.fillText(text, p.x + x, p.y + y) }, t, S)
-      const m = unit * (mat?.spikeAmp ? 12 : 5) + (PROPS[p.act] ? S * .5 : 0); dirty = [x0 - m, y0 - m, x1 - x0 + 2 * m, y1 - y0 + 2 * m]
+      const m = unit * (bands.some(b => b.style?.spikeAmp) ? 12 : 5) + (PROPS[p.act] ? S * .5 : 0); dirty = [x0 - m, y0 - m, x1 - x0 + 2 * m, y1 - y0 + 2 * m]
     },
   }
 }

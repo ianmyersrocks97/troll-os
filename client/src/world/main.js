@@ -415,7 +415,7 @@ async function start() {
   }
   function syncPostAscii() {
     genie?.setWorldSymbols(!!pantheonWorld || lookId==='ascii' || lookId==='engraved')
-    stage.post?.setLook?.({id: pantheonWorld?.id ?? lookId, amt: lookAmt, size: lookSize})
+    stage.post?.setLook?.({id: pantheonWorld?.id ?? lookId, amt: lookAmt, size: lookSize, calm: stage.tier === 'still'})
     if (!stage.post?.setRealmAscii) return
     const asciiActive = lookId === 'ascii' && worldAsciiOn
     if (level === 'realm') {

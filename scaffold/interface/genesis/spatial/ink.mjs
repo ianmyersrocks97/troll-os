@@ -4,6 +4,7 @@
 // colour under each pixel, as on Ian's boards; the other palettes use one pigment
 // per cell. The scene's full-colour buffer is never attached to the page.
 import {filterPixels, worldStyle} from '../genie/pantheon-world.mjs'
+import {createScreenRippleOverlay} from '../genie/style-ripple.mjs'
 import {expand} from '../glyphs.mjs'
 
 const ASCII = "  ..:,-~^+=i!|/\\?rcv)(<>*xzsaoe%#&$8B@"
@@ -145,11 +146,26 @@ export function createPress(canvas,staged=__GLYPHS__){
   const source=document.createElement('canvas')
   const ctx=source.getContext('2d',{willReadFrequently:true})
   let atlas,frame,paper,filtered,scene,counts,background,seen,low,previous=null,active=null,tone=null,toneAt=''
-  function resize(size){
+  let worn='',overlay=null
+  // The room wears another world style than at its last print: the picture still on the canvas goes to the page's
+  // wave as the old one. The engraving in `paper` is not touched, and a repaint meanwhile needs to know nothing.
+  function restyle(calm){
+    if(canvas.id!=='roomCanvas')return
+    const now=document.documentElement?.dataset?.worldStyle??''
+    if(now===worn)return
+    const old=worldStyle(worn),fromId=worn||'default'
+    worn=now
+    if(!counts||calm)return
+    overlay??=createScreenRippleOverlay({doc:canvas.ownerDocument})
+    // The stylesheet has already put the new filter on the canvas, so the old picture brings its own.
+    overlay.trigger({fromId,toId:now||'default',source:canvas,filter:old&&!old.uniforms.filter?old.cssFilter:'none'})
+  }
+  function resize(size,calm=false){
     const {cols,rows,cw,ch}=size
     if(frame&&frame.cols===cols&&frame.rows===rows&&frame.cw===cw&&frame.ch===ch)return
     if(![cols,rows,cw,ch].every(k=>Number.isInteger(k)&&k>0)||cols>360||
       cols*rows>36000||cw>12||ch>18)throw Error('Spatial grid out of bounds')
+    restyle(calm)                       // a new size wipes the canvas
     source.width=canvas.width=cols*cw;source.height=canvas.height=rows*ch
     low=new Uint8ClampedArray(cols*rows*32)
     atlas=makeAtlas(cw,ch,staged)
@@ -182,7 +198,8 @@ export function createPress(canvas,staged=__GLYPHS__){
   }
 
   const l=new Float32Array(8),coverage=new Float64Array(256)
-  function print({palette='Engraved',contrast=false,exposure=1,entrance=0,extreme=false,plate=false,reuse=false,area=null,patch=null}={}){
+  function print({palette='Engraved',contrast=false,exposure=1,entrance=0,extreme=false,plate=false,reuse=false,area=null,patch=null,calm=false}={}){
+    restyle(calm)
     const {cols,rows,cw,ch,ids,ascii}=frame
     // area [x0,y0,x1,y1] in cells: only that part of the scene has changed since the last print, to the pixels in patch.
     if(!counts)area=null

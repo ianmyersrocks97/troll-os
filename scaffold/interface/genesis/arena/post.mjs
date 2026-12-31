@@ -1,6 +1,7 @@
 // One lit MRT capture, shared by every look. Only ASCII and the explicitly
 // masked Hybrid branch call the Symbols resolve.
 import {worldStyle} from '../genie/pantheon-world.mjs'
+import {createStyleRippleState, maxRippleRadius, rippleCalm} from '../genie/style-ripple.mjs'
 import * as THREE from 'spatial-three'
 import {pressDefaults, syncRealmAtlas} from './ascii/sheet.mjs'
 import {createStructure} from './ascii/structure.mjs'
@@ -32,6 +33,63 @@ function inkSheet(cw, ch) {
   const at = ch => cells.findIndex(cell => cell.i === ch.charCodeAt(0) - 32)
   return {texture: t, strokes: new THREE.Vector4(at('|'), at('-'), at('/'), at('\\'))}
 }
+/** The change of one look into the next: the old picture outside the circle, blended over the finished new one, and the rings of
+ *  symbols on the seam. Runs only while a change is under way. The letters are 5x6 bitmaps: 01@#*+=~/\oO8%$< */
+export const RIPPLE_FRAGMENT = /* glsl */`
+varying vec2 vUv;
+uniform sampler2D tPrev;
+uniform vec2 uRes;
+uniform vec4 uRing;   // the seam, the two echoes ahead of it, the width of the band; in heights of the picture
+uniform vec3 uMove;   // turn, seed, seconds
+uniform float uCell;
+const float TAU = 6.2831853;
+const uint LETTERS[16] = uint[16](488236590u,474091716u,471791150u,368389098u,156711588u,139432064u,32506848u,444416u,35787024u,545394753u,488159232u,488162862u,488159790u,866259315u,150607812u,272697480u);
+float rnd(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+float bit(uint letter, ivec2 b) {
+  if (b.x < 0 || b.y < 0 || b.x > 4 || b.y > 5) return 0.;
+  return float((letter >> uint(b.y * 5 + b.x)) & 1u);
+}
+// One ring of upright letters. The number of places only ever doubles, so they do not jump about while the circle grows.
+float letters(float d, float a, float R, float cell, float turn, float ring, float keep) {
+  float row = (d - R) / cell;
+  if (R < cell * .3 || abs(row) > 1.7) return 0.;
+  float places = exp2(floor(log2(max(4., TAU * R / (cell * .78)))));
+  float s = fract(a / TAU + turn) * places, id = floor(s);
+  vec2 key = vec2(id, ring * 17. + uMove.y);
+  if (rnd(key + 3.1) > keep) return 0.;
+  vec2 q = vec2((.5 - fract(s)) * TAU * R / places / cell, row - (rnd(key + 5.7) - .5) * 1.1);
+  float tilt = (rnd(key + 9.3) - .5) * .8, c = cos(tilt), n = sin(tilt);
+  q = mat2(c, n, -n, c) * q;
+  // A letter changes at most 2.5 times a second, each at its own moment.
+  uint letter = LETTERS[int(rnd(vec2(id + ring * 7., floor(uMove.z * 2.5 + rnd(key) * 7.))) * 15.99)];
+  vec2 p = vec2(q.x / .74 + .5, .5 - q.y / .92) * vec2(5., 6.) - .5, f = fract(p);
+  ivec2 b = ivec2(floor(p));
+  float ink = mix(mix(bit(letter, b), bit(letter, b + ivec2(1, 0)), f.x), mix(bit(letter, b + ivec2(0, 1)), bit(letter, b + 1), f.x), f.y);
+  return smoothstep(.34, .6, ink);
+}
+void main() {
+  vec2 asp = vec2(uRes.x / uRes.y, 1.), p = (vUv - .5) * asp;
+  float d = length(p), a = atan(p.y, p.x);
+  float wobble = 1. + .009 * sin(a * 3. + uMove.x * 2. + uMove.y) + .006 * sin(a * 5. - uMove.x * 3.);
+  float R = uRing.x * wobble, soft = max(1e-5, min(uRing.w * .4, R));
+  float old = R > 0. ? smoothstep(R - soft, R + soft, d) : 1.;
+  // The front bends the old picture a little before it takes it.
+  float front = (d - R) / (uRing.w * 2.), push = exp(-front * front) * smoothstep(0., .06, R);
+  vec4 c = vec4(texture2D(tPrev, clamp(vUv - p / max(d, 1e-4) / asp * push * .014, 0., 1.)).rgb * old, old);
+  float e1 = (d - uRing.y * wobble) / uRing.w, e2 = (d - uRing.z * wobble) / uRing.w, lit = smoothstep(.0, .05, R);
+  float band = push, echo = (exp(-e1 * e1) * .6 + exp(-e2 * e2) * .4) * lit;
+  float shade = .3 * band + .16 * echo;            // or white on paper is lost
+  c = c * (1. - shade) + vec4(vec3(0.), shade);
+  float glow = .26 * exp(-front * front * 4.) * lit + .1 * echo;
+  c = c * (1. - glow) + vec4(vec3(.91, .85, 1.), 1.) * glow;
+  float turn = uMove.x / TAU;
+  float ink = max(letters(d, a, R, uCell, turn, 0., 1.), letters(d, a, R + uCell * .3, uCell * .9, -turn * .7 + .013, 1., .8));
+  ink = max(ink, letters(d, a, R - uCell * .4, uCell * .85, turn * .6 + .029, 4., .75));
+  ink = max(ink, letters(d, a, uRing.y * wobble, uCell * .84, -turn, 2., .82) * .82);
+  ink = max(ink, letters(d, a, uRing.z * wobble, uCell * .8, turn * .8, 3., .68) * .62);
+  ink *= lit;                                      // the first picture is still all old
+  gl_FragColor = c * (1. - ink) + vec4(ink);
+}`
 const quad = 'varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}'
 export function createPost(renderer, {lean, shared}) {
   const type = THREE.HalfFloatType, target = (o = {}) => new THREE.WebGLRenderTarget(4, 4, {type, depthBuffer: false, ...o})
@@ -99,6 +157,9 @@ void main(){
   // Titans, pre-printed cloth and the player's viewmodel keep their own ink.
   const glyphs = createProfiles(THREE)
   let outputWidth=4, outputHeight=4, pixelRatio=1
+  // The change of look. Nothing is allocated before the first one, and no pass runs outside one.
+  const ripple = createStyleRippleState()
+  let rippleMat = null, prevFrame = null, spare = null, drawn = false, rippleAt = 0
   const realmAsciiState = {enabled: false, cellW: 6, cellH: 9, structuralMix: 0}
   const lookState = {id: DEFAULT_LOOK_ID, amt: LOOK_AMT_DEFAULT, size: LOOK_SIZE_DEFAULT}
   // The display-space pass runs after tone mapping and before the DOM HUD.
@@ -201,9 +262,42 @@ void main(){
   mesh.frustumCulled = false
   flat.add(mesh)
   function draw(material, into) { mesh.material = material; renderer.setRenderTarget(into); renderer.render(flat, eye) }
+  /** Keeps the last finished picture, before anything of the old look is given up. Halfway through another change that is
+   *  the mixed one: it needs a second target, because the first is part of it. */
+  function keepFrame(fromId, toId) {
+    const gl = renderer.getContext?.(), was = renderer.getRenderTarget()
+    if (!drawn || gl?.isContextLost?.()) return
+    const into = ripple.active ? spare ??= target({type: THREE.UnsignedByteType}) : prevFrame ??= target({type: THREE.UnsignedByteType})
+    if (into.width !== outputWidth || into.height !== outputHeight) into.setSize(outputWidth, outputHeight)
+    print(done.texture, into, null)
+    if (ripple.active) { drawRipple(into); spare = prevFrame; prevFrame = into }
+    renderer.setRenderTarget(was)
+    rippleAt = 0
+    ripple.trigger(fromId, toId, {width: outputWidth, height: outputHeight})
+  }
+  function drawRipple(into) {
+    if (!prevFrame) return
+    rippleMat ??= pass(RIPPLE_FRAGMENT, {tPrev: {value: null}, uRes, uRing: {value: new THREE.Vector4()}, uMove: {value: new THREE.Vector3()}, uCell: {value: .03}},
+      {transparent: true, premultipliedAlpha: true})
+    const u = rippleMat.uniforms, short = Math.min(outputWidth, outputHeight)
+    u.tPrev.value = prevFrame.texture
+    u.uRing.value.set(ripple.radius, ripple.echo1Radius, ripple.echo2Radius, ripple.ringWidth)
+    u.uMove.value.set(ripple.phase, ripple.seed % 64, ripple.elapsed)
+    u.uCell.value = Math.min(30 * pixelRatio, Math.max(13 * pixelRatio, short * .03)) / outputHeight
+    draw(rippleMat, into)
+  }
+  /** The clock of the page, not of the world, which may stand still or run slow. It starts with the first mixed picture:
+   *  a new look compiles its shaders in that frame, and the wave must not have run off meanwhile. */
+  function stepRipple() {
+    const now = performance.now(), dt = rippleAt ? (now - rippleAt) / 1000 : 0
+    rippleAt = now
+    return ripple.step(dt > 1 ? ripple.duration : Math.min(dt, .05), {calm: rippleCalm()})
+  }
   const clear = new THREE.Color(0, 0, 0)
   function sizeTargets(w,h) {
     if(uRes.value.x===w && uRes.value.y===h) return
+    drawn=false
+    if (ripple.active) { ripple.aspect = w / Math.max(1, h); ripple.maxRadius = maxRippleRadius(w, h) }
     uRes.value.set(w,h)
     done.setSize(w,h)
     scene.setSize(w,h)
@@ -214,13 +308,15 @@ void main(){
   return {
     look,glyphs,depth:scene.depthTexture,size:uRes,
     get structureTarget(){return scene},
+    get ripple(){return ripple},
     prepareScene:capture.prepare,
-    setLook({id, amt, size} = {}) {
+    setLook({id, amt, size, calm = false} = {}) {
       const prevId = lookState.id
       if (id !== undefined) {
-        const style = worldStyle(id)
-        retro.uniforms.mode.value = style?.uniforms.filter ?? 0
-        lookState.id = retro.uniforms.mode.value ? id : normalizeLookId(style?.lookId ?? id)
+        const style = worldStyle(id), mode = style?.uniforms.filter ?? 0, nextId = mode ? id : normalizeLookId(style?.lookId ?? id)
+        if (nextId !== prevId) calm || rippleCalm() ? ripple.finish() : keepFrame(prevId, nextId)
+        retro.uniforms.mode.value = mode
+        lookState.id = nextId
         if (!retro.uniforms.mode.value && !isNativeAsciiLook(lookState.id)) lookRunner.prepare(lookState.id)
       }
       if (amt !== undefined) lookState.amt = clampLookAmt(amt)
@@ -305,6 +401,10 @@ void main(){
           depth:g.textures[2],width:done.width,height:done.height,into
         })) renderer.setRenderTarget(into)
         else print(done.texture,into,null)
+        if (into === null) {
+          drawn = true
+          if (ripple.active && stepRipple()) drawRipple(null)
+        }
       } finally {
         frame?.restore()
       }
@@ -315,8 +415,11 @@ void main(){
       lookRunner.dispose()
       press.uniforms.tInk.value?.dispose()
       press.uniforms.tRealmAtlas.value?.dispose()
+      ripple.finish(); drawn = false
       for(const t of [titans,done,...down,...up]) t.dispose()
       for(const m of [bright,spread,final,press,retro]) m.dispose()
+      prevFrame?.dispose(); spare?.dispose(); rippleMat?.dispose()
+      prevFrame = spare = rippleMat = null
       mesh.geometry.dispose()
     },
   }

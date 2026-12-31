@@ -12,6 +12,7 @@
 import {createFaceTexture, faceForRoomEmotion} from '../ascii-face.mjs'
 import {computeBodyPose3D, createMorph3DState, deformPoint3D, homeForm, repertoire, setMorph3D, smooth, stepMorph3D} from '../genie/morph3d.mjs'
 import {entityStyle, MORPH_ENTITIES} from '../genie/pantheon-styles.mjs'
+import {createStyleRippleState} from '../genie/style-ripple.mjs'
 import {POINT_COUNT} from '../genie/model3d-sampler.mjs'
 
 export const CLOUD_SWIRL = 28
@@ -19,6 +20,8 @@ export const CLOUD_ORBIT = 4
 export const CLOUD_POOL = CLOUD_SWIRL + CLOUD_ORBIT
 const TAU = Math.PI * 2
 const GOLDEN = 2.399963
+/** The style of each mote is kept as a place in this list; 0 is his own violet. */
+const COATS = [null, ...MORPH_ENTITIES], FRONT = .09, BALL = {width: 1, height: 1}
 const DEFAULT_ANCHOR = {x: -2.32, y: .02, z: 1.07}
 const mix = (a, b, k) => k === 1 ? b : a + (b - a) * k
 const rowPool = () => Array.from({length: CLOUD_POOL}, () => new Array(8))
@@ -82,7 +85,7 @@ export function createGenieCloud(THREE, {lean = false, entityStyle: initialStyle
 
   const geometry = new THREE.OctahedronGeometry(1)
   const blocks = new THREE.BoxGeometry(2, 2, 2)
-  const palettes = new Map(MORPH_ENTITIES.map(e => [e, e.palette.map(hex => new THREE.Color(hex))]))
+  const palettes = COATS.map(e => e && e.palette.map(hex => new THREE.Color(hex)))
   const material = new THREE.MeshBasicMaterial({toneMapped: false})
   const capacity = lean ? 128 : POINT_COUNT
   const motes = new THREE.InstancedMesh(geometry, material, capacity)
@@ -117,12 +120,16 @@ export function createGenieCloud(THREE, {lean = false, entityStyle: initialStyle
   const zAxis = new THREE.Vector3(0, 0, 1)
   const violet = new THREE.Color('#b79aff')
   const white = new THREE.Color('#fdf6ff')
+  const flash = new THREE.Color('#ffffff')
   const tint = new THREE.Color()
   const moteColor = new THREE.Color()
   const rows = rowPool(), morph = createMorph3DState(), pose = {}, input = {}, q = {}
   const bounds = new Float64Array((capacity + 1) * 4)
   const pairs = Array.from({length: capacity + 1}, () => [null, 0])
-  let activeStyle = null
+  // A new style goes through him from the middle of his body outwards. A mote changes when the wave is there, so what a
+  // change interrupted by another one leaves behind is simply what each mote still wears.
+  const ripple = createStyleRippleState({duration: 1.2}), coat = new Uint8Array(capacity)
+  let activeStyle = null, coatNow = 0, dressed = false, reach = 1.9, farthest = 0, clock = 0
   const empty = {}
   let closed = false, selected, count = 0, last = null, coverage = 0, startCoverage = 0, progress = 1
   function track(x, y, z, r) {
@@ -152,6 +159,7 @@ export function createGenieCloud(THREE, {lean = false, entityStyle: initialStyle
     get faceText() { return faceTex?.text ?? '' },
     setModel3D(entry) { selected = entry },
     get entityStyle() { return activeStyle },
+    get ripple() { return ripple },
     update(options = empty) {
       const followHome = options.model3D === undefined && selected === undefined && !options.splitting
       const companion = followHome ? homeForm.pose : null
@@ -173,18 +181,32 @@ export function createGenieCloud(THREE, {lean = false, entityStyle: initialStyle
       root.visible = true
       const style = entityStyle(options.entityStyle !== undefined ? options.entityStyle :
         initialStyle !== undefined ? initialStyle : homeForm.style)
-      const palette = palettes.get(style)
-      if (style !== activeStyle) {
-        activeStyle = style
-        material.wireframe = !!style?.wireframe
-        motes.geometry = style?.blockGrid ? blocks : geometry
-        if (!faceTex) faceMat.color.copy(palette ? palette[5] : white)
-      }
       const baseColor = colour ? tint.copy(colour) : violet
       const still = calm || reduced || breathe <= 0
+      if (style !== activeStyle) {
+        const fromId = activeStyle?.id ?? 'default'
+        activeStyle = style; coatNow = COATS.indexOf(style); dressed = false; farthest = 0
+        // Seen for the first time, or held in place by the caller: he simply wears it.
+        if (last == null || still || morphT >= 1) ripple.finish()
+        else ripple.trigger(fromId, style?.id ?? 'default', BALL)
+        if (!faceTex) faceMat.color.copy(coatNow ? palettes[coatNow][5] : white)
+      }
+      if (ripple.active) {
+        if (still || morphT >= 1 || options.t == null && options.dt == null) ripple.finish()
+        else ripple.step(Math.min(.1, Math.max(0, options.dt ?? time - clock)))
+      }
+      clock = time
+      if (!ripple.active) coat.fill(coatNow)
+      const front = ripple.active ? ripple.radius / ripple.maxRadius * reach : Infinity
+      // ponytail: one mesh has one geometry, so blocks and wires change for all motes at once, when the wave has passed half of
+      // him. A second InstancedMesh would let them change one by one.
+      if (!dressed && front > reach * .5) {
+        dressed = true
+        material.wireframe = !!style?.wireframe
+        motes.geometry = style?.blockGrid ? blocks : geometry
+      }
       const stepped = style && style.fpsCap < 60
       const t = stepped ? Math.floor(time * style.fpsCap) / style.fpsCap : time
-      const grid = (style?.snapPx ?? 0) * .014
       const clay = !still && style?.squash ? style.squash * Math.sin(t * 8) : 0
       const entry = typeof model3D === 'string' ? repertoire.get(model3D) : model3D
       const dt = Math.max(0, stepped && options.t != null && last != null ? t - last : options.dt ?? (last == null ? 0 : t - last))
@@ -222,14 +244,19 @@ export function createGenieCloud(THREE, {lean = false, entityStyle: initialStyle
           tilt = mix(tilt, pose.roll + a[j+3] * .5, coverage)
           heat = mix(heat, Math.max(0, Math.min(1, .42 + .22 * q.z - .23 * a[j+3] + .3 * a[j+4])), coverage)
         }
+        const away = Math.sqrt(x * x + (y - 1.23) * (y - 1.23) + z * z)
+        if (away > farthest) farthest = away
+        if (away < front) coat[i] = coatNow
+        const style = COATS[coat[i]], palette = palettes[coat[i]]
         if (style) {
+          const grid = style.snapPx * .014
           if (!still && style.spikeAmp) {
             const k = style.spikeAmp * (.45 + (stir ?? 0)) * Math.max(0, Math.sin(i * GOLDEN + t * 4)) ** 5
             x += (x - z * .2) * k; z += z * k; sy *= 1 + k
           }
           if (!still && style.waveAmp) y += style.waveAmp * Math.sin(x * 9 + z * 4 - t * 11)
           if (!still && style.cascade) y += ((i * GOLDEN + t * 2) % 1 - .5) * .12
-          if (clay && !coverage) { y += (y - 1.23) * clay; x *= 1 - clay }
+          if (clay && style.squash && !coverage) { y += (y - 1.23) * clay; x *= 1 - clay }
           if (grid) { x = Math.round(x / grid) * grid; y = Math.round(y / grid) * grid; z = Math.round(z / grid) * grid }
           if (style.blockGrid) { sy = sz = sx; tilt = 0 }
           if (style.braid || style.hatch) { tilt = i % 2 ? .58 : -.58; sy *= 1.5 }
@@ -238,13 +265,15 @@ export function createGenieCloud(THREE, {lean = false, entityStyle: initialStyle
         pos.set(ax + x, Math.max(.06, ay + y), az + z)
         matrix.compose(pos, quat.setFromAxisAngle(zAxis, tilt), scale.set(sx, sy, sz))
         motes.setMatrixAt(i, matrix)
-        if (palette) {
+        if (Math.abs(away - front) < FRONT) moteColor.copy(flash)
+        else if (palette) {
           const index = style.rgbSplit ? 3 + i % 2 : style.blockGrid ? 1 + i % 4 : Math.min(5, Math.floor(heat * 6))
           moteColor.copy(palette[index])
         } else moteColor.copy(baseColor).lerp(white, Math.min(1, heat * 0.85))
         motes.setColorAt(i, moteColor)
         track(pos.x, pos.y, pos.z, Math.max(sx, sy, sz) * 1.35)
       }
+      reach = Math.max(ripple.active ? reach : 1.2, farthest)
       motes.count = total
       motes.instanceMatrix.needsUpdate = true
       if (motes.instanceColor) motes.instanceColor.needsUpdate = true

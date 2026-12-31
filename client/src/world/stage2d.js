@@ -3,6 +3,7 @@
 
 import {normalizeTheme} from './themes.js'
 import {worldStyle, filterPixels} from '../../../scaffold/interface/genesis/genie/pantheon-world.mjs'
+import {createScreenRippleOverlay} from '../../../scaffold/interface/genesis/genie/style-ripple.mjs'
 import {normalizeViewMode, cycleViewMode as nextViewMode, VIEW_LABELS, renderFp25D, renderFp2D, renderTopDown, stepGridMove, pickCenterEntity, fp2dBaseY, effectiveViewYaw} from './fp25d-renderer.js'
 import {spriteHasActionMotion, steppedFrame, SPRITE_CADENCE} from './fp25d-sprites.js'
 
@@ -32,9 +33,12 @@ export function createFallback2DStage({canvas, onFrame, onLost: _onLost, THREE, 
   const post = {
     depth: null,
     look: {uWarp: {value: 0}, uFlash: {value: 0}, uSlow: {value: 0}},
-    setLook({id} = {}) {
+    setLook({id, calm = false} = {}) {
       const next = worldStyle(id)
       if (next !== style) {
+        // The finished frame lies over the canvas until the wave has passed, and the stage goes on drawing below it.
+        if (running && redrawCount && canvas?.ownerDocument) createScreenRippleOverlay({doc: canvas.ownerDocument}).trigger({
+          fromId: style?.id ?? 'default', toId: next?.id ?? 'default', source: canvas, filter: canvas.style.filter, calm: calm || frozen})
         style = next
         dirty = true
         if (canvas?.style) canvas.style.filter = style?.uniforms.filter ? '' : style?.cssFilter ?? ''
