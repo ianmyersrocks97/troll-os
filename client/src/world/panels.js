@@ -155,6 +155,7 @@ export function createPanels({act, jobs, get, genie, menus}) {
       return renderCustomizerPanel({
         layoutStore: s.layoutStore,
         governor: s.perfGovernor,
+        focusEngine: s.focusEngine,
         onBringToLife: act.bringToLife,
         onExport: act.exportLayout,
         onSay: (m, ms) => api.say(m, ms),

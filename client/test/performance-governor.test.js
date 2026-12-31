@@ -201,3 +201,52 @@ test('live telemetry never exceeds static boot ceiling and corrupt storage fails
   assert.equal(capped.activeTier, RenderTier.TIER_2_5D)
   assert.equal(storage.getItem('troll-os-render-tier-v1'), '2')
 })
+
+test('60-second low-spec integrated GPU stress test steps down 3D -> 2.5D -> 2D and enforces cap lock', () => {
+  let clock = 0
+  const gov = createPerformanceGovernor({
+    bootCapabilities: {webgl2: true, lean: false, deviceMemoryGb: 8, vramTotalGb: 4},
+    initialPreference: RenderTier.TIER_3D,
+    now: () => clock,
+    stepDownMs: 3000,
+    stepUpMs: 30000,
+  })
+  const seen = []
+  // 0-10s: steady 55 FPS (18ms) -> stays TIER_3D.
+  for (let i = 0; i < 100; i++) {
+    clock += 100
+    seen.push(gov.recordFrame(18, clock).activeTier)
+  }
+  assert.equal(gov.getState().activeTier, RenderTier.TIER_3D)
+
+  // 10-25s: integrated GPU load (~32 FPS, 31ms) -> steps down to TIER_2_5D and locks 3D.
+  for (let i = 0; i < 150; i++) {
+    clock += 100
+    gov.recordFrame(31, clock)
+  }
+  assert.equal(gov.getState().hardwareCeiling, RenderTier.TIER_2_5D)
+  assert.equal(gov.getState().isManualCapped, true)
+  assert.equal(gov.canSelectTier(RenderTier.TIER_3D), false)
+  assert.equal(gov.canSelectTier(RenderTier.TIER_2_5D), true)
+
+  // 25-45s: thermal/memory spike (~18 FPS, 55ms) -> steps down to TIER_2D and locks 2.5D + 3D.
+  for (let i = 0; i < 200; i++) {
+    clock += 100
+    gov.recordFrame(55, clock)
+  }
+  assert.equal(gov.getState().hardwareCeiling, RenderTier.TIER_2D)
+  assert.equal(gov.getState().activeTier, RenderTier.TIER_2D)
+  assert.equal(gov.canSelectTier(RenderTier.TIER_2_5D), false)
+  assert.equal(gov.canSelectTier(RenderTier.TIER_3D), false)
+  assert.equal(gov.canSelectTier(RenderTier.TIER_2D), true)
+
+  // 45-60s: user clicks 3D repeatedly, stays locked at TIER_2D.
+  for (let i = 0; i < 150; i++) {
+    clock += 100
+    gov.recordFrame(50, clock)
+    if (i % 30 === 0) assert.equal(gov.setUserPreference(RenderTier.TIER_3D).activeTier, RenderTier.TIER_2D)
+  }
+  assert.equal(gov.getState().isManualCapped, true)
+  assert.match(gov.getState().capReason, /2D/)
+  assert.ok(clock >= 60000)
+})

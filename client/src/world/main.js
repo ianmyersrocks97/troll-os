@@ -31,6 +31,9 @@ import {placeToys, toyGeometry} from './sandbox/toys.js'
 import {RenderTier, TIER_NAMES, createPerformanceGovernor} from './sandbox/performance-governor.js'
 import {createSectorLayoutStore} from './sandbox/sector-layout.js'
 import {createTierSurface} from './sandbox/tier-surface.js'
+import {createSectorPropStage} from './sandbox/archetype-props.js'
+import {CharacterState, createDiegeticCharacter, createDiegeticCharacterMesh} from './sandbox/diegetic-character.js'
+import {createFocusRefocusManager} from './sandbox/focus-engine.js'
 import {createRoom, BLOCKS, METERS} from './room.js'
 import {createJobs, checkOrder, isOpen} from './jobs.js'
 import {createKeeper} from './keeper.js'
@@ -103,9 +106,17 @@ async function start() {
     if (j.extra.again) { if (what === 'done') finish(j); return panels?.fresh() }
     if (what === 'ordered') { tree.handoff('genie', j.god, colourOf(j.god), () => blurb(j.god, `Got it: ${j.title}`, colourOf(j.god))); blurb('genie', `${j.title}, for ${nameOf(j.god)}`, '#ffc27a') }
     if (what === 'running') blurb(j.god, `Working on ${j.title}`, colourOf(j.god))
-    if (what === 'done') { finish(j); tree.handoff(j.god, 'genie', colourOf(j.god), () => blurb('genie', `${j.title} came back`, '#ffc27a')); blurb(j.god, `${j.title} is done`, colourOf(j.god)); sound.play('gear') }
+    if (what === 'done') { finish(j); tree.handoff(j.god, 'genie', colourOf(j.god), () => blurb(j.god, `${j.title} came back`, '#ffc27a')); blurb(j.god, `${j.title} is done`, colourOf(j.god)); sound.play('gear') }
     if (what === 'done' || what === 'failed') genie?.react(what === 'done' ? 'done' : 'fail')
     if (what === 'failed') { blurb(j.god, `Stuck: ${j.reason ?? j.title}`, '#ff5d7c'); panels.say(`${j.title} failed: ${j.reason ?? 'no reason given'}. The worker waits by it.`) }
+    const activeSlot = sectorLayout?.getState?.().slots?.[0]
+    if (activeSlot && (what === 'running' || what === 'done' || what === 'failed')) {
+      const nextStatus = what === 'running' ? CharacterState.RUNNING : what === 'done' ? CharacterState.DONE : CharacterState.WAITING_FOR_USER
+      tierSurface?.setToolStatus?.(activeSlot.tool_id, nextStatus)
+      propStage?.setPropStatus?.(activeSlot.tool_id, nextStatus)
+      const worldAnchor = propStage?.getAnchorWorldPos?.(activeSlot.slot_index)
+      if (worldAnchor) diegeticChar?.bindJob?.({toolId: activeSlot.tool_id, slotIndex: activeSlot.slot_index, anchor: worldAnchor, status: nextStatus})
+    }
     panels.fresh()
   }
   function finish(j) {
@@ -330,6 +341,7 @@ async function start() {
     },
     bringToLife() {
       const {manifest, anchors} = sectorLayout.bringToLife()
+      propStage?.materialize?.({manifest, anchors})
       const next = perfGovernor.setUserPreference('AUTO')
       const msg = `${sectorLayout.getState().label} materialized with ${anchors.length} tool${anchors.length === 1 ? '' : 's'} at ${TIER_NAMES[next.activeTier]} tier.`
       panels?.say(msg, 4500)
@@ -394,6 +406,17 @@ async function start() {
       if (panels?.open === 'sandbox') panels.paint()
     },
   })
+  const focusEngine = createFocusRefocusManager({
+    layoutStore: sectorLayout,
+    storage: globalThis.localStorage,
+    onChange: () => {
+      tierSurface?.render()
+      if (panels?.open === 'sandbox') panels.paint()
+    },
+  })
+  const diegeticChar = createDiegeticCharacter({homePos: {x: 32, y: 4, z: 32}})
+  let propStage = null, diegeticMesh = null
+  const propRay = new THREE.Raycaster()
   let tierSurface = null
   function openSandboxTool(slot) {
     panels?.show('sandbox')
@@ -425,7 +448,7 @@ async function start() {
     onCustomize: () => panels?.show('sandbox'),
     onSay: (m, ms) => panels?.say(m, ms),
   })
-  panels = createPanels({act, jobs, genie, menus, get: () => ({stages, meter, theme, lookId, lookName: activeLookName(), lookAmt, lookSize, boxLooks:level==='base' && suite ? boxLooks : null, structuralMix, fineSymbols, is2D: Boolean(stage.is2D), computeTier: stage.tier ?? 'full', computeNote, perfGovernor, layoutStore: sectorLayout, zoneState: id => tree?.getZoneState(id), realmBackdrop: () => realm?.getBackdropInfo(), realmRoom: () => realm?.getRoomInfo?.(), last, diffs, commands, saved: keeper.note, camera: cameraOn, cameraNote, sound: sound.on, built: taken(), wing: planOf({cmd: 'order.room'}, taken())?.title, meters: METERS.map(m => [m, METER[m][0]]), closed: GODS.filter(g => !room.lists.temples.some(t => t.god === g) && !jobs.list.some(j => j.order?.god === g && (isOpen(j) || j.state === 'failed')))})})
+  panels = createPanels({act, jobs, genie, menus, get: () => ({stages, meter, theme, lookId, lookName: activeLookName(), lookAmt, lookSize, boxLooks:level==='base' && suite ? boxLooks : null, structuralMix, fineSymbols, is2D: Boolean(stage.is2D), computeTier: stage.tier ?? 'full', computeNote, perfGovernor, layoutStore: sectorLayout, focusEngine, zoneState: id => tree?.getZoneState(id), realmBackdrop: () => realm?.getBackdropInfo(), realmRoom: () => realm?.getRoomInfo?.(), last, diffs, commands, saved: keeper.note, camera: cameraOn, cameraNote, sound: sound.on, built: taken(), wing: planOf({cmd: 'order.room'}, taken())?.title, meters: METERS.map(m => [m, METER[m][0]]), closed: GODS.filter(g => !room.lists.temples.some(t => t.god === g) && !jobs.list.some(j => j.order?.god === g && (isOpen(j) || j.state === 'failed')))})})
 
   // ---------------------------------------------------------------- places
   const savedLook = readSavedLook(globalThis.localStorage)
@@ -921,7 +944,18 @@ async function start() {
   const slots = () => Math.min(base.crew.bots.length, T?.ram.max_bot_slots ?? 3)
 
   // ---------------------------------------------------------------- hands
-  const aimed = () => base.look(camera, 5)
+  const aimed = () => {
+    const hit = base.look(camera, 5)
+    const boxes = propStage?.getHitboxes?.()
+    if (!boxes?.length) return hit
+    propRay.setFromCamera({x: 0, y: 0}, camera)
+    propRay.far = 5
+    const found = propRay.intersectObjects(boxes, false)[0]
+    if (found?.object?.userData?.sandboxProp && (!hit || found.distance < hit.t)) {
+      return {sandboxProp: found.object.userData.sandboxProp, t: found.distance}
+    }
+    return hit
+  }
   function practiceTarget(limit=3.5) {
     if(!gore?.practicing || level!=='base' || sky.on)return null
     const voxel=aimBlock(limit)
@@ -1185,6 +1219,7 @@ async function start() {
     if (!o) hold.press()                                           // too early for a thing that is on its way
     if (!o) return
     if (o.portal) return go('realm', o.portal)
+    if (o.sandboxProp) return openSandboxTool(o.sandboxProp)
     if (o.bot?.job) return panels.wire(o.bot.job)
     if (o.bot) return panels.show('shop')
     if (o.pin) {
@@ -1445,6 +1480,9 @@ async function start() {
     base.update(slow, here ? player.eye : FAR, {speed: 2.4 + 2.4 * (T?.cpu.worker_speed_mult ?? 1), still: here && !paused ? still : 'all', real: paused ? 0 : dt, guard, walkSpeed: player.pace?.walk ?? 0, yaw: player.yaw ?? 0, pitch: player.pitch ?? 0, headLean: leaning, pilot: sky.on ? sky.pilot : null, flying: sky.on ? sky.charge > .05 ? -1 : ['home', 'chase', 'snap'].includes(sky.mode) ? 1 : 0 : null, strafe: player.pace?.side ?? 0})
     if (here) {
       hold.update(slow, player.eye)
+      propStage?.update(paused ? 0 : dt)
+      diegeticChar.update(paused ? 0 : dt, {cameraPos: camera.position})
+      diegeticMesh?.sync(diegeticChar.getState())
       suite?.update(paused ? 0 : dt)
       gore?.update(paused ? 0 : dt)
       suiteControls?.tick()
@@ -1520,15 +1558,17 @@ async function start() {
   store.put('queue', 'built', [...made]).catch(() => {})
   base.changed(null); player.put(room.player); mend()
   if (!stage.is2D) {
+    propStage = createSectorPropStage({THREE, scene: base.scene, origin: {x: 32, y: 4, z: 32}, lean})
+    diegeticMesh = createDiegeticCharacterMesh({THREE, scene: base.scene, origin: {x: 32, y: 4, z: 32}, lean})
     hold.furnish(placeToys({free: base.openGround, keep: [...Object.values(BASE_WORLD_SPOTS).map(s => ({...s, r: 2.2})), ...PLACES.map(s => ({...s, r: 1})), {...CRATES, r: 3}, {...DESK, r: 2.5}, {...room.player, r: 1}, ...base.crew.bots.map(b => ({...b.rest, r: .5})), ...GODS.map(g => ({...templeSite(g), r: 5}))]}), toyGeometry({THREE, loader: new GLTFLoader(), bytesOf}))
     base.lamps = () => hold.lamps
   }
   await jobs.restore()
-  if (globalThis.location.hash.includes('dev')) globalThis.dev = {setPantheonStyle: genie.setStyle, suite, suiteControls, gore, hold, perfGovernor, sectorLayout, tierSurface, see: (raw, t, fresh, aspect) => seeBody(readBody(raw, aspect), t, fresh), film, sky, setFlight, stage, room, jobs, tree, realm, base, player, aimBlock, foes, panels, genie, menus, act, keeper, gate, clock, head, link, handSigns, unifiedInput, go, strike, punch: punchAction, weaveSpellSign, setBuildMode, setTheme, setLook, cycleLook, focusZone, castSpell: castCurrentSpell, teleport: teleportSpot, setSpellMode, setPrint, setBiome, cycleBiome, setTimeOfDay, syncPostAscii, addHeat: (n, r) => { const t = base.gtaMonsters.addHeat(n, r || 'dev', player.p); paintWorldBar(); return t }, spawnMonster: (k) => base.gtaMonsters.spawn(k, player.p), clearHeat: () => { base.gtaMonsters.reset(); paintWorldBar() }, feed: d => { T = last = d; tide() }, get level() { return level }, get mode() { return mode }, get tags() { return tags }, get theme() { return theme }, get worldAscii() { return worldAsciiOn }, get spellMode() { return spellMode }, get buildMode() { return buildMode }, get biomeId() { return base.biomeId }, get isNight() { return base.isNight }, get wantedStars() { return base.gtaMonsters.stars }, get wantedHeat() { return base.gtaMonsters.heat }}
+  if (globalThis.location.hash.includes('dev')) globalThis.dev = {setPantheonStyle: genie.setStyle, suite, suiteControls, gore, hold, perfGovernor, sectorLayout, tierSurface, propStage, diegeticChar, focusEngine, see: (raw, t, fresh, aspect) => seeBody(readBody(raw, aspect), t, fresh), film, sky, setFlight, stage, room, jobs, tree, realm, base, player, aimBlock, foes, panels, genie, menus, act, keeper, gate, clock, head, link, handSigns, unifiedInput, go, strike, punch: punchAction, weaveSpellSign, setBuildMode, setTheme, setLook, cycleLook, focusZone, castSpell: castCurrentSpell, teleport: teleportSpot, setSpellMode, setPrint, setBiome, cycleBiome, setTimeOfDay, syncPostAscii, addHeat: (n, r) => { const t = base.gtaMonsters.addHeat(n, r || 'dev', player.p); paintWorldBar(); return t }, spawnMonster: (k) => base.gtaMonsters.spawn(k, player.p), clearHeat: () => { base.gtaMonsters.reset(); paintWorldBar() }, feed: d => { T = last = d; tide() }, get level() { return level }, get mode() { return mode }, get tags() { return tags }, get theme() { return theme }, get worldAscii() { return worldAsciiOn }, get spellMode() { return spellMode }, get buildMode() { return buildMode }, get biomeId() { return base.biomeId }, get isNight() { return base.isNight }, get wantedStars() { return base.gtaMonsters.stars }, get wantedHeat() { return base.gtaMonsters.heat }}
   if (hive.isLive()) { askStages(); setInterval(askStages, 30_000) }
   const startInBox = new URLSearchParams(globalThis.location.search).get('sandbox')==='1'
   if (pantheonWorld) onWorldStyle(pantheonWorld)
-  handle = 1; keeper.begin(); go(startInBox ? 'base' : 'tree'); warp = 0; tide(); tierSurface.render(); if (perfGovernor.getState().activeTier === RenderTier.TIER_3D) stage.start()
+  handle = 1; keeper.begin(); go(startInBox ? 'base' : 'tree'); warp = 0; tide(); propStage?.materialize(sectorLayout.bringToLife()); tierSurface.render(); if (perfGovernor.getState().activeTier === RenderTier.TIER_3D) stage.start()
   if (stage.is2D) panels.say('WebGL2 is unavailable here. Showing 2D view; click gods or job cards, and press M or click me for everything else.', 7000)
   if (broken) panels.say(`Your saved base was damaged. ${state ? 'This is the copy from this browser' : 'This is a fresh one'}; the damaged file is kept as ${broken}.`, 12_000)
   $('cover').classList.add('gone'); setTimeout(() => $('cover').remove(), 900)

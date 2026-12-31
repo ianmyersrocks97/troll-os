@@ -250,6 +250,7 @@ export function createTierSurface({
 export function renderCustomizerPanel({
   layoutStore,
   governor,
+  focusEngine = null,
   onBringToLife,
   onExport,
   onSay,
@@ -422,6 +423,60 @@ export function renderCustomizerPanel({
     makeEl(doc, 'button', {type: 'button', onclick: () => onExport?.(layoutStore.emitManifest())}, 'Export JSON')
   )
 
+  const focusNodes = []
+  if (focusEngine) {
+    const fState = focusEngine.getState()
+    const goalInput = makeEl(doc, 'input', {
+      type: 'text',
+      maxLength: 280,
+      value: fState.activeManifest?.user_intent ?? '',
+      placeholder: 'e.g. family budgeting, photos, recipes',
+      'aria-label': 'Focus goal',
+    })
+    const previewOut = makeEl(doc, 'p.quiet', {role: 'status'}, fState.activeManifest
+      ? `Active focus: ${fState.promotedSectors.join(', ')}. Pending Tier 2 packages: ${fState.pendingTier2Packages.length}.`
+      : 'Type a goal and click Preview Focus Plan. Nothing downloads automatically.')
+    let latestPreview = null
+    const applyBtn = makeEl(doc, 'button.main', {
+      type: 'button',
+      disabled: true,
+      onclick: () => {
+        if (!latestPreview) return
+        const res = focusEngine.applySectorFocusTier1(latestPreview.manifest)
+        previewOut.textContent = `Applied Tier 1 focus (${res.promoted.join(', ')}). ${res.pending_tier2_packages.length} optional package(s) queued for tactile Plan Review.`
+        onSay?.(`Focus applied to ${res.promoted.join(', ')} (reversible with Undo Focus).`, 3600)
+      },
+    }, 'Apply Sector Focus (Tier 1)')
+    const previewBtn = makeEl(doc, 'button', {
+      type: 'button',
+      onclick: () => {
+        try {
+          latestPreview = focusEngine.previewFocus(goalInput.value || 'family schedule and notes')
+          applyBtn.disabled = false
+          previewOut.textContent = `${latestPreview.tier1_summary} ${latestPreview.tier2_gate.notice}`
+        } catch (err) {
+          latestPreview = null
+          applyBtn.disabled = true
+          previewOut.textContent = err.message
+        }
+      },
+    }, 'Preview Focus Plan')
+    const undoFocusBtn = makeEl(doc, 'button', {
+      type: 'button',
+      disabled: !fState.canUndo,
+      onclick: () => {
+        const ok = focusEngine.undoRefocus()
+        onSay?.(ok ? 'Undid last focus change.' : 'Nothing to undo.', 2600)
+      },
+    }, 'Undo Focus')
+    focusNodes.push(
+      makeEl(doc, 'h3', {}, 'Set My Focus (Refocusing Engine)'),
+      goalInput,
+      makeEl(doc, 'div.row', {}, previewBtn, applyBtn, undoFocusBtn),
+      previewOut
+    )
+  }
+
   return [
     'Sandbox',
     makeEl(doc, 'p', {}, 'Arrange tools in anchored 2D slots so every layout is collision-free, then click Bring to Life.'),
@@ -432,5 +487,6 @@ export function renderCustomizerPanel({
     makeEl(doc, 'h3', {}, '2D Slot Grid'),
     grid,
     controls,
+    ...focusNodes,
   ]
 }
