@@ -228,7 +228,7 @@ export function createAmbientBugs({
   if (wings.instanceColor) wings.instanceColor.needsUpdate = true
 
   const dummy = new THREE.Object3D()
-  let time = 0
+  let time = 0, lastPose = null
 
   return {
     group,
@@ -239,12 +239,20 @@ export function createAmbientBugs({
     },
     update(dt, frozen = false) {
       if (!frozen) time += dt
+      const stationary = time === lastPose
+      let changed = false
       for (let i = 0; i < n; i++) {
         const b = bugs[i]
+        // Ground can move after a crater or a reset while the animation is paused.
+        if (stationary && ground(b.x, b.z) === b.floor) continue
+        changed = true
         const t = time * b.freq + b.phase
         const x = b.hx + Math.sin(t) * b.ampX
         const z = b.hz + Math.cos(t * 0.85) * b.ampZ
-        const y = ground(x, z) + b.hy + Math.sin(t * 2.1) * b.ampY
+        b.x = x
+        b.z = z
+        b.floor = ground(x, z)
+        const y = b.floor + b.hy + Math.sin(t * 2.1) * b.ampY
         const yaw = Math.atan2(Math.cos(t) * b.ampX, -Math.sin(t * 0.85) * b.ampZ)
         const pulse = b.scale * (0.8 + 0.35 * Math.sin(time * 4.5 + b.phase))
 
@@ -264,6 +272,8 @@ export function createAmbientBugs({
           wings.setMatrixAt(i * 2 + w, dummy.matrix)
         }
       }
+      if (!changed) return
+      lastPose = time
       bodies.instanceMatrix.needsUpdate = true
       wings.instanceMatrix.needsUpdate = true
     },

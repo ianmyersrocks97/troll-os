@@ -108,8 +108,12 @@ export function cloudHull(THREE, lean, texture) {
   return geometry
 }
 
+// Lazy, read-only pixel data. At most 465,920 + 230,400 bytes live with the
+// module. Every activation owns a new texture, including after context loss.
+const atlases = [null, null]
+
 /** R optical thickness, G overburden/ambient visibility, B front profile, A feathered silhouette. */
-export function cloudAtlas(THREE, lean) {
+function bakeAtlas(lean) {
   const columns = ATLAS_COLUMNS, rows = 2, width = lean ? 100 : 140, height = lean ? 72 : 104
   const atlasWidth = columns * width, atlasHeight = rows * height
   const data = new Uint8Array(atlasWidth * atlasHeight * 4)
@@ -157,6 +161,11 @@ export function cloudAtlas(THREE, lean) {
       }
     }
   }
+  return {data, atlasWidth, atlasHeight}
+}
+
+export function cloudAtlas(THREE, lean) {
+  const {data, atlasWidth, atlasHeight} = atlases[lean ? 1 : 0] ??= bakeAtlas(lean)
   const texture = new THREE.DataTexture(data, atlasWidth, atlasHeight, THREE.RGBAFormat)
   texture.name = 'Cloud optical thickness and occlusion atlas'
   texture.minFilter = texture.magFilter = THREE.LinearFilter

@@ -23,7 +23,7 @@ import {createCityNeonDressing} from './sandbox/city-neon.js'
 import {createBillboards} from './sandbox/billboards.js'
 import {createCoaches} from './sandbox/coaches.js'
 import {createClothSystem} from './sandbox/cloth.js'
-import {createPrintedAir, waterBed} from './sandbox/printed-air.js'
+import {createPrintedAir, LAMPS, waterBed} from './sandbox/printed-air.js'
 import {BIOME_ORDER, getBiomeSpec} from './sandbox/biome-specs.js'
 export {BIOME_ORDER, getBiomeSpec, heatForSpell, formatWantedStars}
 
@@ -36,6 +36,38 @@ export const STARS = 5                                          // blows he can 
 export const BASE_ARENA_OFFSET = Object.freeze({x: 22, y: FLOOR, z: -20})
 export const BASE_ARENA_CUTOUT = Object.freeze({x0: -22, x1: 42, z0: 20, z1: 84})
 export const BASE_WORLD_BOUNDS = Object.freeze({minX: -90, maxX: 132, minZ: -130, maxZ: 90})
+// Keep the nearest few in stable insertion order. The air shader measures
+// distance on the ground, while the point lights use all three coordinates.
+export function createNearestLights(limit, spatial = false) {
+  const pool = Array.from({length: limit}, () => ({x: 0, y: 0, z: 0, power: 0, colour: null, distance: 0}))
+  const items = []
+  let eye
+  function reset(from) {
+    eye = from
+    items.length = 0
+  }
+  function add(x, y, z, power, colour) {
+    const dx = x - eye.x, dy = spatial ? y - eye.y : 0, dz = z - eye.z
+    const distance = dx * dx + dy * dy + dz * dz
+    const count = items.length
+    if (count === limit && distance >= items[count - 1].distance) return
+    let i = count === limit ? count - 1 : count
+    const slot = count === limit ? items[i] : pool[i]
+    while (i > 0 && items[i - 1].distance > distance) {
+      items[i] = items[i - 1]
+      i--
+    }
+    slot.x = x
+    slot.y = y
+    slot.z = z
+    slot.power = power
+    slot.colour = colour
+    slot.distance = distance
+    items[i] = slot
+  }
+  return {reset, add, items}
+}
+
 export const BASE_WORLD_SPOTS = Object.freeze({
   homestead: {name: 'Homestead', x: 32, y: FLOOR, z: 45, yaw: 0, pitch: -0.05},
   city: {name: 'Troll City', x: -40, y: FLOOR, z: -11, yaw: 0.42, pitch: -0.04},
@@ -132,7 +164,7 @@ export function createBase({lean, room, onState, stage = null, onSpellHit = null
   }
   const air = createPrintedAir({THREE, scene, time: place.time, sky: place.skyUniforms, lean, mist: {},
     pools: arenaWorld.waters.map(w => ({x: w.position.x + offsetVec.x, y: w.position.y + offsetVec.y, z: w.position.z + offsetVec.z, r: w.geometry.parameters.radius}))})
-  const lampsNear = [], wet = []
+  const lampsNear = createNearestLights(LAMPS), wet = []
   let steps = 0
   const CAPES = ['#8a1a26', null, '#2a4a7c', '#7a1a24', null, '#4c3270', '#235a50', null, '#86602a']
   for (const b of cityNeon.bannerSpots) cloth.addBanner({...b, x: b.x + offsetVec.x, y: b.y + offsetVec.y, z: b.z + offsetVec.z})
@@ -205,6 +237,7 @@ export function createBase({lean, room, onState, stage = null, onSpellHit = null
     return {...res, spec}
   }
   const lights = Array.from({length: lean ? 1 : 3}, () => { const l = new THREE.PointLight('#ffc27a', 34, 13, 1.7); scene.add(l); return l })
+  const pointLights = createNearestLights(lights.length, true)
   const metal = new THREE.MeshStandardMaterial({color: '#4a4068', roughness: .45, metalness: .7}), gold = new THREE.MeshStandardMaterial({color: '#e0a93f', roughness: .3, metalness: .85, emissive: '#5a3a08'}), wood = detail(new THREE.MeshStandardMaterial({color: '#a87848', roughness: .85}), {fragment: 'float bd=fract(vIn.y*3.+.5);diffuseColor.rgb*=mix(.4,1.,smoothstep(0.,.1,min(bd,1.-bd)))*(.75+.4*vnoise(vec2(vAt.x*3.+vAt.z*3.,vAt.y*14.)));'})
   metal.userData.surface = 'Brushed Steel'
   gold.userData.surface = 'Gold Filigree'
@@ -480,11 +513,11 @@ export function createBase({lean, room, onState, stage = null, onSpellHit = null
         wet.sort((a, b) => a.d - b.d); air.walkers(wet)
         if (still !== 'all' && (steps += dt) > .42) { steps = 0; const w = wet[Math.floor(Math.random() * Math.min(4, wet.length))]; if (walkSpeed > .1 && air.inPool(eye.x, eye.z)) air.stir(eye.x, eye.z, .55); else if (w && w.d && air.inPool(w.x, w.z)) air.stir(w.x, w.z, .4) }
         air.follow(eye.x, worldGround(eye.x, eye.z), eye.z)
-        lampsNear.length = 0
-        for (const l of cityNeon.lampHeads) lampsNear.push({x: l.x + offsetVec.x, y: l.y + offsetVec.y, z: l.z + offsetVec.z, power: isNightMode ? .55 : .2, colour: l.colour})
-        for (const l of billboards.heads) if (l.on) lampsNear.push({x: l.x + offsetVec.x, y: l.y + offsetVec.y, z: l.z + offsetVec.z, power: l.power * (isNightMode ? 1 : .4), colour: l.colour})
-        for (const l of blocks.lanterns) lampsNear.push({x: l.x, y: l.y, z: l.z, power: .4, colour: '#ffc27a'})
-        lampsNear.sort((a, b) => (a.x - eye.x) ** 2 + (a.z - eye.z) ** 2 - (b.x - eye.x) ** 2 - (b.z - eye.z) ** 2); air.lamps(lampsNear)
+        lampsNear.reset(eye)
+        for (const l of cityNeon.lampHeads) lampsNear.add(l.x + offsetVec.x, l.y + offsetVec.y, l.z + offsetVec.z, isNightMode ? .55 : .2, l.colour)
+        for (const l of billboards.heads) if (l.on) lampsNear.add(l.x + offsetVec.x, l.y + offsetVec.y, l.z + offsetVec.z, l.power * (isNightMode ? 1 : .4), l.colour)
+        for (const l of blocks.lanterns) lampsNear.add(l.x, l.y, l.z, .4, '#ffc27a')
+        air.lamps(lampsNear.items)
         cloth.update(dt, stage.camera.position, {walkers, frozen: still === 'all', ratio: stage.ratio ?? 1, pxPerMetreAtOne: stage.camera.projectionMatrix.elements[5] * (stage.post?.size?.value.y ?? 720) / 2})
         critters.update(dt, eye, still === 'all')
         bugs.update(dt, still === 'all')
@@ -494,7 +527,19 @@ export function createBase({lean, room, onState, stage = null, onSpellHit = null
         prevYaw = yaw; prevPitch = pitch
         viewmodel.update(real, {walkSpeed, yawDelta, pitchDelta, headLean, flying, strafe, guarding: Boolean(typeof guard === 'function' && guard())})
       }
-      if ((lamp -= dt) < 0) { lamp = .3; const lit = [...blocks.lanterns, ...api.lamps()].sort((a, b) => a.distanceToSquared(eye) - b.distanceToSquared(eye)); lights.forEach((l, i) => { const at = lit[i]; l.color.set(at?.colour ?? '#ffc27a'); l.visible = true; l.intensity = at ? 34 : 0; if (at) l.position.copy(at).y -= .7 }) }
+      if ((lamp -= dt) < 0) {
+        lamp = .3
+        pointLights.reset(eye)
+        for (const l of blocks.lanterns) pointLights.add(l.x, l.y, l.z, 34, l.colour)
+        for (const l of api.lamps()) pointLights.add(l.x, l.y, l.z, 34, l.colour)
+        lights.forEach((light, i) => {
+          const at = pointLights.items[i]
+          light.color.set(at?.colour ?? '#ffc27a')
+          light.visible = true
+          light.intensity = at?.power ?? 0
+          if (at) light.position.copy(at).y -= .7
+        })
+      }
     },
   }
   crew.relay(); api.crates(null)

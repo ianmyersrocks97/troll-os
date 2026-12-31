@@ -75,13 +75,34 @@ export function createCityNeonDressing({THREE, parentGroup, arenaWorld, lean = f
   const flickerMeshes = []
   const streetLights = [] // {light, basePower}
 
+  // Each mount and flickering sign keeps its own visibility and picking space.
+  // The box stays intact so ray hits identify a piece by its instanceId.
+  const batches = [], bar = new THREE.Object3D()
+  function mountBars(target, mat, transforms) {
+    if (transforms.length === 1) {
+      const mesh = new THREE.Mesh(boxGeo, mat)
+      mesh.applyMatrix4(transforms[0])
+      target.add(mesh)
+      return
+    }
+    const mesh = new THREE.InstancedMesh(boxGeo, mat, transforms.length)
+    transforms.forEach((matrix, i) => mesh.setMatrixAt(i, matrix))
+    mesh.computeBoundingSphere()
+    target.add(mesh)
+    batches.push(mesh)
+  }
+  const barsByParent = new Map()
   function addBar(target, mat, x, y, z, sx, sy, sz, rotY = 0) {
-    const m = new THREE.Mesh(boxGeo, mat)
-    m.position.set(x, y, z)
-    m.scale.set(sx, sy, sz)
-    m.rotation.y = rotY
-    target.add(m)
-    return m
+    bar.position.set(x, y, z)
+    bar.scale.set(sx, sy, sz)
+    bar.rotation.set(0, rotY, 0)
+    bar.updateMatrix()
+    // Standalone streetlamps span the entire plaza. Keep them independently culled.
+    if (target === root) return mountBars(target, mat, [bar.matrix])
+    if (!barsByParent.has(target)) barsByParent.set(target, new Map())
+    const groups = barsByParent.get(target)
+    if (!groups.has(mat)) groups.set(mat, [])
+    groups.get(mat).push(bar.matrix.clone())
   }
 
   // Helper: rectangular neon tube outline + backing plate mounted on a building wall
@@ -168,6 +189,10 @@ export function createCityNeonDressing({THREE, parentGroup, arenaWorld, lean = f
 
     towerMounts.push({group: mount, tower: tw})
   })
+  for (const [target, groups] of barsByParent) {
+    for (const [mat, transforms] of groups) mountBars(target, mat, transforms)
+  }
+  barsByParent.clear()
 
   // 2. Physical Streetlamps ringing City Plaza, Reflecting Basin & Avenues (warm amber lamps + selective neon accents!)
   const lampCoords = [
@@ -220,6 +245,7 @@ export function createCityNeonDressing({THREE, parentGroup, arenaWorld, lean = f
     const a = lampPoints[ia], b = lampPoints[ib]
     if (!a || !b) continue
     const steps = 6
+    const span = []
     let prev = a
     for (let s = 1; s <= steps; s++) {
       const t = s / steps
@@ -229,13 +255,14 @@ export function createCityNeonDressing({THREE, parentGroup, arenaWorld, lean = f
         z: a.z + (b.z - a.z) * t,
       }
       const len = Math.hypot(cur.x - prev.x, cur.y - prev.y, cur.z - prev.z)
-      const seg = new THREE.Mesh(boxGeo, cableMat)
-      seg.position.set((prev.x + cur.x) * 0.5, (prev.y + cur.y) * 0.5, (prev.z + cur.z) * 0.5)
-      seg.scale.set(0.05, 0.05, len)
-      seg.lookAt(cur.x, cur.y, cur.z)
-      root.add(seg)
+      bar.position.set((prev.x + cur.x) * 0.5, (prev.y + cur.y) * 0.5, (prev.z + cur.z) * 0.5)
+      bar.scale.set(0.05, 0.05, len)
+      bar.lookAt(cur.x, cur.y, cur.z)
+      bar.updateMatrix()
+      span.push(bar.matrix.clone())
       prev = cur
     }
+    mountBars(root, cableMat, span)
   }
 
   let nightBoost = 1.0
@@ -273,6 +300,7 @@ export function createCityNeonDressing({THREE, parentGroup, arenaWorld, lean = f
     },
     dispose() {
       root.removeFromParent()
+      for (const mesh of batches.splice(0)) mesh.dispose()
       for (const g of ownedGeos) g.dispose()
       for (const m of ownedMats) m.dispose()
     },
