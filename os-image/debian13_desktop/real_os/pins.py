@@ -37,7 +37,7 @@ INPUTS = {
     "vmlinuz": "1d041a799fbe403db42d6f7f5b446bf8f8ae61266b7884690fab0d84dcb144b0",
     "root.cpio.gz": "9dd0a1e9154ecd0e943992a86ca0931289581fdc25a62b5101def028c3c66bce",
     "modules.json": "62bc50fafebfb579d3df2fd564d0761ec607f6174a4993b67e05ae0713688919",
-    "HexGenieOS.html": "b6ff0d0012391a050face27891afdb93fabf3121a85a89b32638081dfe78215f",
+    "HexGenieOS.html": "28cd8937272d8fc43ad517a40bbfbb1cf1f00c57cbd6dcba70f6b06e945c8309",
     "hive-ai": "16bc2d952a75c4a9b5195ddef32c998355a75b88",
 }
 FIRMWARE = ("firmware-sof-signed", "firmware-realtek", "firmware-mediatek", "amd64-microcode")
@@ -69,6 +69,9 @@ ROOTS = {
     # (vendor_wheels.py). 656-660 replay fixed offline pages through the sealed WebKit worker.
     "abilities": ["python3-onnxruntime", "python3-pypdf", "git"],
 }
+# Pending Closed Home Ecosystem packages: move into ROOTS["ecosystem"] only when real-os.lock.json is
+# re-locked against the signed Debian keyring and fetched into ~/hx-real-os/debs (keeps pins.ROOTS == lock["roots"]).
+ECOSYSTEM_PENDING_ROOTS = ("aardvark-dns", "catatonit", "wireguard-tools", "unbound", "qrencode")
 # Owner rule: no AGPL, so no Ghostscript. No compiler or automatic driver builds on the device either.
 # xserver-xorg-legacy would make the X server setuid root.
 FORBIDDEN = re.compile(r"xserver-xorg-legacy|ghostscript|libgs10.*|libgs-common|cups|dkms|.*-dkms|gcc-\d+|linux-headers.*")

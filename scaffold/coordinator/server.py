@@ -2478,7 +2478,8 @@ def create_app(
 
         async def gen():
             try:
-                yield f"data: {json.dumps({'type': 'ready', 'core_id': _core_id})}\n\n"
+                from scaffold.gateway.local_llm_fallback import is_gpu_lease_active
+                yield f"data: {json.dumps({'type': 'ready', 'core_id': _core_id, 'gpu_lease_active': is_gpu_lease_active()})}\n\n"
                 while True:
                     if await request.is_disconnected():
                         break
@@ -6572,6 +6573,8 @@ def create_app(
     def _v4_local_choice():
         """The hive picks the local model; a request uses what is running now and falls back to live llama-swap (:8080)."""
         from scaffold.gateway.local_llm_fallback import loopback_port_open, probe_llama_swap, resolve_live_choice
+        cm = None
+        picked_choice = None
         try:
             # Fast path (<5ms): when LM Studio (:1234) is offline and no Basalt/media lane holds the GPU,
             # use live llama-swap (:8080) immediately instead of waiting on Windows :1234 TCP timeout.
@@ -6583,17 +6586,30 @@ def create_app(
                 if not lanes_busy:
                     swap = probe_llama_swap()
                     if swap is not None:
-                        yield resolve_live_choice(None)
-                        return
-            from scaffold.v4_runtime.router import LOCAL_JOB
-            with _hive_interactive(job=LOCAL_JOB.get()) as picked:
-                yield resolve_live_choice(picked)
-                return
+                        picked_choice = resolve_live_choice(None)
+            if picked_choice is None:
+                from scaffold.v4_runtime.router import LOCAL_JOB
+                cm = _hive_interactive(job=LOCAL_JOB.get())
+                picked = cm.__enter__()
+                picked_choice = resolve_live_choice(picked)
         except Exception as exc:  # noqa: BLE001 - an older or broken HIVE checkout must not take the router down
             logging.getLogger(__name__).warning("hive model choice unavailable: %s: %s", type(exc).__name__, exc)
+            if cm is not None:
+                cm.__exit__(*sys.exc_info())
+                cm = None
             router = _lazy["router"]
-            yield resolve_live_choice({"endpoint": router.endpoint, "model": router.model,
-                                       "reason": "hive_choice_unavailable", "preferred": None})
+            picked_choice = resolve_live_choice({"endpoint": router.endpoint, "model": router.model,
+                                                 "reason": "hive_choice_unavailable", "preferred": None})
+        if cm is None:
+            yield picked_choice
+            return
+        try:
+            yield picked_choice
+        except BaseException:
+            if not cm.__exit__(*sys.exc_info()):
+                raise
+        else:
+            cm.__exit__(None, None, None)
 
     def _get_v4_router():
         with _forge_lock:
@@ -6960,6 +6976,8 @@ def create_app(
                 voice_ctrl.revoke_session(clear_private=True)
                 _lock_f13_vaults_safe("profile_switch")
                 switched = {"ok": True, "active_profile": pm.active_profile(), "guest_active": False}
+            if getattr(app.state, "live_desks", None) is not None:
+                app.state.live_desks.clear()
             hub.publish({"type": "profile_changed"})
             return switched
         except KeyError as exc:
@@ -7026,6 +7044,8 @@ def create_app(
             voice_ctrl.revoke_session()
             _lazy["guest_session_id"] = sid
             _lock_f13_vaults_safe("guest_enter")
+        if getattr(app.state, "live_desks", None) is not None:
+            app.state.live_desks.clear()
         hub.publish({"type": "profile_changed"})
         return {"ok": True, "guest_active": True, "session_id": sid}
 
@@ -7041,6 +7061,8 @@ def create_app(
             voice_ctrl.revoke_session()
             _lazy["guest_session_id"] = None
             switched = {"ok": True, "guest_active": False, "active_profile": pm.active_profile()}
+        if getattr(app.state, "live_desks", None) is not None:
+            app.state.live_desks.clear()
         hub.publish({"type": "profile_changed"})
         return switched
 
@@ -10493,7 +10515,9 @@ def create_app(
     from scaffold.coordinator.routes_comp import build_router as _build_comp_router
     from scaffold.scout.scout import Scout
     from scaffold.scout.connected import serve
-    live_desks = LiveDeskRegistry(publish=hub.publish_threadsafe)
+    live_desks = LiveDeskRegistry(
+        publish=lambda ev: hub.publish_threadsafe({"type": "desk_changed", "event": str(ev.get("event") or "updated")}),
+    )
     app.state.live_desks = live_desks
     scout = Scout(os.environ.get("HIVE_SCOUT_ROOT") or state_root / "scout", learning_signer,
                   may_go_online=_scout_online, passphrase=passphrase, recovery_code=recovery_code)

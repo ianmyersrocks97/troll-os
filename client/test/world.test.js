@@ -485,6 +485,29 @@ test('world compute dial Round 2 fixes: I3 still vs pressure, I4 driver-lost the
   assert.equal(noopRenderer.shadowMap.needsUpdate, true)
   assert.equal(noopLc.running, true)
 
+  // R14-M6: allowStart=false blocks resume() and setTier('full') without claiming active/running.
+  let canStart = false
+  const gatedLc = attachStageLifecycle({
+    canvas: {addEventListener() {}, removeEventListener() {}},
+    gl: {isContextLost: () => false},
+    renderer: {shadowMap: {autoUpdate: true, needsUpdate: false}, forceContextLoss() {}, forceContextRestore() {}},
+    resize() {},
+    frame() {},
+    onLost() {},
+    onLightPlace() {},
+    raf: () => 1,
+    caf() {},
+    now: () => 0,
+  })
+  gatedLc.setCanStart(() => canStart)
+  assert.equal(await gatedLc.setTier('full'), false)
+  assert.equal(gatedLc.running, false)
+  assert.equal(await gatedLc.resume(), false)
+  assert.equal(gatedLc.running, false)
+  canStart = true
+  assert.equal(await gatedLc.setTier('full'), true)
+  assert.equal(gatedLc.running, true)
+
   // Minor 7: 2D fallback rejects invalid tiers and repeated yield() returns false.
   const stage2d = createFallback2DStage({canvas: {getContext: () => null}, onFrame() {}, onLost() {}, THREE: _fakeThree()})
   assert.throws(() => stage2d.setTier('turbo'), /Invalid compute tier/)

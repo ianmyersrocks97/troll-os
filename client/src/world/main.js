@@ -82,87 +82,111 @@ async function start() {
   // ---------------------------------------------------------------- jobs
   let liveDesks = null
   let watchedDeskId = null
-  async function syncLiveDesks() {
-    if (!hive?.isLive?.()) return null
-    try {
-      liveDesks = await hive.desksLive()
-      if (panels?.open === 'deskView') panels.fresh()
-      return liveDesks
-    } catch {
-      return liveDesks
+  let liveDeskSyncInflight = null
+  let liveDeskSyncQueued = false
+  function clearLiveDesks() {
+    liveDesks = null
+    watchedDeskId = null
+    if (panels?.open === 'deskView') panels.fresh()
+  }
+  function handleGpuLease(ev) {
+    if (stage.is2D) return
+    if (ev?.phase === 'requested') {
+      if (ev?.resync && gpuLeaseActive) return
+      gpuLeaseActive = true
+      keeper.touched()
+      stage.yield()
+      computeNote = `GPU yielded cleanly for local ${ev.engine || 'compute'} job. 3D resumes automatically when done.`
+      tierSurface?.render()
+      if (!ev?.resync) panels?.say(computeNote, 4200)
+    } else if (ev?.phase === 'released') {
+      if (ev?.resync && !gpuLeaseActive) return
+      gpuLeaseActive = false
+      if (!manualHeadless && perfGovernor?.getState?.().activeTier === RenderTier.TIER_3D) {
+        perfGovernor.resetSamples()
+        govWarmupUntil = Math.max(govWarmupUntil, performance.now() + 2500)
+        stage.resume().then((ok) => {
+          computeNote = ok ? 'Full 3D resumed after local GPU job.' : 'Waiting for graphics context restore.'
+          tierSurface?.render()
+          if (panels?.open === 'menu') panels.paint()
+        })
+      } else {
+        tierSurface?.render()
+      }
     }
   }
-  function applyDeskBuildEvent(ev) {
-    if (!ev || typeof ev !== 'object') return
-    liveDesks ??= {ok: true, watching_desks: [], any_watch_slowdown: false, active_job: null, recent_jobs: [], desks: {}}
-    if (ev.desk?.archetype_id) {
-      liveDesks.desks[ev.desk.archetype_id] = ev.desk
-      liveDesks.any_watch_slowdown = Object.values(liveDesks.desks).some(d => d?.watch_slowdown_active)
-      const aid = ev.desk.archetype_id
-      const slots = sectorLayout?.getState?.().slots ?? []
+  function reconcileDesksFromSnapshot(snap) {
+    const desks = snap?.desks
+    if (!desks || typeof desks !== 'object') return
+    const slots = sectorLayout?.getState?.().slots ?? []
+    for (const [aid, d] of Object.entries(desks)) {
+      if (!d || typeof d !== 'object') continue
       const matched = slots.find(s => resolveArchetypeId(s.archetype_id) === aid)
-      if (matched && ['step_running', 'step_done', 'step_failed'].includes(ev.event)) {
-        const nextStatus = ev.event === 'step_running' ? CharacterState.RUNNING : ev.event === 'step_done' ? CharacterState.DONE : CharacterState.WAITING_FOR_USER
-        tierSurface?.setToolStatus?.(matched.tool_id, nextStatus)
-        propStage?.setPropStatus?.(matched.tool_id, nextStatus)
+      if (!matched) continue
+      const nextStatus = d.state === 'RUNNING' ? CharacterState.RUNNING
+        : d.state === 'DONE' ? CharacterState.DONE
+          : d.state === 'WAITING_FOR_USER' ? CharacterState.WAITING_FOR_USER
+            : CharacterState.IDLE
+      tierSurface?.setToolStatus?.(matched.tool_id, nextStatus)
+      propStage?.setPropStatus?.(matched.tool_id, nextStatus)
+      if (nextStatus === CharacterState.RUNNING) {
         const worldAnchor = propStage?.getAnchorWorldPos?.(matched.slot_index)
         if (worldAnchor) {
           diegeticChar?.bindJob?.({
             toolId: matched.tool_id,
             slotIndex: matched.slot_index,
             anchor: worldAnchor,
-            verb: ev.desk.verb || ARCHETYPE_MAP[aid]?.verb || 'channeling_tapping',
+            verb: d.verb || ARCHETYPE_MAP[aid]?.verb || 'channeling_tapping',
             status: nextStatus,
           })
         }
       }
-      if (ev.desk.watch_slowdown_active && ev.event === 'step_running' && ev.desk.progress_pct <= 20) {
-        panels?.say(ev.desk.watch_slowdown_note, 4800)
+    }
+  }
+  async function syncLiveDesks() {
+    if (!hive?.isLive?.()) return null
+    if (liveDeskSyncInflight) {
+      liveDeskSyncQueued = true
+      return liveDeskSyncInflight
+    }
+    liveDeskSyncInflight = (async () => {
+      try {
+        const snap = await hive.desksLive()
+        liveDesks = snap
+        if (typeof snap?.gpu_lease_active === 'boolean' && snap.gpu_lease_active !== gpuLeaseActive) {
+          handleGpuLease({type: 'gpu_lease', phase: snap.gpu_lease_active ? 'requested' : 'released', engine: 'resync', resync: true})
+        }
+        reconcileDesksFromSnapshot(snap)
+        if (panels?.open === 'deskView') panels.fresh()
+        return liveDesks
+      } catch {
+        clearLiveDesks()
+        if (gpuLeaseActive) handleGpuLease({type: 'gpu_lease', phase: 'released', engine: 'resync', resync: true})
+        return null
+      } finally {
+        liveDeskSyncInflight = null
+        if (liveDeskSyncQueued) {
+          liveDeskSyncQueued = false
+          syncLiveDesks()
+        }
       }
-    }
-    if (ev.job) {
-      liveDesks.active_job = ev.job
-      liveDesks.recent_jobs = [ev.job, ...(liveDesks.recent_jobs || []).filter(j => j.task_id !== ev.job.task_id)].slice(0, 6)
-    }
-    if (ev.event === 'job_started' && ev.message) {
-      panels?.say(ev.message, 4600)
-    } else if (ev.event === 'job_finished' && ev.message) {
-      genie?.react(ev.state === 'done' ? 'done' : 'fail')
-      panels?.say(ev.message, 4200)
-    }
-    if (panels?.open === 'deskView') panels.fresh()
+    })()
+    return liveDeskSyncInflight
+  }
+  function applyDeskBuildEvent(ev) {
+    if (!ev || typeof ev !== 'object') return
+    syncLiveDesks()
   }
   const jobs = await createJobs({
     store,
     workerSource: forgeWorkerSource,
-    onLive: v => { jobRev++; if (v) syncLiveDesks(); panels?.fresh() },
+    onLive: v => { jobRev++; if (v) syncLiveDesks(); else clearLiveDesks(); panels?.fresh() },
     onEvent: (j, what) => { jobRev++; heard(j, what) },
     onStopState: s => unifiedInput?.setStopped?.(s),
+    onProfileChanged: clearLiveDesks,
+    onDeskChanged: () => syncLiveDesks(),
     onDeskBuild: applyDeskBuildEvent,
-    onGpuLease(ev) {
-      if (stage.is2D) return
-      if (ev?.phase === 'requested') {
-        gpuLeaseActive = true
-        keeper.touched()
-        stage.yield()
-        computeNote = `GPU yielded cleanly for local ${ev.engine || 'compute'} job. 3D resumes automatically when done.`
-        tierSurface?.render()
-        panels?.say(computeNote, 4200)
-      } else if (ev?.phase === 'released') {
-        gpuLeaseActive = false
-        if (!manualHeadless && perfGovernor?.getState?.().activeTier === RenderTier.TIER_3D) {
-          perfGovernor.resetSamples()
-          govWarmupUntil = Math.max(govWarmupUntil, performance.now() + 2500)
-          stage.resume().then(() => {
-            computeNote = 'Full 3D resumed after local GPU job.'
-            tierSurface?.render()
-            if (panels?.open === 'menu') panels.paint()
-          })
-        } else {
-          tierSurface?.render()
-        }
-      }
-    },
+    onGpuLease: handleGpuLease,
     mayStart: j => barred(j.order, j.extra.wing, j),
   })
   const built = () => new Set(room.lists.trophies.map(t => /^wing-(\d)$/.exec(t.id)).filter(Boolean).map(m => +m[1])), taken = () => new Set([...built(), ...jobs.list.filter(j => j.extra.wing !== undefined && (isOpen(j) || j.state === 'failed')).map(j => j.extra.wing)])
@@ -431,10 +455,20 @@ async function start() {
             return
           }
         }
+        if (!stage.is2D && gpuLeaseActive) {
+          await syncLiveDesks()
+          if (gpuLeaseActive) {
+            computeNote = 'A local GPU job is currently using the graphics card. 3D will resume when it finishes.'
+            panels.say(computeNote, 4500)
+            if (panels?.open === 'menu') panels.paint()
+            return
+          }
+        }
         manualHeadless = false
         const ok = await stage.setTier('still')
+        const active = Boolean(ok && (stage.is2D || stage.running))
         tierSurface.render()
-        computeNote = ok ? 'Freeze 3D (Still): shadows paused; saved world unchanged. Note: shadow freeze alone does not free VRAM.' : 'Still waiting for graphics context restore.'
+        computeNote = active ? 'Freeze 3D (Still): shadows paused; saved world unchanged. Note: shadow freeze alone does not free VRAM.' : 'Still waiting for graphics context restore.'
         panels.say(computeNote, 4500)
       } else {
         if (!stage.is2D && perfGovernor.getState().activeTier !== RenderTier.TIER_3D) {
@@ -448,10 +482,20 @@ async function start() {
             return
           }
         }
+        if (!stage.is2D && gpuLeaseActive) {
+          await syncLiveDesks()
+          if (gpuLeaseActive) {
+            computeNote = 'A local GPU job is currently using the graphics card. 3D will resume when it finishes.'
+            panels.say(computeNote, 4500)
+            if (panels?.open === 'menu') panels.paint()
+            return
+          }
+        }
         manualHeadless = false
         const ok = await stage.setTier('full')
+        const active = Boolean(ok && (stage.is2D || stage.running))
         tierSurface.render()
-        computeNote = ok ? 'Full 3D active. Saved world unchanged.' : 'Still waiting for graphics context restore.'
+        computeNote = active ? 'Full 3D active. Saved world unchanged.' : 'Still waiting for graphics context restore.'
         panels.say(computeNote, 3200)
       }
       if (panels?.open === 'menu') panels.paint()
@@ -617,7 +661,7 @@ async function start() {
   function openSandboxTool(slot) {
     const aid = resolveArchetypeId(slot.archetype_id)
     act.openDeskView(aid, slot.custom_label)
-    panels?.say(`${slot.custom_label}: live desk view open. Watching a running build here may slightly slow progress.`, 4200)
+    panels?.say(`${slot.custom_label}: desk view open. Step status updates live and previews appear as steps complete.`, 4200)
   }
   function syncVisualTier(st) {
     tierSurface?.render()
@@ -1128,9 +1172,9 @@ async function start() {
     const now = govern(T?.gpu.vram_governor_mode ?? null), g = T?.gpu
     meter = g?.vram_total_gb ? `GPU ${g.vram_used_gb.toFixed(1)} / ${g.vram_total_gb.toFixed(1)} GB${g.temp_c === null ? '' : ` · ${g.temp_c} °C`}${now && now !== 'NORMAL' ? ' · ' + now : ''}` : link.possible ? 'No reading from this PC' : 'Opened as a file: no readings'
     base?.crates(T ? T.storage.vault_crates_filled : null)
-    perfGovernor.updateTelemetry({vramGovernorMode: now, vramPct: Number.isFinite(pct()) ? pct() : null})
-    if (now === mode) return
     const was = mode; mode = now
+    perfGovernor.updateTelemetry({vramGovernorMode: now, vramPct: Number.isFinite(pct()) ? pct() : null})
+    if (now === was) return
     stage.freeze(now === 'CRITICAL')
     if (now === 'PRESSURE') panels?.say('Graphics memory is above 75 %. Distant workers stand still to go easy on it; their work goes on.')
     if (now === 'CRITICAL') arise()

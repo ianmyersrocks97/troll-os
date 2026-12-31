@@ -44,7 +44,7 @@ MUST_BE_ON="NetworkManager.service NetworkManager-dispatcher.service bluetooth.s
  troll-accounts.service troll-spare.service troll-scout.socket troll-resolvers.path troll-models.socket troll-models-keep.socket
  troll-stop.socket troll-stop.service troll-stop-fallback.path troll-stop-fallback.service troll-stop-keys.service troll-watch.service troll-graphics.service troll-graphics-due.service usr-share-glvnd-egl_vendor.d-10_nvidia.json.mount usr-share-vulkan-icd.d-nvidia_icd.json.mount troll-ai.target
  troll-backup.timer troll-modules.service troll-update-result.service troll-evidence.service troll-sleep.service
- troll-safety.socket systemd-pstore.service"
+ troll-safety.socket troll-eco-door.socket systemd-pstore.service"
 services_decided() {
   local at="$1/etc/systemd/system" wants="$1/var/lib/systemd/deb-systemd-helper-enabled" f u n=0
   for f in "$wants"/*.dsh-also; do
@@ -235,7 +235,7 @@ chroot /t systemctl enable NetworkManager.service bluetooth.service nftables.ser
 chroot /t systemctl enable troll-stop.socket troll-stop.service troll-stop-fallback.path troll-stop-fallback.service troll-stop-keys.service troll-watch.service troll-graphics.service troll-graphics-due.service \
   usr-share-glvnd-egl_vendor.d-10_nvidia.json.mount usr-share-vulkan-icd.d-nvidia_icd.json.mount \
   troll-ai.target troll-backup.timer troll-modules.service troll-update-result.service troll-evidence.service troll-sleep.service \
-  troll-safety.socket systemd-pstore.service
+  troll-safety.socket troll-eco-door.socket systemd-pstore.service
 services_decided /t > /tmp/log
 # Trollie opens after login, for every person. GNOME runs underneath.
 chroot /t systemctl --global enable troll-home.service troll-open.socket

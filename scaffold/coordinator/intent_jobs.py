@@ -351,7 +351,10 @@ class IntentJobs:
             if not schedule and recipe:
                 schedule = build_job_schedule(recipe)
             if live and schedule:
-                live.start_job(tid, task["goal"], schedule, str(spec.get("readback_summary") or ""))
+                live.start_job(
+                    tid, task["goal"], schedule, str(spec.get("readback_summary") or ""),
+                    profile_id=pid, generation=gen,
+                )
                 live_started = True
             code_state = None
             live_ctx = {"task_id": tid, "schedule": schedule}
@@ -369,25 +372,13 @@ class IntentJobs:
                 if stop():
                     raise ActionError("This run was interrupted.")
                 if live_started and not is_seq and schedule:
-                    aid = schedule[0]["archetype_id"]
                     live.update_step(
                         tid, 1,
                         status="running",
-                        progress_pct=20,
-                        status_line=f"Building at {schedule[0]['desk_label']} · {schedule[0]['software']}",
+                        progress_pct=0,
+                        status_line=f"Running at {schedule[0]['desk_label']} · {schedule[0]['software']}",
                         log_line=f"Started {schedule[0]['software']} ({schedule[0]['pantheon_seat']})",
                     )
-                    if live.is_watching(aid):
-                        live.update_step(
-                            tid, 1,
-                            status="running",
-                            progress_pct=55,
-                            status_line=f"Streaming live preview · {schedule[0]['software']} (slightly slower while watching)",
-                            log_line="Live desk viewer open — capturing live build preview (slightly slower).",
-                        )
-                        time.sleep(0.12)
-                        if stop():
-                            raise ActionError("This run was interrupted.")
                 with tempfile.TemporaryDirectory(prefix="hx-genie-", suffix="-") as root:
                     graph["agent"]["sandbox_root"] = root
                     report = eg.run(graph, drivers, should_stop=stop)

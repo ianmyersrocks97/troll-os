@@ -153,18 +153,21 @@ def test_live_desk_registry_watch_slowdown_and_artifact_previews(tmp_path: Path)
     w1 = reg.set_watching("light_table", True)
     assert w1["watching"] is True
     assert w1["watch_slowdown_active"] is False
-    assert "slightly slow" in w1["watch_slowdown_note"].lower()
+    assert "step status updates live" in w1["watch_slowdown_note"].lower()
+    assert "10-20%" not in w1["watch_slowdown_note"]
 
     sched = build_job_schedule({
         "version": 1,
         "action": "f18_studio",
         "params": {"studio": "brand", "mode": "do", "inputs": {"name": "Nova", "color": "#23534c"}},
     })
-    reg.start_job("genie-test1", "Brand wordmark", sched, "Summary readback.")
-    running = reg.update_step("genie-test1", 1, status="running", progress_pct=45, status_line="Drawing SVG...", log_line="Step 1 running")
+    reg.start_job("genie-test1", "Brand wordmark", sched, "Summary readback.", profile_id="owner", generation=(1, 0))
+    running = reg.update_step("genie-test1", 1, status="running", progress_pct=0, status_line="Running...", log_line="Step 1 running")
     assert running is not None
     assert running["watch_slowdown_active"] is True
-    assert "slows build progress" in running["watch_slowdown_note"].lower()
+    assert "shares system resources" in running["watch_slowdown_note"].lower()
+    assert "10-20%" not in running["watch_slowdown_note"]
+    assert "intermediate build snapshot" not in running["watch_slowdown_note"].lower()
 
     # Build safe SVG preview from F18 brand JSON output
     brand_json = tmp_path / "studio-brand.json"
@@ -182,11 +185,33 @@ def test_live_desk_registry_watch_slowdown_and_artifact_previews(tmp_path: Path)
     assert done["preview"]["kind"] == "svg"
     reg.finish_job("genie-test1", "done", "Ready · studio-brand.json")
 
-    snap = reg.snapshot()
+    snap = reg.snapshot(profile_id="owner", generation=(1, 0))
     assert snap["desks"]["light_table"]["preview"]["kind"] == "svg"
     assert snap["desks"]["light_table"]["watch_slowdown_active"] is False
-    assert any(e["type"] == "desk_build" and e["event"] == "step_running" for e in events)
-    assert any(e["type"] == "desk_build" and e["event"] == "job_finished" for e in events)
+    # Hub events must be strictly content-free signals (H1).
+    assert events and all(set(e.keys()) == {"type", "event"} and e["type"] == "desk_changed" for e in events)
+    assert "Nova" not in json.dumps(events)
+    assert "Brand wordmark" not in json.dumps(events)
+    assert "Summary readback" not in json.dumps(events)
+
+    # Another profile sees only clean IDLE desks (H1).
+    other = reg.snapshot(profile_id="other-profile", generation=(1, 0))
+    assert other["active_job"] is None
+    assert other["recent_jobs"] == []
+    assert other["desks"]["light_table"]["state"] == "IDLE"
+    assert other["desks"]["light_table"]["preview"] is None
+
+    # clear() bumps epoch so stale updates cannot repopulate state (H1).
+    reg.clear()
+    assert reg.update_step("genie-test1", 1, status="running", progress_pct=50, status_line="stale") is None
+    assert reg.snapshot(profile_id="owner", generation=(1, 0))["recent_jobs"] == []
+
+    # L4: finished jobs are trimmed from _jobs alongside _recent_job_ids.
+    for i in range(20):
+        tid = f"genie-trim-{i}"
+        reg.start_job(tid, f"job {i}", sched, "", profile_id="owner", generation=(1, 0))
+        reg.finish_job(tid, "done", "done")
+    assert len(reg._jobs) <= 12
 
 
 def test_routes_comp_slang_clarify_schedule_and_live_watch_end_to_end(tmp_path: Path):
@@ -312,6 +337,209 @@ def test_routes_comp_slang_clarify_schedule_and_live_watch_end_to_end(tmp_path: 
         lt = live["desks"]["light_table"]
         assert lt["state"] == "DONE"
         assert lt["preview"]["kind"] == "svg"
-        assert any(e.get("desk", {}).get("watch_slowdown_active") is True for e in events)
+        assert all(set(e.keys()) == {"type", "event"} and e["type"] == "desk_changed" for e in events)
+        assert "Nova" not in json.dumps(events)
+        assert "studio-brand.json" not in json.dumps(events)
     finally:
         set_live_registry(None)
+
+
+def test_r14_h1_desks_live_enforces_private_profile_guest_and_worker(tmp_path: Path):
+    from fastapi import HTTPException
+
+    events: list[dict] = []
+    live_desks = LiveDeskRegistry(publish=events.append)
+    set_live_registry(live_desks)
+    state = {"pid": "owner-1", "guest": False, "role": "user", "gen": 1}
+    proposals: dict[str, dict] = {}
+
+    def require_actor(req, _detail):
+        if req.headers.get("X-Role") == "worker":
+            raise HTTPException(403, "worker cannot read private user data")
+
+    def is_guest():
+        return state["guest"]
+
+    def submit_t2(action, effect, why, data_class="P0", payload=None):
+        pid = f"prop-{len(proposals) + 1}"
+        row = {"id": pid, "action": action, "effect": effect, "why": why, "data_class": data_class, "payload": payload}
+        proposals[pid] = row
+        return row
+
+    def confirm_t2(prop_id, action, input_modality="pointer", expected_digest=None):
+        row = proposals.pop(prop_id)
+        return {**row, "confirmed": True, "input_modality": input_modality}
+
+    ctx = {
+        "check_origin": lambda _req: None,
+        "check_token": lambda _req: None,
+        "require_user_actor": require_actor,
+        "is_guest": is_guest,
+        "is_stopped": lambda: False,
+        "active_profile_id": lambda: state["pid"],
+        "state_root": tmp_path,
+        "submit_t2_proposal": submit_t2,
+        "confirm_and_consume_t2_proposal": confirm_t2,
+        "live_desks": live_desks,
+    }
+    app = FastAPI()
+    app.include_router(build_router(ctx))
+    client = TestClient(app)
+    secret_note = "Private rhubarb opal diagnosis 98765"
+
+    try:
+        r_plan = client.post("/api/comp/intent/plan", json={"text": f"Summarize this note: {secret_note}", "data_class": "P0"})
+        assert r_plan.status_code == 200
+        bp = r_plan.json()
+        r_conf = client.post("/api/comp/intent/confirm", json={
+            "proposal_id": bp["t2_proposal"]["id"],
+            "input_modality": "pointer",
+            "plan_sha256": bp["plan_sha256"],
+        })
+        assert r_conf.status_code == 200
+        import time
+        tid = r_conf.json()["task_id"]
+        for _ in range(40):
+            st = client.get(f"/api/comp/intent/jobs/{tid}").json()
+            if st["task"]["state"] in ("done", "failed", "cancelled"):
+                break
+            time.sleep(0.05)
+        assert st["task"]["state"] == "done"
+
+        # Owner sees the private preview.
+        r_owner = client.get("/api/comp/desks/live")
+        assert r_owner.status_code == 200
+        assert secret_note in json.dumps(r_owner.json())
+
+        # Worker token is blocked (403) and hub events never carried the private note.
+        assert client.get("/api/comp/desks/live", headers={"X-Role": "worker"}).status_code == 403
+        assert client.post("/api/comp/desks/bookshelf_nook/watch", json={"watching": True}, headers={"X-Role": "worker"}).status_code == 403
+        assert secret_note not in json.dumps(events)
+
+        # Guest session is blocked (403).
+        state["guest"] = True
+        assert client.get("/api/comp/desks/live").status_code == 403
+        state["guest"] = False
+
+        # Another profile sees only empty IDLE desks, never owner-1's note.
+        state["pid"] = "other-2"
+        r_other = client.get("/api/comp/desks/live")
+        assert r_other.status_code == 200
+        assert secret_note not in json.dumps(r_other.json())
+        assert r_other.json()["active_job"] is None
+    finally:
+        set_live_registry(None)
+
+
+def test_r14_m1_keywords_inside_note_do_not_override_explicit_request(tmp_path: Path):
+    from scaffold.coordinator.sequential_planner import recognize_f18_studio
+
+    cases = [
+        ("Summarize this note: The data shows 10, 20 and 30 units sold across regions.", "summarize_note"),
+        ("Summarize this note: Our brand called Nova uses color #23534c everywhere.", "summarize_note"),
+        ("Create a PDF called Report: the data for May was 10, 20 and 30.", "pdf"),
+    ]
+    for prompt, want_action in cases:
+        assert recognize_f18_studio(prompt) is None, f"F18 hijacked: {prompt}"
+
+    ctx = {
+        "check_origin": lambda _req: None,
+        "check_token": lambda _req: None,
+        "require_user_actor": lambda _req, _d: None,
+        "is_guest": lambda: False,
+        "is_stopped": lambda: False,
+        "active_profile_id": lambda: "owner-1",
+        "state_root": tmp_path,
+        "submit_t2_proposal": lambda action, effect, why, data_class="P0", payload=None: {
+            "id": "p-1", "action": action, "effect": effect, "why": why, "data_class": data_class, "payload": payload,
+        },
+        "confirm_and_consume_t2_proposal": lambda *a, **kw: {},
+    }
+    app = FastAPI()
+    app.include_router(build_router(ctx))
+    client = TestClient(app)
+    for prompt, want_action in cases:
+        r = client.post("/api/comp/intent/plan", json={"text": prompt, "data_class": "P0"})
+        assert r.status_code == 200, (prompt, r.text)
+        body = r.json()
+        assert body["status"] == "planned", (prompt, body)
+        assert body["schedule"][0]["action"] == want_action, (prompt, body["schedule"])
+
+
+def test_r14_m2_slang_preserves_literal_note_and_quoted_title_end_to_end(tmp_path: Path):
+    import time
+
+    # Quoted text before colon must remain untouched.
+    q_norm, _ = normalize_slang('Create a PDF called "My fire logo": hello world')
+    assert '"My fire logo"' in q_norm
+
+    # Narrative prose after colon containing "Next" and "cook up" and "for real" must remain untouched.
+    raw = "yo rundown on this note: Bob was tired. Next he wanted to cook up dinner for real friends."
+    norm, _ = normalize_slang(raw)
+    assert "Bob was tired. Next he wanted to cook up dinner for real friends." in norm
+
+    proposals: dict[str, dict] = {}
+    ctx = {
+        "check_origin": lambda _req: None,
+        "check_token": lambda _req: None,
+        "require_user_actor": lambda _req, _d: None,
+        "is_guest": lambda: False,
+        "is_stopped": lambda: False,
+        "active_profile_id": lambda: "owner-1",
+        "state_root": tmp_path,
+        "submit_t2_proposal": lambda action, effect, why, data_class="P0", payload=None: proposals.setdefault(
+            f"p-{len(proposals)+1}",
+            {"id": f"p-{len(proposals)+1}", "action": action, "effect": effect, "why": why, "data_class": data_class, "payload": payload},
+        ),
+        "confirm_and_consume_t2_proposal": lambda prop_id, action, input_modality="pointer", expected_digest=None: {
+            **proposals.pop(prop_id), "confirmed": True, "input_modality": input_modality,
+        },
+    }
+    app = FastAPI()
+    app.include_router(build_router(ctx))
+    client = TestClient(app)
+
+    r_plan = client.post("/api/comp/intent/plan", json={"text": raw, "data_class": "P0"})
+    assert r_plan.status_code == 200
+    bp = r_plan.json()
+    assert bp["status"] == "planned"
+    r_conf = client.post("/api/comp/intent/confirm", json={
+        "proposal_id": bp["t2_proposal"]["id"],
+        "input_modality": "pointer",
+        "plan_sha256": bp["plan_sha256"],
+    })
+    assert r_conf.status_code == 200
+    tid = r_conf.json()["task_id"]
+    for _ in range(40):
+        st = client.get(f"/api/comp/intent/jobs/{tid}").json()
+        if st["task"]["state"] in ("done", "failed", "cancelled"):
+            break
+        time.sleep(0.05)
+    assert st["task"]["state"] == "done"
+    out = client.get(f"/api/comp/intent/jobs/{tid}/output").text
+    assert "Next he wanted to cook up dinner for real friends." in out
+
+
+def test_r14_l8_dialogue_token_expiry_and_round_cap():
+    secret = b"k" * 32
+    expired = make_dialogue_token(
+        secret, "adult-1", (1, 0),
+        original_text="yo thing",
+        history=[],
+        round_num=2,
+        partial_summary="Need detail",
+        ttl_seconds=-10,
+    )
+    with pytest.raises(ValueError, match="expired"):
+        verify_dialogue_token(expired, secret, "adult-1", (1, 0))
+
+    capped = build_clarification_reply(
+        original_text="yo thing",
+        latest_text="still dunno",
+        prior_history=[{"q": "q", "a": "a"}] * 7,
+        round_num=8,
+        secret=secret, pid="adult-1", gen=(1, 0),
+        router=None,
+    )
+    assert capped["status"] == "needs_input"
+    assert capped["clarification"] is None

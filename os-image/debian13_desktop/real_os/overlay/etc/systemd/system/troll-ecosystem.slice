@@ -1,0 +1,9 @@
+# Dedicated core infrastructure slice for Troll OS Closed Home Ecosystem (Vaultwarden, Pocket ID, DNS, Syncthing, Home Assistant).
+# Sibling of troll-ai.slice so global STOP does not cut physical home infrastructure (heating/locks) or password vault.
+[Unit]
+Description=Troll OS Home Ecosystem (core infrastructure slice)
+
+[Slice]
+CPUWeight=50
+MemoryHigh=4G
+MemoryMax=8G

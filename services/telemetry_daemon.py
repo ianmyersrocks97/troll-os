@@ -231,6 +231,28 @@ def clamp(v: float, lo: float, hi: float) -> float:
     return max(lo, min(hi, v))
 
 
+def detect_power_throttle(gpu: dict | None) -> dict[str, Any]:
+    """Detect NVIDIA P5/P7/P8 stuck low-power throttling ONLY during active GPU compute/inference.
+
+    Normal idle (e.g. RTX 5070 Ti at P8 ~21 W with low GPU load) is never flagged.
+    """
+    if not gpu:
+        return {"throttled": False, "pstate": None, "power_w": None, "note": ""}
+    pstate = gpu.get("pstate")
+    power_w = gpu.get("power_w")
+    load = gpu.get("load")
+    active = isinstance(load, (int, float)) and load >= 35
+    stuck_pstate = isinstance(pstate, int) and 5 <= pstate <= 15
+    low_power = isinstance(power_w, (int, float)) and power_w <= 25.0
+    throttled = bool(active and stuck_pstate and low_power)
+    note = (
+        f"NVIDIA GPU appears power-throttled at P{pstate} ({power_w:.1f} W) during {load}% load; "
+        "check persistence mode / driver power management."
+        if throttled else ""
+    )
+    return {"throttled": throttled, "pstate": pstate, "power_w": power_w, "note": note}
+
+
 def payload(
     gpu: dict | None,
     ram_free: float,
@@ -251,6 +273,13 @@ def payload(
             vram_used_gb=round(used / GIB, 2), vram_total_gb=round(total / GIB, 2), load_pct=gpu["load"], temp_c=temp,
             arcane_heat=None if temp is None else round(clamp((temp - 40) / 45, 0, 1), 3),   # 40 °C cold, 85 °C white hot
             escalation_tier=escalation(used, total, prev_mode=prev_mode), vram_governor_mode=mode)
+        if "pstate" in gpu or "power_w" in gpu:
+            pt = detect_power_throttle(gpu)
+            card["pstate"] = pt["pstate"]
+            card["power_w"] = pt["power_w"]
+            card["power_throttled"] = pt["throttled"]
+            if pt["note"]:
+                card["power_throttle_note"] = pt["note"]
     most = int(clamp(ram_free // (GIB_PER_BOT * GIB), 1, MOST_BOTS))
     return {
         "type": "telemetry",
@@ -289,10 +318,13 @@ class Card:
             except nv.NVMLError:
                 return None
 
+        power_mw = optional(lambda: nv.nvmlDeviceGetPowerUsage(card))
         return {
             "used": memory.used, "total": memory.total,
             "load": optional(lambda: nv.nvmlDeviceGetUtilizationRates(card).gpu),
             "temp": optional(lambda: nv.nvmlDeviceGetTemperature(card, nv.NVML_TEMPERATURE_GPU)),
+            "pstate": optional(lambda: nv.nvmlDeviceGetPerformanceState(card)),
+            "power_w": None if power_mw is None else round(power_mw / 1000.0, 1),
         }
 
 

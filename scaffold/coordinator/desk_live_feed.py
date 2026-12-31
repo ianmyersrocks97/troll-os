@@ -2,8 +2,8 @@
 
 Maps every specialist action (desk, studio, F18 profession, HIVE operation, creator engine)
 to its Sandbox 3D desk archetype, responsible Pantheon seat, and exact local software/engine.
-Streams live per-desk build state and intermediate artifact previews over SSE while honestly
-signaling when live viewing introduces preview-capture overhead.
+Streams per-desk build state and completed step previews while honestly signaling resource sharing
+when the 3D desk view stays open alongside local builds.
 """
 from __future__ import annotations
 
@@ -251,38 +251,95 @@ def build_artifact_preview(path: Path) -> dict[str, Any]:
             "summary": f"Output ready ({len(raw):,} bytes)"}
 
 
+def _norm_gen(gen: Any) -> Any:
+    return tuple(gen) if isinstance(gen, list) else gen
+
+
+def _blank_desk(aid: str) -> dict[str, Any]:
+    meta = DESK_CATALOG[aid]
+    return {
+        "archetype_id": aid,
+        "desk_label": meta["label"],
+        "pantheon_seat": meta["seat"],
+        "pantheon_role": meta["role"],
+        "verb": meta["verb"],
+        "profile_id": None,
+        "generation": None,
+        "state": "IDLE",
+        "watching": False,
+        "watch_slowdown_active": False,
+        "watch_slowdown_note": "",
+        "active_job_id": None,
+        "software": None,
+        "step": None,
+        "step_total": None,
+        "progress_pct": 0,
+        "status_line": "Standing by for a local job.",
+        "preview": None,
+        "log_lines": [],
+        "updated_at": 0.0,
+    }
+
+
+def _public_desk(desk: dict[str, Any]) -> dict[str, Any]:
+    copy = json.loads(json.dumps(desk))
+    copy.pop("profile_id", None)
+    copy.pop("generation", None)
+    return copy
+
+
+def _public_job(job: dict[str, Any]) -> dict[str, Any]:
+    copy = json.loads(json.dumps(job))
+    copy.pop("profile_id", None)
+    copy.pop("generation", None)
+    copy.pop("epoch", None)
+    return copy
+
+
+def _watch_note(desk_label: str, *, watching: bool, active: bool) -> str:
+    if not watching:
+        return ""
+    if active:
+        return (
+            f"Desk view is open on {desk_label} — completed step previews and thumbnails render as each step finishes. "
+            "Keeping the 3D view open shares system resources with local builds; close or switch to Headless for maximum speed."
+        )
+    return (
+        f"Watching {desk_label}. Step status updates live while running, and output previews appear as each step completes."
+    )
+
+
 class LiveDeskRegistry:
-    """Tracks live build progress, previews, schedule assignments, and active desk watchers."""
+    """Tracks per-profile build progress, previews, schedule assignments, and active desk watchers."""
 
     def __init__(self, publish: Callable[[dict[str, Any]], None] | None = None) -> None:
         self._lock = threading.Lock()
         self._publish = publish or (lambda _ev: None)
+        self._epoch = 0
         self._watchers: set[str] = set()
-        self._desks: dict[str, dict[str, Any]] = {
-            aid: {
-                "archetype_id": aid,
-                "desk_label": meta["label"],
-                "pantheon_seat": meta["seat"],
-                "pantheon_role": meta["role"],
-                "verb": meta["verb"],
-                "state": "IDLE",
-                "watching": False,
-                "watch_slowdown_active": False,
-                "watch_slowdown_note": "",
-                "active_job_id": None,
-                "software": None,
-                "step": None,
-                "step_total": None,
-                "progress_pct": 0,
-                "status_line": "Standing by for a local job.",
-                "preview": None,
-                "log_lines": [],
-                "updated_at": 0.0,
-            }
-            for aid, meta in DESK_CATALOG.items()
-        }
+        self._desks: dict[str, dict[str, Any]] = {aid: _blank_desk(aid) for aid in DESK_CATALOG}
         self._jobs: dict[str, dict[str, Any]] = {}
         self._recent_job_ids: list[str] = []
+
+    def _emit_changed(self, event: str) -> None:
+        # Hub broadcasts are strictly content-free signals; clients re-read private /api/comp/desks/live.
+        self._publish({"type": "desk_changed", "event": event})
+
+    def _matches(self, entry: dict[str, Any], profile_id: str | None, generation: Any) -> bool:
+        if entry.get("profile_id") != profile_id:
+            return False
+        if generation is not None and _norm_gen(entry.get("generation")) != _norm_gen(generation):
+            return False
+        return True
+
+    def clear(self) -> None:
+        with self._lock:
+            self._epoch += 1
+            self._watchers.clear()
+            self._jobs.clear()
+            self._recent_job_ids.clear()
+            self._desks = {aid: _blank_desk(aid) for aid in DESK_CATALOG}
+        self._emit_changed("cleared")
 
     def is_watching(self, archetype_id: str | None = None) -> bool:
         with self._lock:
@@ -290,7 +347,14 @@ class LiveDeskRegistry:
                 return bool(self._watchers)
             return archetype_id in self._watchers
 
-    def set_watching(self, archetype_id: str, watching: bool) -> dict[str, Any]:
+    def set_watching(
+        self,
+        archetype_id: str,
+        watching: bool,
+        *,
+        profile_id: str | None = None,
+        generation: Any = None,
+    ) -> dict[str, Any]:
         if archetype_id not in self._desks:
             raise KeyError(f"Unknown desk '{archetype_id}'")
         with self._lock:
@@ -299,27 +363,51 @@ class LiveDeskRegistry:
             else:
                 self._watchers.discard(archetype_id)
             desk = self._desks[archetype_id]
-            desk["watching"] = watching
-            busy = desk["state"] == "RUNNING" or any(j["state"] == "running" for j in self._jobs.values())
-            desk["watch_slowdown_active"] = bool(watching and busy)
-            desk["watch_slowdown_note"] = (
-                f"Live desk preview is open on {desk['desk_label']} — streaming live build snapshots "
-                "slows build progress slightly (~10-20%). Close preview any time for full speed."
-                if desk["watch_slowdown_active"]
-                else (
-                    f"Watching {desk['desk_label']}. When a build runs here, live preview streaming will slightly slow progress so you can watch it assemble."
-                    if watching else ""
+            in_scope = desk.get("profile_id") is None or self._matches(desk, profile_id, generation)
+            if in_scope:
+                desk["watching"] = watching
+                busy = desk["state"] == "RUNNING" or any(
+                    j["state"] == "running" and self._matches(j, profile_id, generation)
+                    for j in self._jobs.values()
                 )
-            )
-            snap = dict(desk)
-        self._publish({"type": "desk_build", "event": "watch_changed", "desk": snap})
+                desk["watch_slowdown_active"] = bool(watching and busy)
+                desk["watch_slowdown_note"] = _watch_note(
+                    desk["desk_label"], watching=watching, active=desk["watch_slowdown_active"],
+                )
+                snap = _public_desk(desk)
+            else:
+                blank = _blank_desk(archetype_id)
+                blank["watching"] = watching
+                busy = any(
+                    j["state"] == "running" and self._matches(j, profile_id, generation)
+                    for j in self._jobs.values()
+                )
+                blank["watch_slowdown_active"] = bool(watching and busy)
+                blank["watch_slowdown_note"] = _watch_note(
+                    blank["desk_label"], watching=watching, active=blank["watch_slowdown_active"],
+                )
+                snap = _public_desk(blank)
+        self._emit_changed("watch_changed")
         return snap
 
-    def start_job(self, task_id: str, goal: str, schedule: list[dict[str, Any]], readback: str = "") -> dict[str, Any]:
+    def start_job(
+        self,
+        task_id: str,
+        goal: str,
+        schedule: list[dict[str, Any]],
+        readback: str = "",
+        *,
+        profile_id: str | None = None,
+        generation: Any = None,
+    ) -> dict[str, Any]:
         now = time.time()
+        norm_gen = _norm_gen(generation)
         with self._lock:
             job = {
                 "task_id": task_id,
+                "profile_id": profile_id,
+                "generation": norm_gen,
+                "epoch": self._epoch,
                 "goal": goal,
                 "readback_summary": readback,
                 "state": "running",
@@ -331,19 +419,19 @@ class LiveDeskRegistry:
             }
             self._jobs[task_id] = job
             self._recent_job_ids = ([task_id] + [j for j in self._recent_job_ids if j != task_id])[:12]
+            keep = set(self._recent_job_ids)
+            for jid in list(self._jobs):
+                if jid not in keep and self._jobs[jid].get("state") != "running":
+                    del self._jobs[jid]
             for s in job["schedule"]:
                 d = self._desks[s["archetype_id"]]
                 if d["state"] != "RUNNING":
+                    d["profile_id"] = profile_id
+                    d["generation"] = norm_gen
                     d["status_line"] = f"Scheduled Step {s['step']}/{len(schedule)}: {s['software']}"
                     d["updated_at"] = now
-            ev_job = json.loads(json.dumps(job))
-        self._publish({
-            "type": "desk_build",
-            "event": "job_started",
-            "task_id": task_id,
-            "job": ev_job,
-            "message": f"Started {len(schedule)}-step plan: " + " -> ".join(f"{s['desk_label']} ({s['software']})" for s in schedule[:4]),
-        })
+            ev_job = _public_job(job)
+        self._emit_changed("job_started")
         return ev_job
 
     def update_step(
@@ -360,7 +448,7 @@ class LiveDeskRegistry:
         now = time.time()
         with self._lock:
             job = self._jobs.get(task_id)
-            if not job or not 1 <= step_num <= len(job["schedule"]):
+            if not job or job.get("epoch") != self._epoch or not 1 <= step_num <= len(job["schedule"]):
                 return None
             step = job["schedule"][step_num - 1]
             step["status"] = status
@@ -368,6 +456,8 @@ class LiveDeskRegistry:
             job["updated_at"] = now
             aid = step["archetype_id"]
             desk = self._desks[aid]
+            desk["profile_id"] = job["profile_id"]
+            desk["generation"] = job["generation"]
             desk["state"] = {"running": "RUNNING", "done": "DONE", "failed": "WAITING_FOR_USER", "cancelled": "IDLE"}.get(status, "RUNNING")
             desk["active_job_id"] = task_id
             desk["software"] = step["software"]
@@ -379,33 +469,23 @@ class LiveDeskRegistry:
             watching = aid in self._watchers
             desk["watching"] = watching
             desk["watch_slowdown_active"] = bool(watching and status == "running")
-            desk["watch_slowdown_note"] = (
-                f"Live desk preview is open on {desk['desk_label']} — streaming live build snapshots "
-                "slows build progress slightly (~10-20%). Close preview any time for full speed."
-                if desk["watch_slowdown_active"] else ""
+            desk["watch_slowdown_note"] = _watch_note(
+                desk["desk_label"], watching=watching, active=desk["watch_slowdown_active"],
             )
             if preview is not None:
                 desk["preview"] = preview
                 step["preview_summary"] = preview.get("summary") or preview.get("filename")
             if log_line:
                 desk["log_lines"] = (desk["log_lines"] + [f"[{time.strftime('%H:%M:%S')}] {log_line}"])[-24:]
-            snap = dict(desk)
-            ev_job = json.loads(json.dumps(job))
-        self._publish({
-            "type": "desk_build",
-            "event": f"step_{status}",
-            "task_id": task_id,
-            "step": step_num,
-            "desk": snap,
-            "job": ev_job,
-        })
+            snap = _public_desk(desk)
+        self._emit_changed(f"step_{status}")
         return snap
 
     def finish_job(self, task_id: str, state: str, message: str) -> None:
         now = time.time()
         with self._lock:
             job = self._jobs.get(task_id)
-            if not job:
+            if not job or job.get("epoch") != self._epoch:
                 return
             job["state"] = state
             job["updated_at"] = now
@@ -414,31 +494,45 @@ class LiveDeskRegistry:
                 d = self._desks[s["archetype_id"]]
                 if d.get("active_job_id") == task_id:
                     d["watch_slowdown_active"] = False
-                    d["watch_slowdown_note"] = ""
+                    d["watch_slowdown_note"] = _watch_note(d["desk_label"], watching=bool(d.get("watching")), active=False)
                     if state == "done" and d["state"] == "RUNNING":
                         d["state"] = "DONE"
                         d["progress_pct"] = 100
                     elif state in ("failed", "cancelled") and d["state"] == "RUNNING":
                         d["state"] = "WAITING_FOR_USER" if state == "failed" else "IDLE"
                     d["updated_at"] = now
-            ev_job = json.loads(json.dumps(job))
-        self._publish({
-            "type": "desk_build",
-            "event": "job_finished",
-            "task_id": task_id,
-            "state": state,
-            "message": message,
-            "job": ev_job,
-        })
+        self._emit_changed("job_finished")
 
-    def snapshot(self) -> dict[str, Any]:
+    def snapshot(
+        self,
+        *,
+        profile_id: str | None = None,
+        generation: Any = None,
+        gpu_lease_active: bool | None = None,
+    ) -> dict[str, Any]:
+        from scaffold.gateway import local_llm_fallback
+
+        lease_on = local_llm_fallback.is_gpu_lease_active() if gpu_lease_active is None else bool(gpu_lease_active)
         with self._lock:
-            jobs = [json.loads(json.dumps(self._jobs[jid])) for jid in self._recent_job_ids if jid in self._jobs]
+            jobs = [
+                _public_job(self._jobs[jid])
+                for jid in self._recent_job_ids
+                if jid in self._jobs and self._matches(self._jobs[jid], profile_id, generation)
+            ]
             active = next((j for j in jobs if j["state"] == "running"), jobs[0] if jobs else None)
-            desks = {k: json.loads(json.dumps(v)) for k, v in self._desks.items()}
+            desks: dict[str, dict[str, Any]] = {}
+            for aid, d in self._desks.items():
+                if self._matches(d, profile_id, generation):
+                    desks[aid] = _public_desk(d)
+                else:
+                    blank = _blank_desk(aid)
+                    blank["watching"] = aid in self._watchers and d.get("profile_id") is None
+                    blank["watch_slowdown_note"] = _watch_note(blank["desk_label"], watching=blank["watching"], active=False)
+                    desks[aid] = _public_desk(blank)
             return {
                 "ok": True,
-                "watching_desks": sorted(self._watchers),
+                "gpu_lease_active": lease_on,
+                "watching_desks": sorted(aid for aid in self._watchers if desks[aid]["watching"]),
                 "any_watch_slowdown": any(d["watch_slowdown_active"] for d in desks.values()),
                 "active_job": active,
                 "recent_jobs": jobs[:6],

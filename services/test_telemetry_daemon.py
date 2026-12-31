@@ -304,3 +304,19 @@ def test_governor_hysteresis_and_escalation_parity(tmp_path):
     assert (m3["vram_governor_mode"], m3["escalation_tier"]) == (None, 0)
     m4 = d.sample()["gpu"]
     assert (m4["vram_governor_mode"], m4["escalation_tier"]) == ("PRESSURE", 3)
+
+
+def test_nvidia_power_state_watchdog_only_alerts_during_active_load():
+    # Normal RTX 5070 Ti idle (P8 ~21 W, low load): never alerts.
+    idle = t.payload({"used": 5 * G, "total": 16 * G, "load": 4, "temp": 44, "pstate": 8, "power_w": 21.0}, 32 * G, 10, 50, 0)["gpu"]
+    assert idle["pstate"] == 8 and idle["power_w"] == 21.0 and idle["power_throttled"] is False
+    assert "power_throttle_note" not in idle
+
+    # Normal active inference (P0/P2, high power): never alerts.
+    active_ok = t.payload({"used": 10 * G, "total": 16 * G, "load": 92, "temp": 66, "pstate": 0, "power_w": 185.0}, 32 * G, 25, 50, 1)["gpu"]
+    assert active_ok["power_throttled"] is False
+
+    # Stuck P5/P7 low-power state (~14 W) during active inference (>=35% load): alerts clearly.
+    stuck = t.payload({"used": 10 * G, "total": 16 * G, "load": 78, "temp": 48, "pstate": 7, "power_w": 14.2}, 32 * G, 20, 50, 1)["gpu"]
+    assert stuck["power_throttled"] is True
+    assert "P7" in stuck["power_throttle_note"] and "14.2 W" in stuck["power_throttle_note"]

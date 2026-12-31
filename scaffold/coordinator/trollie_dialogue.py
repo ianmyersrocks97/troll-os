@@ -14,6 +14,7 @@ import hashlib
 import hmac
 import json
 import re
+import time
 from typing import Any
 
 from scaffold.coordinator.operation_intent import command_only
@@ -21,6 +22,7 @@ from scaffold.coordinator.operation_intent import command_only
 HANDSFREE_LEVEL = "H1"
 DATA_CLASS_MAX = "P0"
 MAX_CLARIFY_ROUNDS = 8
+TOKEN_TTL_SECONDS = 900
 
 _ABORT_RE = re.compile(
     r"^(?:never ?mind|nvm|forget it|cancel|stop|abort|nah|nope|nothing|drop it|skip it|leave it)[.!?\s]*$",
@@ -87,6 +89,17 @@ SLANG_INTERPRET_SCHEMA: dict[str, Any] = {
 }
 
 
+_IMPERATIVE_CHAIN_RE = re.compile(
+    r"(?:(?<=[.!?])\s+|\s+)(?:and then|then|followed by|afterwards?)\s+"
+    r"(?=(?:reconcil\w*|check\s+(?:my|the)\s+(?:bread|paper|cheddar|bankroll|cashflow|finances|books|ledger)|"
+    r"balance|audit|create|make|export|save|generate|build|slap|throw|put|drop|pack|turn|pdf|"
+    r"summari[sz]\w*|prepare|compare|draw|sketch|compose|calculate|what\s+is|run|use\s+|"
+    r"brand\b|cad\b|data\s+stats|studio\b|profession\b|project\s+schedule|"
+    r"cook\s+up|whip\s+up|hook\s+me\s+up|drop\s+me|crunch|peep)\b)",
+    re.I,
+)
+
+
 def _rewrite_segment(seg: str) -> str:
     """Apply slang normalization to a non-quoted, non-payload command segment."""
     out = seg.strip()
@@ -98,6 +111,24 @@ def _rewrite_segment(seg: str) -> str:
     return out
 
 
+def _rewrite_unquoted(seg: str) -> str:
+    """Rewrite slang only outside double-quoted or smart-quoted literal spans."""
+    parts = re.split(r'("[^"]*"|“[^”]*”)', seg)
+    out: list[str] = []
+    for p in parts:
+        if not p:
+            continue
+        if p.startswith(('"', "“")) and len(p) >= 2:
+            out.append(p)
+        else:
+            rw = _rewrite_segment(p)
+            if rw:
+                out.append(rw)
+    rebuilt = " ".join(out)
+    rebuilt = re.sub(r"\s+([.,!?;:])", r"\1", rebuilt)
+    return re.sub(r"\s{2,}", " ", rebuilt).strip()
+
+
 def normalize_slang(text: str) -> tuple[str, bool]:
     """Translate casual/slang phrasing to clean English while preserving quoted strings & colon payloads.
 
@@ -107,25 +138,20 @@ def normalize_slang(text: str) -> tuple[str, bool]:
         return text, False
     raw = text.strip()
     # Split on the first colon if it introduces literal text (like "yo rundown on this note: <literal>. Then ..."),
-    # keeping literal note body verbatim while normalizing the command head and any chained clauses after it.
+    # keeping literal note body verbatim while normalizing only the unquoted command head and imperative chained clauses.
     if ":" in raw:
         head, _, tail = raw.partition(":")
-        # Look for a chained clause boundary inside tail ("Then ...", "and then ...").
-        chain_m = re.search(r"(\s+(?:and then|then|next|followed by|afterwards?)\b.+)$", tail, re.I)
+        norm_head = _rewrite_unquoted(head)
+        chain_m = _IMPERATIVE_CHAIN_RE.search(tail)
         if chain_m:
-            literal_part = tail[:chain_m.start()]
+            literal_part = tail[:chain_m.start()].rstrip()
             chain_part = tail[chain_m.start():]
-            norm_head = _rewrite_segment(head)
-            norm_chain = _rewrite_segment(chain_part)
-            rebuilt = f"{norm_head}: {literal_part.strip()} {norm_chain}".strip()
+            norm_chain = _rewrite_unquoted(chain_part)
+            rebuilt = f"{norm_head}: {literal_part.strip()} {norm_chain}".strip() if literal_part.strip() else f"{norm_head}: {norm_chain}".strip()
         else:
-            norm_head = _rewrite_segment(head)
             rebuilt = f"{norm_head}: {tail.strip()}".strip()
     else:
-        # Preserve double-quoted or smart-quoted strings verbatim.
-        parts = re.split(r'("[^"]*"|“[^”]*”)', raw)
-        rebuilt_parts = [p if (p.startswith(('"', "“")) and len(p) >= 2) else _rewrite_segment(p) for p in parts]
-        rebuilt = re.sub(r"\s{2,}", " ", " ".join(p for p in rebuilt_parts if p)).strip()
+        rebuilt = _rewrite_unquoted(raw)
 
     changed = rebuilt.casefold() != raw.casefold()
     return rebuilt, changed
@@ -222,6 +248,7 @@ def make_dialogue_token(
     history: list[dict[str, str]],
     round_num: int,
     partial_summary: str,
+    ttl_seconds: int = TOKEN_TTL_SECONDS,
 ) -> dict[str, Any]:
     core = {
         "kind": "trollie_dialogue_v1",
@@ -229,6 +256,7 @@ def make_dialogue_token(
         "history": history[-MAX_CLARIFY_ROUNDS:],
         "round": int(round_num),
         "partial_summary": partial_summary[:320],
+        "exp": int(time.time()) + int(ttl_seconds),
     }
     return {**core, "sig": _sign_session(secret, pid, gen, core)}
 
@@ -245,14 +273,18 @@ def verify_dialogue_token(raw: Any, secret: bytes, pid: str, gen: Any) -> dict[s
         "history": raw.get("history"),
         "round": raw.get("round"),
         "partial_summary": raw.get("partial_summary"),
+        "exp": raw.get("exp"),
     }
     if (not isinstance(core["original_text"], str) or not isinstance(core["history"], list)
             or not isinstance(core["round"], int) or not 1 <= core["round"] <= MAX_CLARIFY_ROUNDS
-            or not isinstance(core["partial_summary"], str)):
+            or not isinstance(core["partial_summary"], str)
+            or not isinstance(core["exp"], int) or isinstance(core["exp"], bool)):
         raise ValueError("Malformed clarification session.")
     expected = _sign_session(secret, pid, gen, core)
     if not hmac.compare_digest(expected, sig):
         raise ValueError("Clarification session expired or does not match active profile.")
+    if core["exp"] < int(time.time()):
+        raise ValueError("Clarification session expired.")
     return core
 
 
@@ -377,15 +409,25 @@ def build_clarification_reply(
         ]
 
     if round_num >= MAX_CLARIFY_ROUNDS:
-        summary = "We went back and forth a few times and I still want to make sure I don't guess wrong."
-        question = "Pick one of the starter formats below or type 'cancel' to start fresh."
+        summary = "We reached the clarification limit for this thread, so I stopped without running anything."
+        question = "Start a fresh request with one of the example formats when you're ready."
+        return {
+            "status": "needs_input",
+            "requires_approval": False,
+            "why_line": f"{summary} {question}".strip(),
+            "readback_summary": summary,
+            "clarifying_question": question,
+            "clarification_round": round_num,
+            "clarification": None,
+            "model_calls": model_calls,
+        }
 
     next_history = [*prior_history, {"q": question, "a": ""}]
     token = make_dialogue_token(
         secret, pid, gen,
         original_text=original_text,
         history=next_history,
-        round_num=min(round_num + 1, MAX_CLARIFY_ROUNDS),
+        round_num=round_num + 1,
         partial_summary=summary,
     )
     why = f"{summary} {question}".strip()

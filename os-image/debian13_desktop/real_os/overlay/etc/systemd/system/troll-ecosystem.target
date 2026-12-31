@@ -1,0 +1,4 @@
+[Unit]
+Description=Troll OS Home Ecosystem (activated only after T2 First-Boot tier provisioning)
+ConditionPathExists=/var/lib/hive-ecosystem/tier.json
+After=network-online.target

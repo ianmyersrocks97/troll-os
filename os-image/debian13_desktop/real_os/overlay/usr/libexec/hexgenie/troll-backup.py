@@ -42,12 +42,16 @@ import troll_safe as safe
 RUN = "/run/troll-backup"
 FOLDER = "Troll OS Backup"
 PARTS = ("home", "hexgenie", "system/etc/upper", "system/var/upper")     # inside the storage partition
+# Optional parts introduced later (such as Closed Home Ecosystem): backed up & restored when present,
+# never required on older pre-ecosystem backups so old restores never fail as "not complete".
+OPTIONAL_PARTS = ("hive-ecosystem",)
 # Where programs open the same files. For a database that matters: on an overlay a lock is only seen by who came the same way.
-LIVE = dict(zip(PARTS, ("/home", "/var/lib/hexgenie", "/etc", "/var")))
+LIVE = {**dict(zip(PARTS, ("/home", "/var/lib/hexgenie", "/etc", "/var"))), "hive-ecosystem": "/var/lib/hive-ecosystem"}
 # Left out: what can be downloaded or made again, and what belongs to this one PC and its own keys.
 LEAVE_OUT = ("*.gguf", "*.safetensors", "*.onnx", "*.ggml", "{s}/home/*/.cache", "{s}/home/*/.local/share/Trash",
              "{s}/home/*/.local/share/flatpak", "{s}/home/*/.local/share/containers", "{s}/home/*/.var/app/*/cache",
              "{s}/home/lost+found", "{s}/hexgenie/STOP*", "{s}/hexgenie/rauc.status", "{s}/system/etc/upper/machine-id",
+             "{s}/hive-ecosystem/containers", "{s}/hive-ecosystem/media",
              *("{s}/system/var/upper/" + p for p in ("cache", "tmp", "log/journal", "lib/flatpak", "lib/containers", "lib/systemd",
                "lib/troll-scout", "lib/troll-os/backup", "lib/troll-os/signing", "lib/troll-os/STOP", "lib/troll-os/update.json",
                "lib/troll-os/graphics.json")))
@@ -585,7 +589,8 @@ class Backup:
         self.staging.mkdir(mode=0o700)
         (self.staging / "canary").write_bytes(self.canary)
         bad = []
-        for part in PARTS:
+        active_parts = (*PARTS, *(p for p in OPTIONAL_PARTS if os.path.isdir(os.path.join(self.state, p))))
+        for part in active_parts:
             end = time.monotonic() + COPIES_MOST          # each its own, so nobody's files in /home use up the time for the AI's
             # Not where nothing is backed up either, so never copies of the copies.
             for src in databases(os.path.join(self.state, part), {str(self.staging), *(e.format(s=self.state) for e in LEAVE_OUT)}):
@@ -683,9 +688,10 @@ class Backup:
             raise Trouble("The storage of this PC does not look right, so nothing was backed up.")
         try:
             unsafe = self.stage()
+            active_parts = (*PARTS, *(p for p in OPTIONAL_PARTS if os.path.isdir(os.path.join(self.state, p))))
             rows = store.rows("backup", "--tag", UNCHECKED, "--host", "troll", "--one-file-system", "--exclude-caches",
                               *[x for e in LEAVE_OUT for x in ("--exclude", e.format(s=self.state))],
-                              *[os.path.join(self.state, p) for p in PARTS], self.staging, ok=(0, 3), watch=watch)
+                              *[os.path.join(self.state, p) for p in active_parts], self.staging, ok=(0, 3), watch=watch)
             done = next((r for r in rows if r.get("message_type") == "summary"), {})
             skipped = max(sum(r.get("message_type") == "error" for r in rows), int(store.code == 3))
             if not done.get("snapshot_id"):
@@ -843,8 +849,11 @@ def finish_restore(state, undo=False):
         return None
     aside, part = os.path.join(state, row["aside"]), os.path.join(state, "restore.part")
     there = os.path.lexists
-    for p in PARTS:
+    for p in (*PARTS, *OPTIONAL_PARTS):
+        required = p in PARTS
         here, old, new = os.path.join(state, p), os.path.join(aside, p), os.path.join(part, "all", p)
+        if not required and not (there(here) or there(old) or there(new)):
+            continue
         if there(here) and there(old) and there(new):         # made by something else in between: kept, but not in the way
             n = next(n for n in range(1, 1000) if not there(os.path.join(aside, f"between-{n}", p)))
             move(here, os.path.join(aside, f"between-{n}", p))
@@ -857,7 +866,7 @@ def finish_restore(state, undo=False):
             if there(here):
                 move(here, old)
             move(new, here)
-        if not there(here):
+        if required and not there(here):
             raise Trouble("A part of the storage is missing. Nothing was deleted. Ask for help before you change anything.")
     for d in ("etc", "var"):                                                 # the layer's scratch folder belongs to the old layer
         shutil.rmtree(os.path.join(state, "system", d, "work"), ignore_errors=True)

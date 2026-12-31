@@ -194,25 +194,31 @@ def lease(engine, stop):
             if (sample["total_mib"] < need or
                     big_model.available_commit() < creator.COMMIT_GIB[engine] << 30):
                 raise Blocked(creator.ERRORS["memory"])
-            # Pre-yield Sandbox WebGL2 context and evict resident llama-swap (:8080) if needed
-            # so a heavy creator engine does not collide with the live 3D sandbox or 3B model.
+            # Confirm the lease is allowed BEFORE yielding the Sandbox or evicting llama-swap (:8080).
+            rows = inventory(engine)
+            if rows != [] and not vram.restorable(rows):
+                raise Blocked(creator.ERRORS["busy"])
             local_llm_fallback.notify_gpu_lease("requested", engine=engine, need_mib=need)
             lease_notified = True
             try:
+                recheck_inventory = False
                 if sample["free_mib"] < need and local_llm_fallback.loopback_port_open(vram.SWAP_BASE):
                     try:
                         vram.unload_llama_swap()
                         sample = vram._wait_for_free(need, timeout=10.0)
+                        recheck_inventory = True
                     except (OSError, RuntimeError, PermissionError):
                         pass
                 elif sample["free_mib"] < need + 1024:
                     # Brief settle window for the Sandbox to release its WebGL2 context after SSE pre-yield.
                     time.sleep(0.35)
                     sample = vram.sample_vram_mib()
-                rows = inventory(engine)
+                    recheck_inventory = True
+                if recheck_inventory:
+                    rows = inventory(engine)
+                    if rows != [] and not vram.restorable(rows):
+                        raise Blocked(creator.ERRORS["busy"])
                 if rows == [] and sample["free_mib"] < need:
-                    raise Blocked(creator.ERRORS["busy"])
-                if rows != [] and not vram.restorable(rows):
                     raise Blocked(creator.ERRORS["busy"])
                 path = media_lane._data_dir() / media_lane.GPU_STATE
                 state = _identity(engine, uuid.uuid4().hex, bool(rows))
