@@ -80,6 +80,7 @@ _ASSIGNMENT_RE = re.compile(
 )
 
 _MAX_FILE_BYTES = 2 << 20
+DEFAULT_MAX_SCANNED_LINES = 200_000
 
 
 @dataclass(frozen=True)
@@ -123,16 +124,29 @@ def _looks_like_placeholder(value: str) -> bool:
     return False
 
 
-def scan_text(
+def scan_text_bounded(
     text: str,
     *,
     source: str = "<text>",
     entropy_threshold: float = 3.5,
     honor_ignore_markers: bool = True,
-) -> list[SecretFinding]:
-    """Scan a UTF-8 text buffer line-by-line in O(n) time using a bytearray coverage mask."""
+    max_lines: int | None = DEFAULT_MAX_SCANNED_LINES,
+) -> tuple[list[SecretFinding], bool]:
+    """Scan a UTF-8 text buffer line-by-line in O(n) time, skipping blank lines and capping scanned non-empty lines.
+
+    Returns `(findings, truncated)` so callers handling large untrusted payloads (e.g. 25 MiB LAN Drop)
+    know honestly if scanning hit `max_lines`.
+    """
     findings: list[SecretFinding] = []
+    scanned_nonempty = 0
+    truncated = False
     for lineno, line in enumerate(text.splitlines(), start=1):
+        if not line or line.isspace():
+            continue
+        if max_lines is not None and scanned_nonempty >= max_lines:
+            truncated = True
+            break
+        scanned_nonempty += 1
         if honor_ignore_markers and ("secret-scan: ignore" in line or "noqa: secret" in line):
             continue
         covered = bytearray(len(line))
@@ -174,26 +188,68 @@ def scan_text(
                         entropy=round(ent, 2),
                     )
                 )
+    return findings, truncated
+
+
+def scan_text(
+    text: str,
+    *,
+    source: str = "<text>",
+    entropy_threshold: float = 3.5,
+    honor_ignore_markers: bool = True,
+    max_lines: int | None = None,
+) -> list[SecretFinding]:
+    """Scan a UTF-8 text buffer line-by-line in O(n) time (unbounded by default so callers never miss secrets silently)."""
+    findings, _ = scan_text_bounded(
+        text,
+        source=source,
+        entropy_threshold=entropy_threshold,
+        honor_ignore_markers=honor_ignore_markers,
+        max_lines=max_lines,
+    )
     return findings
 
 
-def scan_file(path: Path, *, max_bytes: int = _MAX_FILE_BYTES, entropy_threshold: float = 3.5) -> list[SecretFinding]:
-    """Scan a single text file on disk. Binary files and oversized files are skipped safely."""
+def scan_file_bounded(
+    path: Path,
+    *,
+    max_bytes: int = _MAX_FILE_BYTES,
+    entropy_threshold: float = 3.5,
+    max_lines: int | None = DEFAULT_MAX_SCANNED_LINES,
+) -> tuple[list[SecretFinding], bool]:
+    """Scan a single text file on disk, returning `(findings, truncated)`."""
     if not path.is_file() or path.is_symlink():
-        return []
+        return [], False
     if path.suffix.lower() in _BINARY_EXTS:
-        return []
+        return [], False
     try:
         st = path.stat()
         if st.st_size <= 0 or st.st_size > max_bytes:
-            return []
+            return [], False
         raw = path.read_bytes()
     except OSError:
-        return []
+        return [], False
     if b"\x00" in raw[:8192]:
-        return []
+        return [], False
     text = raw.decode("utf-8", errors="replace")
-    return scan_text(text, source=str(path), entropy_threshold=entropy_threshold)
+    return scan_text_bounded(text, source=str(path), entropy_threshold=entropy_threshold, max_lines=max_lines)
+
+
+def scan_file(
+    path: Path,
+    *,
+    max_bytes: int = _MAX_FILE_BYTES,
+    entropy_threshold: float = 3.5,
+    max_lines: int | None = DEFAULT_MAX_SCANNED_LINES,
+) -> list[SecretFinding]:
+    """Scan a single text file on disk. Binary files and oversized files are skipped safely."""
+    findings, _ = scan_file_bounded(
+        path,
+        max_bytes=max_bytes,
+        entropy_threshold=entropy_threshold,
+        max_lines=max_lines,
+    )
+    return findings
 
 
 def scan_directory(
@@ -202,12 +258,14 @@ def scan_directory(
     ignore_dirs: frozenset[str] = DEFAULT_IGNORE_DIRS,
     max_files: int = 5000,
     entropy_threshold: float = 3.5,
+    max_lines_per_file: int | None = DEFAULT_MAX_SCANNED_LINES,
 ) -> dict[str, Any]:
     """Recursively scan a directory tree offline; reports ok=False if truncated or any finding exists."""
     root = Path(root)
     scanned = 0
     findings: list[dict[str, Any]] = []
     truncated = False
+    truncated_files = 0
 
     for dirpath, dirnames, filenames in os.walk(root):
         dirnames[:] = sorted(d for d in dirnames if d not in ignore_dirs)
@@ -219,12 +277,20 @@ def scan_directory(
                 truncated = True
                 break
             scanned += 1
-            for hit in scan_file(fpath, entropy_threshold=entropy_threshold):
+            file_hits, file_truncated = scan_file_bounded(
+                fpath,
+                entropy_threshold=entropy_threshold,
+                max_lines=max_lines_per_file,
+            )
+            if file_truncated:
+                truncated = True
+                truncated_files += 1
+            for hit in file_hits:
                 rel = os.path.relpath(hit.source, root).replace("\\", "/")
                 row = hit.to_dict()
                 row["source"] = rel
                 findings.append(row)
-        if truncated:
+        if truncated and scanned >= max_files:
             break
 
     return {
@@ -232,6 +298,7 @@ def scan_directory(
         "root": str(root),
         "scanned_files": scanned,
         "truncated": truncated,
+        "truncated_files": truncated_files,
         "finding_count": len(findings),
         "findings": findings,
     }

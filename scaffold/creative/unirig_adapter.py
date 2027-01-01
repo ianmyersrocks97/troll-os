@@ -122,13 +122,28 @@ def validate_rig_against_mesh_bounds(
 
 
 def stage_relative_mesh(input_mesh: Path, output_dir: Path) -> Path:
-    """Copy source mesh into `output_dir` cleanly (unlinking any pre-existing link first) so raw_data.npz stays isolated."""
-    src = Path(input_mesh).resolve()
+    """Copy source mesh into `output_dir` cleanly (refusing symlinks) so raw_data.npz stays isolated."""
+    raw_src = Path(input_mesh)
+    if raw_src.is_symlink():
+        raise PermissionError(f"refusing symlink input mesh: {raw_src}")
+    src = raw_src.resolve()
+    if not src.is_file():
+        raise FileNotFoundError(f"input mesh does not exist: {src}")
     out = Path(output_dir).resolve()
     out.mkdir(parents=True, exist_ok=True)
-    staged = out / src.name
+    # Check raw destination path BEFORE resolving so an existing symlink cannot redirect unlink() to its target!
+    raw_staged = out / src.name
+    if raw_staged.parent.resolve() != out or raw_staged.name != src.name:
+        raise PermissionError(f"staged mesh escaped output_dir: {raw_staged}")
+    if raw_staged.is_symlink():
+        raw_staged.unlink()
+    staged = raw_staged.resolve()
+    try:
+        staged.relative_to(out)
+    except ValueError as exc:
+        raise PermissionError(f"staged mesh escaped output_dir: {staged}") from exc
     if src != staged:
-        if staged.exists() or staged.is_symlink():
+        if staged.exists():
             staged.unlink()
         shutil.copy2(src, staged)
     return staged
@@ -142,6 +157,7 @@ def build_unirig_trial_plan(
     unirig_root: Path = DEFAULT_UNIRIG_ROOT,
     python_exe: str = "python",
     run_stamp: str = "2026_12_31_00_00_00",
+    stage_input: bool = False,
 ) -> dict[str, Any]:
     """Build an isolated UniRig-only trial execution plan (explicitly refusing SkinTokens)."""
     if engine.strip().lower() in DROPPED_RIGGERS:
@@ -152,6 +168,10 @@ def build_unirig_trial_plan(
     probe = probe_unirig_install(unirig_root)
     in_path = Path(input_mesh)
     out_dir = Path(output_dir)
+    staged_mesh: Path | None = None
+    if stage_input:
+        staged_mesh = stage_relative_mesh(in_path, out_dir)
+        in_path = staged_mesh
     npz_dir = out_dir / "npz_tmp"
     skel_out = out_dir / f"{in_path.stem}_skeleton.fbx"
     skin_out = out_dir / f"{in_path.stem}_skin.fbx"
@@ -165,6 +185,8 @@ def build_unirig_trial_plan(
         "requires_gpu_lease": True,
         "coordination_file": "modly-coordination.ndjson",
         "cwd": str(Path(unirig_root)),
+        "staged_input_mesh": str(staged_mesh) if staged_mesh is not None else None,
+        "relative_input_name": staged_mesh.name if staged_mesh is not None else in_path.name,
         "steps": [
             {
                 "stage": "extract_mesh",

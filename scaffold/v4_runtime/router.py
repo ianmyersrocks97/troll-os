@@ -256,6 +256,11 @@ class DirectRouter:
             raise ValueError("override key must be a non-empty string")
         return " ".join(key.strip().lower().split())
 
+    @staticmethod
+    def _override_opaque_id(norm_key: str) -> str:
+        """Opaque non-reversible identifier for `why_log` so raw override text is never logged (M4)."""
+        return "ovr_" + hashlib.sha256(norm_key.encode("utf-8")).hexdigest()[:12]
+
     def set_user_override(
         self,
         key: str,
@@ -460,7 +465,7 @@ class DirectRouter:
                     "You can say think hosted, teach me, or skip.",
                     "user_override:decline",
                     override_applied=True,
-                    override_key=matched_key,
+                    override_id=self._override_opaque_id(matched_key),
                     override_mode=override_mode,
                 )
             if override_mode in self.skills:
@@ -475,7 +480,7 @@ class DirectRouter:
                         "on-device",
                         f"Your override ran the built-in {override_mode} skill first, so no model ran and it cost nothing.",
                         override_applied=True,
-                        override_key=matched_key,
+                        override_id=self._override_opaque_id(matched_key),
                         override_mode=override_mode,
                     )
                     return {**e, "result": result, "model_calls": 0}
@@ -492,7 +497,7 @@ class DirectRouter:
                             "on-device",
                             f"Your zero-model override answered with the built-in {name} skill, so no model ran and it cost nothing.",
                             override_applied=True,
-                            override_key=matched_key,
+                            override_id=self._override_opaque_id(matched_key),
                             override_mode=override_mode,
                         )
                         return {**e, "result": result, "model_calls": 0}
@@ -504,7 +509,7 @@ class DirectRouter:
                     "You can say think hosted, teach me, or skip.",
                     "user_override:zero_model_no_skill",
                     override_applied=True,
-                    override_key=matched_key,
+                    override_id=self._override_opaque_id(matched_key),
                     override_mode=override_mode,
                 )
 
@@ -541,7 +546,7 @@ class DirectRouter:
                 )
             model_text, prune_extra = _pack_for_model()
             return self._ask_local(model_text, action_id, confidence, pc, "Your override asked", override_applied=True,
-                                   override_key=matched_key, override_mode=override_mode,
+                                   override_id=self._override_opaque_id(matched_key), override_mode=override_mode,
                                    response_schema=response_schema, schema_name=schema_name,
                                    voice_request=voice_request, job_text=text, **prune_extra)
 
@@ -644,11 +649,8 @@ class DirectRouter:
                 except Exception as exc:  # noqa: BLE001 - one schema-repair call inside lease, no stacked retry
                     # A13: never stack schema repair on top of an already-spent transient retry (max 2 total attempts).
                     if attempts[0] >= 2 or req_calls[0] >= 2:
-                        err_summary = (
-                            type(exc).__name__
-                            if (pc == "P0" or pc in NEVER_EGRESS_CLASSES)
-                            else f"{type(exc).__name__}: {str(exc)[:180]}"
-                        )
+                        # M4 privacy guarantee: log only exception category across all data classes.
+                        err_summary = type(exc).__name__
                         declined = self._decline(
                             action_id,
                             confidence,
@@ -697,11 +699,8 @@ class DirectRouter:
                         declined["model_calls"] = req_calls[0]
                         return declined
                     except Exception as repair_exc:  # noqa: BLE001
-                        err_summary = (
-                            type(repair_exc).__name__
-                            if (pc == "P0" or pc in NEVER_EGRESS_CLASSES)
-                            else f"{type(repair_exc).__name__}: {str(repair_exc)[:180]}"
-                        )
+                        # M4 privacy guarantee: log only exception category across all data classes (never raw model/schema text).
+                        err_summary = type(repair_exc).__name__
                         declined = self._decline(
                             action_id, confidence, pc,
                             "The local model did not return valid JSON matching the required schema, so I stopped.",

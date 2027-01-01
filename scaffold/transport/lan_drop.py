@@ -20,7 +20,7 @@ import uuid
 from pathlib import Path
 from typing import Any
 
-from scaffold.harmonia.secret_scan import scan_text
+from scaffold.harmonia.secret_scan import scan_text_bounded
 from scaffold.voice.lan_satellite import validate_lan_peer_ip
 
 HANDSFREE_LEVEL = "H0"
@@ -107,14 +107,15 @@ class LanDropReceiver:
 
         # Inspect text payloads offline without letting untrusted peers suppress hits via ignore markers
         secret_scanned = False
+        secret_scan_truncated = False
         secret_hits = 0
         if b"\x00" not in payload[:4096]:
-            secret_scanned = True
-            hits = scan_text(
+            hits, secret_scan_truncated = scan_text_bounded(
                 payload.decode("utf-8", errors="replace"),
                 source=safe_name,
                 honor_ignore_markers=False,
             )
+            secret_scanned = not secret_scan_truncated
             secret_hits = len(hits)
 
         self.inbox_dir.mkdir(parents=True, exist_ok=True)
@@ -144,6 +145,7 @@ class LanDropReceiver:
             "bytes": len(payload),
             "sha256": actual_sha,
             "secret_scanned": secret_scanned,
+            "secret_scan_truncated": secret_scan_truncated,
             "secret_warning": secret_hits > 0,
             "secret_hit_count": secret_hits,
             "received_at": round(time.time(), 3),

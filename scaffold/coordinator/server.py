@@ -2135,7 +2135,7 @@ def create_app(
                                     "/api/harmonia/rotation", "/api/harmonia/override", "/api/harmonia/wind-down",
                                     "/api/system/graceful-exit", "/api/harmonia/intent",
                                     "/api/harmonia/intent/close", "/api/harmonia/intent/readback")
-                              or p.startswith(("/api/ops/", "/api/play/", "/api/circles/", "/api/audio/", "/api/voice/", "/api/v4/phone/")))
+                              or p.startswith(("/api/ops/", "/api/play/", "/api/circles/", "/api/audio/", "/api/voice/", "/api/v4/phone/", "/api/edge/")))
         if p.startswith("/api/v4/phone/"):
             try:
                 from scaffold.coordinator.routes_phone import PhoneHttpError, read_bounded_body, verify_phone_request
@@ -2154,6 +2154,7 @@ def create_app(
                 # as an independent Stop even when the socket notification failed.
                 if (_hardware_stop() and request.method not in ("GET", "HEAD", "OPTIONS")
                         and p not in ("/api/stop", "/api/voice/barge-in", "/api/v4/sensors/kill",
+                                      "/api/edge/voice/transcript", "/api/edge/wearable/kill-sensors", "/api/edge/wearable/turn",
                                       "/api/system/clear-stop", "/api/profiles/switch", "/api/profiles/guest/exit",
                                       "/api/self-tune/hive/disable", "/api/self-tune/hive/clear")
                         and not re.fullmatch(r"/api/comp/intent/jobs/genie-[0-9a-f]{32}/cancel", p)):
@@ -10734,6 +10735,17 @@ def create_app(
     _companion_router, _phone_desktop_router = _build_phone_routers(phone_auth_ctx)
     app.include_router(_companion_router)
     app.include_router(_phone_desktop_router)
+
+    from scaffold.coordinator.routes_edge import build_router as _build_edge_router
+    app.include_router(_build_edge_router({
+        **{k: f17_ctx[k] for k in (
+            "check_origin", "check_token", "require_user_actor", "is_guest",
+            "f17_gates", "active_profile_id")},
+        "is_stopped": _comp_is_stopped,
+        "is_offline": _f13_is_offline_switch,
+        "trigger_stop": _execute_global_stop,
+        "state_root": state_root,
+    }))
     app.state.companion_app = None
     if companion_config is not None and _companion_mesh_cfg is not None:
         _companion_ctx = {

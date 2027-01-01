@@ -170,10 +170,127 @@ class _Http(http.client.HTTPConnection):
         self.sock.connect(self.path)
 
 
+def _validate_lora_cli_args(raw_args: list[str] | tuple[str, ...]) -> list[str]:
+    """Validate tamper-verified LoRA CLI args strictly to `--lora <path>` or `--lora-scaled <path> <scale>`."""
+    args = [str(x) for x in raw_args]
+    if not args:
+        return []
+    if len(args) == 2 and args[0] == "--lora" and args[1] and not args[1].startswith("-"):
+        return args
+    if len(args) == 3 and args[0] == "--lora-scaled" and args[1] and not args[1].startswith("-"):
+        val = float(args[2])
+        if not (val == val and abs(val) < 1e6):  # finite check without extra import
+            raise ValueError("non-finite lora scale")
+        return args
+    raise ValueError(f"invalid LoRA CLI args: {args!r}")
+
+
+def _sha256_file(path: Path) -> str:
+    import hashlib
+    h = hashlib.sha256()
+    with path.open("rb") as fh:
+        while True:
+            blk = fh.read(1024 * 1024)
+            if not blk:
+                break
+            h.update(blk)
+    return h.hexdigest()
+
+
+def make_foundry_lora_provider(
+    registry,
+    *,
+    snapshot_dir: str | Path,
+    scale: float = 1.0,
+    seat_resolver=None,
+    base_sha_resolver=None,
+):
+    """Create a production `Service` callback backed by `AdapterFoundryRegistry.build_llama_lora_args()`.
+
+    Supports both named-seat rows (`row["seat_id"]` / named `row["id"]`) and production `models()`
+    rows whose `row["id"]` is a 24-character hex digest prefix (matched against active `SERVING`
+    adapters' `base_model_sha256` and verified against `row["file"]` or `row["sha256"]`).
+    Fails closed if an approved adapter's on-disk GGUF digest, base-model digest, or read-only snapshot
+    fails verification — never silently drops security errors or loads an unpromoted adapter.
+    """
+    snap = Path(snapshot_dir)
+
+    def _resolve_seat_and_base_sha(row: dict) -> tuple[str | None, str | None]:
+        explicit_base = (
+            base_sha_resolver(row)
+            if callable(base_sha_resolver)
+            else (row.get("sha256") or row.get("base_model_sha256"))
+        )
+        if callable(seat_resolver):
+            return seat_resolver(row), (str(explicit_base) if explicit_base else None)
+        if row.get("seat_id"):
+            return str(row["seat_id"]), (str(explicit_base) if explicit_base else None)
+
+        row_id = str(row.get("id") or "").strip()
+        if row_id and registry.get_serving_adapter(row_id) is not None:
+            return row_id, (str(explicit_base) if explicit_base else None)
+
+        # Production `models()` rows use a 24-hex digest prefix as `id`; match against active SERVING adapters.
+        active = (registry.list_adapters() or {}).get("active_serving") or {}
+        if not active:
+            return None, None
+        candidates: list[tuple[str, dict]] = []
+        if explicit_base:
+            norm_base = str(explicit_base).strip().lower()
+            candidates = [
+                (seat, rec)
+                for seat, rec in active.items()
+                if str(rec.get("base_model_sha256") or "").lower() == norm_base
+            ]
+        elif re.fullmatch(r"[0-9a-f]{24}", row_id.lower()):
+            prefix = row_id.lower()
+            candidates = [
+                (seat, rec)
+                for seat, rec in active.items()
+                if str(rec.get("base_model_sha256") or "").lower().startswith(prefix)
+            ]
+        if not candidates:
+            return None, None
+        if len(candidates) > 1:
+            raise ValueError(f"ambiguous serving LoRA seats for model {row_id!r}: {[c[0] for c in candidates]}")
+        seat, _rec = candidates[0]
+        return seat, (str(explicit_base) if explicit_base else None)
+
+    def _provider(row: dict) -> list[str]:
+        seat_id, declared_base = _resolve_seat_and_base_sha(row)
+        if not seat_id:
+            return []
+        serving = registry.get_serving_adapter(seat_id)
+        if serving is None:
+            return []
+        # Always verify the actual on-disk base model file digest (never trust JSON metadata alone).
+        model_file = row.get("file")
+        if not model_file:
+            raise ValueError(f"cannot bind LoRA for seat {seat_id!r}: missing base model file path")
+        mp = Path(model_file)
+        if mp.is_symlink() or not mp.is_file():
+            raise ValueError(f"cannot bind LoRA for seat {seat_id!r}: missing or invalid base model file")
+        disk_sha = _sha256_file(mp)
+        if declared_base and disk_sha.lower() != str(declared_base).strip().lower():
+            raise ValueError(f"base model file digest does not match declared sha256 for seat {seat_id!r}")
+        return _validate_lora_cli_args(
+            registry.build_llama_lora_args(
+                seat_id,
+                expected_base_model_sha256=disk_sha,
+                snapshot_dir=snap,
+                scale=scale,
+            )
+        )
+
+    return _provider
+
+
 class Service:
-    def __init__(self, home, run, core_uid, folder=FOLDER, engine=ENGINE, obs=obs_open, card=card, ram=ram_free_mib):
+    def __init__(self, home, run, core_uid, folder=FOLDER, engine=ENGINE, obs=obs_open, card=card, ram=ram_free_mib,
+                 lora_args_provider=None):
         self.stop_word, self.run, self.core = Latch(Path(home) / "stopped"), Path(run), core_uid
         self.folder, self.program, self.obs, self.card, self.ram = folder, engine, obs, card, ram
+        self.lora_args_provider = lora_args_provider
         self.job, self.lock = threading.Lock(), threading.Lock()   # one job; and: who may start or end the program
         self.proc = self.row = None
         self.where = self.why = self.title = ""
@@ -226,10 +343,17 @@ class Service:
                 # the graphics reserve. Do not force all layers onto the card.
                 from scaffold.v4_governance.vram_broker import WATERMARK_MIB
                 placement = ["--device", device, "--fit", "on", "--fit-target", str(WATERMARK_MIB + 512), "--fit-ctx", "4096"]
+        lora_args: list[str] = []
+        if self.lora_args_provider is not None and row["kind"] == "chat":
+            try:
+                lora_args = _validate_lora_cli_args(self.lora_args_provider(row) or [])
+            except Exception as exc:  # noqa: BLE001
+                say(f"lora launch refused for {row.get('id', '?')}: {type(exc).__name__}")
+                raise No(503, "The promoted adapter failed integrity verification and was not loaded.") from exc
         words = [self.program, "--host", str(sock), "-m", row["file"], "--alias", row["id"], "--offline", "--no-ui", "--no-slots",
                  "-c", "4096", "-np", str(row.get("_trial_slots", 1)), "--cache-ram", "0", "-lv", "1",
                  "-t", str(max(1, (os.cpu_count() or 2) // 2)), "--poll", "0",   # half the threads and no spinning: the PC stays usable
-                 *placement, *extra]
+                 *placement, *extra, *lora_args]
         with self.lock:
             self._check(ends)
             sock.unlink(missing_ok=True)
@@ -496,11 +620,38 @@ class Server(socketserver.ThreadingMixIn, socketserver.UnixStreamServer if hasat
             raise SystemExit
 
 
+def build_lora_provider_from_env(env=None):
+    """Build a verified `AdapterFoundryRegistry` LoRA provider for `main()` when configured via env.
+
+    Returns `None` when `HX_ADAPTER_FOUNDRY_DB` is unset. Fails closed with `ValueError` if
+    `HX_ADAPTER_FOUNDRY_DB` is set without `HX_ADAPTER_USER_PUBKEY_HEX` and `HX_ADAPTER_SNAPSHOT_DIR`.
+    """
+    src = os.environ if env is None else env
+    db_path = (src.get("HX_ADAPTER_FOUNDRY_DB") or "").strip()
+    if not db_path:
+        return None
+    pub_hex = (src.get("HX_ADAPTER_USER_PUBKEY_HEX") or "").strip()
+    snap_dir = (src.get("HX_ADAPTER_SNAPSHOT_DIR") or "").strip()
+    if not pub_hex or not snap_dir:
+        raise ValueError(
+            "HX_ADAPTER_FOUNDRY_DB requires HX_ADAPTER_USER_PUBKEY_HEX and HX_ADAPTER_SNAPSHOT_DIR"
+        )
+    scale = float(src.get("HX_ADAPTER_LORA_SCALE") or "1.0")
+    from scaffold.gateway.adapter_foundry import AdapterFoundryRegistry
+    from scaffold.v4_governance.trust_ladder import Ed25519Verifier
+
+    verifier = Ed25519Verifier(bytes.fromhex(pub_hex))
+    registry = AdapterFoundryRegistry(Path(db_path), user_verifier=verifier)
+    return make_foundry_lora_provider(registry, snapshot_dir=Path(snap_dir), scale=scale)
+
+
 def main():
     import pwd
+    lora_provider = build_lora_provider_from_env()
     service = Service(os.environ["STATE_DIRECTORY"], os.environ["RUNTIME_DIRECTORY"],
                       pwd.getpwnam(os.environ.get("HX_MODELS_CORE", "hexgenie")).pw_uid,
-                      os.environ.get("HX_MODELS_FOLDER", FOLDER), os.environ.get("HX_LLAMA_SERVER", ENGINE))
+                      os.environ.get("HX_MODELS_FOLDER", FOLDER), os.environ.get("HX_LLAMA_SERVER", ENGINE),
+                      lora_args_provider=lora_provider)
     signal.signal(signal.SIGTERM, lambda *_: (_ for _ in ()).throw(SystemExit(0)))
     threading.Thread(target=service.watch, daemon=True).start()
     try:

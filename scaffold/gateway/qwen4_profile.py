@@ -452,6 +452,11 @@ def build_llama_server_cmd(
     mmproj_path: str | Path | None = None,
     reasoning_off: bool = True,
     llama_server_exe: str | Path = LLAMA_SERVER_EXE,
+    adapter_registry: Any = None,
+    seat_id: str | None = None,
+    expected_base_model_sha256: str | None = None,
+    lora_snapshot_dir: str | Path | None = None,
+    lora_scale: float = 1.0,
 ) -> list[str]:
     """Build a loopback-only `llama-server.exe` argv for Qwen4 on non-C: storage."""
     bind_host = validate_loopback_host(host)
@@ -490,6 +495,18 @@ def build_llama_server_cmd(
     if reasoning_off:
         argv.extend(["--reasoning", "off"])
     argv.extend(["--no-webui", "--alias", alias])
+    if adapter_registry is not None:
+        if not seat_id or not expected_base_model_sha256 or lora_snapshot_dir is None:
+            raise ValueError(
+                "adapter_registry requires seat_id, expected_base_model_sha256, and lora_snapshot_dir"
+            )
+        lora_args = adapter_registry.build_llama_lora_args(
+            seat_id,
+            expected_base_model_sha256=expected_base_model_sha256,
+            snapshot_dir=lora_snapshot_dir,
+            scale=lora_scale,
+        )
+        argv.extend(lora_args)
     return argv
 
 
@@ -740,6 +757,10 @@ def admit_qwen4(
     primary_gguf: str | None = None,
     mmproj_file: str | None = None,
     write_manifest: bool = True,
+    adapter_registry: Any = None,
+    seat_id: str | None = None,
+    lora_snapshot_dir: str | Path | None = None,
+    lora_scale: float = 1.0,
 ) -> dict[str, Any]:
     """Fail-closed admission gate for `Qwen/Qwen4-35B-A3B` weights under `D:\\Models\\qwen4`.
 
@@ -772,6 +793,7 @@ def admit_qwen4(
         raise ValueError(f"mmproj_file {mmproj_file!r} is not in verified manifest files")
 
     primary_path = Path(verified["files"][primary_gguf]["path"])
+    primary_sha256 = str(verified["files"][primary_gguf]["sha256"])
     mmproj_path = Path(verified["files"][mmproj_file]["path"]) if mmproj_file else None
 
     server_argv = build_llama_server_cmd(
@@ -784,6 +806,11 @@ def admit_qwen4(
         fit=True,
         fit_target_mib=fit["fit_target_mib"],
         mmproj_path=mmproj_path,
+        adapter_registry=adapter_registry,
+        seat_id=seat_id,
+        expected_base_model_sha256=primary_sha256 if adapter_registry is not None else None,
+        lora_snapshot_dir=lora_snapshot_dir,
+        lora_scale=lora_scale,
     )
 
     manifest: dict[str, Any] = {
