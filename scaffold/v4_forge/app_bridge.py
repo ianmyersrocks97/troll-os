@@ -24,7 +24,10 @@ DATA_CLASS_MAX = "P1"
 
 DEFAULT_CONFIG_PATH = Path(__file__).resolve().parents[1] / "config" / "app_bridge.yaml"
 _PROTECTED_MARKERS = ("mom-postiz", "apps/alarm")
-_SCRIPT_RISK_EXTS = frozenset({".blend", ".godot", ".tscn", ".tres", ".docm", ".xlsm", ".pptm", ".ods", ".odt", ".docx", ".xlsx"})
+_SCRIPT_RISK_EXTS = frozenset({
+    ".blend", ".godot", ".tscn", ".tres", ".docm", ".xlsm", ".pptm",
+    ".ods", ".odt", ".docx", ".xlsx", ".html", ".htm", ".svg",
+})
 REVIEWED_DISABLE_SCRIPTS_ARGS: dict[str, tuple[str, ...]] = {
     "blender": ("--factory-startup", "--disable-autoexec", "--offline-mode"),
     "libreoffice": ("--norestore", "--safe-mode"),

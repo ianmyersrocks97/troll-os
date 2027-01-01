@@ -133,3 +133,42 @@ def test_symlink_refused(tmp_path: Path):
         pytest.skip(f"symlinks unavailable on this host: {exc}")
     with pytest.raises(PermissionError):
         prepare_open("blender", link, ws, actor="user", which_fn=lambda _n: "/usr/bin/blender")
+
+
+def test_browsers_refuse_script_capable_extensions_and_editors_keep_html(tmp_path: Path):
+    ws = tmp_path / "ws"
+    ws.mkdir()
+    pdf = ws / "doc.pdf"
+    pdf.write_bytes(b"%PDF-1.4\n")
+    html = ws / "page.html"
+    html.write_text("<script>alert(1)</script>", encoding="utf-8")
+    htm = ws / "page.htm"
+    htm.write_text("<p>hi</p>", encoding="utf-8")
+    svg = ws / "pic.svg"
+    svg.write_text("<svg></svg>", encoding="utf-8")
+
+    cfg = load_bridge_config()
+    for browser in ("chrome", "edge"):
+        assert cfg[browser]["allowed_extensions"] == [".pdf"]
+        ok_pdf = prepare_open(browser, pdf, ws, actor="user", which_fn=lambda _n: f"/usr/bin/{browser}")
+        assert ok_pdf["ok"] is True
+        for f in (html, htm, svg):
+            with pytest.raises(ValueError, match="not allowed"):
+                prepare_open(browser, f, ws, actor="user", which_fn=lambda _n: f"/usr/bin/{browser}")
+        # Even if YAML were tampered to re-add .html/.htm/.svg, _SCRIPT_RISK_EXTS fails closed.
+        tampered = {
+            browser: {
+                "executables": [browser],
+                "allowed_extensions": [".html", ".htm", ".svg", ".pdf"],
+                "embedded_script_risk": False,
+                "disable_scripts_args": [],
+            }
+        }
+        for f in (html, htm, svg):
+            with pytest.raises(PermissionError, match="reviewed disable_scripts_args"):
+                prepare_open(browser, f, ws, actor="user", apps=tampered, which_fn=lambda _n: f"/usr/bin/{browser}")
+
+    # VSCodium / VS Code retain reviewed --disable-extensions for .html.
+    for editor in ("vscodium", "vscode"):
+        res = prepare_open(editor, html, ws, actor="user", which_fn=lambda _n: f"/usr/bin/{editor}")
+        assert res["ok"] is True and "--disable-extensions" in res["argv"]

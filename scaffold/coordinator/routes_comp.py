@@ -21,6 +21,7 @@ import contextlib
 import hashlib
 import hmac
 import json
+import math
 import os
 import re
 import tempfile
@@ -48,6 +49,8 @@ from scaffold.v4_forge.windows_switcher import focus_window, list_windows
 from scaffold.coordinator.agent_escalation import (
     AgentEscalationBroker,
     EscalationBlockedError,
+    MAX_TIMEOUT_SECONDS,
+    MIN_TIMEOUT_SECONDS,
     list_available_agents,
 )
 from scaffold.v4_governance.byok_preview import build_byok_preview
@@ -97,7 +100,22 @@ def build_router(ctx: dict[str, Any]) -> APIRouter:
     pending: dict[tuple[str, str], tuple[float, int | None, str, dict]] = {}
     pending_lock = threading.Lock()
     compose_slots = asyncio.Semaphore(2)
-    escalation_broker = AgentEscalationBroker(ledger_path=state_root / "v4_usage_ledger.sqlite")
+
+    def _is_offline() -> bool:
+        provider = ctx.get("is_offline")
+        if not callable(provider):
+            return True  # fail closed when offline switch provider is absent
+        try:
+            return bool(provider())
+        except Exception:  # noqa: BLE001 - fail closed when offline switch cannot be read
+            return True
+
+    escalation_broker = AgentEscalationBroker(
+        ledger_path=state_root / "v4_usage_ledger.jsonl",
+        is_stopped_fn=lambda: bool(ctx["is_stopped"]()),
+        is_offline_fn=_is_offline,
+        membrane_factory=ctx.get("open_membrane"),
+    )
 
     def _active_profile() -> str:
         provider = ctx.get("active_profile_id")
@@ -1066,11 +1084,17 @@ def build_router(ctx: dict[str, Any]) -> APIRouter:
             allowed=("objective", "workspace_root", "allowed_paths", "provider", "model"),
             required=("objective", "allowed_paths"),
         )
-        ws_root = body.get("workspace_root") or str(_workspace_for(pid))
+        raw_ws = body.get("workspace_root")
+        if raw_ws is not None:
+            if not isinstance(raw_ws, str) or not raw_ws.strip() or "\x00" in raw_ws:
+                raise HTTPException(status_code=400, detail="workspace_root must be a non-empty string without NUL bytes")
+            ws_root = raw_ws
+        else:
+            ws_root = str(_workspace_for(pid))
         allowed_paths = body["allowed_paths"]
         if not isinstance(allowed_paths, list) or not all(isinstance(p, str) for p in allowed_paths):
             raise HTTPException(status_code=400, detail="allowed_paths must be a list of strings")
-        offline = bool(ctx.get("is_offline")()) if callable(ctx.get("is_offline")) else False
+        offline = _is_offline()
         _check_bound(gen)
         try:
             res = await asyncio.to_thread(
@@ -1103,7 +1127,19 @@ def build_router(ctx: dict[str, Any]) -> APIRouter:
             allowed=("proposal_id", "proposal_sha256", "confirm_mode", "timeout_s"),
             required=("proposal_id", "proposal_sha256"),
         )
-        offline = bool(ctx.get("is_offline")()) if callable(ctx.get("is_offline")) else False
+        raw_timeout = body.get("timeout_s", 180.0)
+        if isinstance(raw_timeout, bool) or not isinstance(raw_timeout, (int, float)):
+            raise HTTPException(
+                status_code=400,
+                detail=f"timeout_s must be a finite number in [{MIN_TIMEOUT_SECONDS}, {MAX_TIMEOUT_SECONDS}]",
+            )
+        timeout_val = float(raw_timeout)
+        if not math.isfinite(timeout_val) or timeout_val < MIN_TIMEOUT_SECONDS or timeout_val > MAX_TIMEOUT_SECONDS:
+            raise HTTPException(
+                status_code=400,
+                detail=f"timeout_s must be in [{MIN_TIMEOUT_SECONDS}, {MAX_TIMEOUT_SECONDS}]",
+            )
+        offline = _is_offline()
         _check_bound(gen)
         try:
             res = await asyncio.to_thread(
@@ -1113,7 +1149,7 @@ def build_router(ctx: dict[str, Any]) -> APIRouter:
                     confirm_mode=str(body.get("confirm_mode") or "pointer"),
                     stopped=bool(ctx["is_stopped"]()),
                     offline_switch=offline,
-                    timeout_s=float(body.get("timeout_s", 180.0)),
+                    timeout_s=timeout_val,
                 )
             )
         except KeyError as exc:
@@ -1122,6 +1158,12 @@ def build_router(ctx: dict[str, Any]) -> APIRouter:
             raise HTTPException(status_code=403 if "A9:" in str(exc) else 423, detail=str(exc)) from None
         except PermissionError as exc:
             raise HTTPException(status_code=403, detail=str(exc)) from None
+        except TimeoutError as exc:
+            raise HTTPException(status_code=504, detail=str(exc)) from None
+        except FileNotFoundError as exc:
+            raise HTTPException(status_code=503, detail=str(exc)) from None
+        except OSError as exc:
+            raise HTTPException(status_code=502, detail=str(exc)) from None
         except ValueError as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from None
         _check_bound(gen)

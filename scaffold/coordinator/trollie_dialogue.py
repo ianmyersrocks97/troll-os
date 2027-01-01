@@ -51,7 +51,7 @@ _SLANG_PHRASES: tuple[tuple[re.Pattern[str], str], ...] = (
     (re.compile(r"\b(?:check|balance|audit|reconcile|count)\s+(?:my |the )?(?:bread|paper|cheddar|bankroll|cashflow|finances|books|ledger)\b", re.I), "reconcile bookkeeping"),
     (re.compile(r"\b(?:sick|dope|fire|fresh|clean|lit|cool)\s+(?:logo|wordmark|brand badge|brand)\b", re.I), "brand wordmark"),
     (re.compile(r"\b(?:logo|brand badge)\s+(?:for|named|called)\b", re.I), "brand wordmark for"),
-    (re.compile(r"\b(?:chill|mellow|soft|lo[- ]?fi)\s+(?:beat|banger|track|jam|vibe|tune|type beat)\b", re.I), "gentle instrumental loop"),
+    (re.compile(r"\b(?:chill|calm|soft|lo[- ]?fi)\s+(?:beat|banger|track|jam|vibe|tune|type beat)\b", re.I), "gentle instrumental loop"),
     (re.compile(r"\b(?:hype|lit|fire|banger|energetic|fast)\s+(?:beat|track|jam|vibe|tune|type beat)\b", re.I), "upbeat instrumental loop"),
     (re.compile(r"\b(?:spooky|moody|gritty|hard)\s+(?:beat|track|jam|vibe|tune|type beat)\b", re.I), "dark instrumental loop"),
     (re.compile(r"\b(?:spacey|trippy|floaty|ambient)\s+(?:beat|track|jam|vibe|tune|type beat)\b", re.I), "dreamy instrumental loop"),

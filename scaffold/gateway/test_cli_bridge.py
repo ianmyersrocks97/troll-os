@@ -257,9 +257,9 @@ def test_resolve_missing_cli_raises(monkeypatch):
     "provider,expected",
     [
         ("opencode", ["cli", "run", "-m", "m", "--format", "json", "--", "p"]),
-        ("claude", ["cli", "--output-format", "json", "-p", "--", "p"]),
-        ("codex", ["cli", "exec", "--json", "--skip-git-repo-check", "--", "p"]),
-        ("cursor", ["cli", "--print", "--output-format", "json", "--", "p"]),
+        ("claude", ["cli", "--model", "m", "--output-format", "json", "-p", "--", "p"]),
+        ("codex", ["cli", "exec", "--model", "m", "--json", "--skip-git-repo-check", "--", "p"]),
+        ("cursor", ["cli", "--model", "m", "--print", "--output-format", "json", "--", "p"]),
     ],
 )
 def test_build_argv_non_interactive(provider, expected):
@@ -576,21 +576,21 @@ def test_verify_positive_total_with_intact_chain_returns_1(tmp_path, capsys):
             "claude",
             "claudeAgent/claude-sonnet-5-5",
             CLAUDE_JSON,
-            ["fake-cli", "--output-format", "json", "-p", "--", "hi"],
+            ["fake-cli", "--model", "claude-sonnet-5-5", "--output-format", "json", "-p", "--", "hi"],
             (100, 7, 5, 9),
         ),
         (
             "codex",
             "codex/gpt-6.3-astra",
             OPENAI_JSON,
-            ["fake-cli", "exec", "--json", "--skip-git-repo-check", "--", "hi"],
+            ["fake-cli", "exec", "--model", "gpt-6.3-astra", "--json", "--skip-git-repo-check", "--", "hi"],
             (40, 10, 0, 20),
         ),
         (
             "cursor",
             "cursor/grok-4.7",
             OPENAI_JSON,
-            ["fake-cli", "--print", "--output-format", "json", "--", "hi"],
+            ["fake-cli", "--model", "grok-4.7", "--print", "--output-format", "json", "--", "hi"],
             (40, 10, 0, 20),
         ),
     ],
@@ -707,3 +707,77 @@ def test_offline_switch_blocks_remote_cli_before_spawn(tmp_path, monkeypatch):
     with pytest.raises(PermissionError, match="Offline Switch"):
         cb.run_cli(ledger, "codex", "codex/gpt-6.3-astra", "hi", data_class="P2")
     assert not ledger.exists()
+
+
+def test_build_argv_rejects_flag_injection_in_model():
+    for bad in ("--dangerously-skip-permissions", "-m", "", "bad model;rm"):
+        with pytest.raises(ValueError, match="invalid model"):
+            cb.build_argv(["cli"], "claude", bad, "hi")
+
+
+def test_run_cli_cwd_text_p1_provenance_and_stop_check(tmp_path, monkeypatch):
+    ws = tmp_path / "ws"
+    ws.mkdir()
+    ledger = tmp_path / "p1.jsonl"
+    prov = []
+    calls = _patch_spawn(monkeypatch, _completed(CLAUDE_JSON))
+
+    out = cb.run_cli(
+        ledger,
+        "claude",
+        "claudeAgent/claude-sonnet-5-5",
+        "hi",
+        cwd=ws,
+        data_class="P1",
+        route_max_class="P1",
+        opted_in_p1=True,
+        provenance_hook=prov.append,
+    )
+    assert calls["kwargs"]["cwd"] == str(ws.resolve())
+    assert out["text"] == "OK" and out["stdout"] == CLAUDE_JSON
+    assert len(prov) == 1 and prov[0]["data_class"] == "P1"
+
+    # Pre-launch STOP blocks before resolve/spawn.
+    def boom(*_a, **_kw):
+        raise AssertionError("must not spawn when STOP is latched")
+
+    monkeypatch.setattr(cb, "resolve_executable", boom)
+    with pytest.raises(PermissionError, match="STOP"):
+        cb.run_cli(
+            tmp_path / "stop.jsonl",
+            "claude",
+            "claudeAgent/claude-sonnet-5-5",
+            "hi",
+            data_class="P2",
+            stop_check=lambda: True,
+        )
+
+
+def test_run_cli_popen_kills_child_when_stop_latches(tmp_path, monkeypatch):
+    import threading
+
+    ledger = tmp_path / "kill.jsonl"
+    stop_flag = {"latched": False}
+
+    monkeypatch.setattr(
+        cb,
+        "resolve_executable",
+        lambda _p: [sys.executable, "-c", "import time; print('started', flush=True); time.sleep(30)"],
+    )
+    # Restore real subprocess.run check (it is already unpatched here).
+    timer = threading.Timer(0.25, lambda: stop_flag.__setitem__("latched", True))
+    timer.start()
+    try:
+        with pytest.raises(PermissionError, match="STOP latched during CLI execution"):
+            cb.run_cli(
+                ledger,
+                "claude",
+                "claudeAgent/claude-sonnet-5-5",
+                "wait",
+                timeout=10.0,
+                data_class="P2",
+                stop_check=lambda: stop_flag["latched"],
+            )
+    finally:
+        timer.cancel()
+    assert ledger.exists()

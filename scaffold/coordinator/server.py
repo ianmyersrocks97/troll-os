@@ -10527,6 +10527,8 @@ def create_app(
             "check_origin", "check_token", "require_user_actor", "is_guest", "is_stopped",
             "f17_gates", "active_profile_id", "submit_t2_proposal", "verify_confirmed_t2_proposal")},
         "is_stopped": _comp_is_stopped,
+        "is_offline": _f13_is_offline_switch,
+        "open_membrane": open_membrane,
         "state_root": state_root,
         "confirm_and_consume_t2_proposal": _comp_confirm_and_consume_t2_proposal,
         "get_plan_encryption_key": _comp_plan_key,

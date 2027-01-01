@@ -30,3 +30,5 @@ Nothing here touched your workstation, repos, LM Studio or OBS.
 ## License
 
 Dual-licensed under your choice of the [MIT License](LICENSE-MIT) or the [Apache License, Version 2.0](LICENSE-APACHE).
+
+This dual license applies to original code in this repository. Vendored and third-party components retain their respective upstream licenses and notices — including `scaffold/interface/genesis/vendor/coach-portal`, which is governed by its [NOTICE.md](scaffold/interface/genesis/vendor/coach-portal/NOTICE.md) and its upstream AGPL-3.0 / owner-exception notices.

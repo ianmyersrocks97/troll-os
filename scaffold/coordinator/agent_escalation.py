@@ -23,6 +23,10 @@ from __future__ import annotations
 
 import hashlib
 import json
+import math
+import os
+import stat
+import tempfile
 import threading
 import time
 import uuid
@@ -52,6 +56,28 @@ CONFIRM_MODALITIES = frozenset({"keyboard", "pointer", "touch"})
 DEFAULT_TTL_SECONDS = 900.0
 MAX_FILE_SCAN_BYTES = 512 * 1024
 MAX_TOTAL_CONTEXT_BYTES = 2 * 1024 * 1024
+MIN_TIMEOUT_SECONDS = 1.0
+MAX_TIMEOUT_SECONDS = 600.0
+
+
+def _validate_timeout(timeout_s: Any) -> float:
+    if isinstance(timeout_s, bool) or not isinstance(timeout_s, (int, float)):
+        raise ValueError(f"timeout_s must be a finite number in [{MIN_TIMEOUT_SECONDS}, {MAX_TIMEOUT_SECONDS}], got {timeout_s!r}")
+    val = float(timeout_s)
+    if not math.isfinite(val) or val < MIN_TIMEOUT_SECONDS or val > MAX_TIMEOUT_SECONDS:
+        raise ValueError(f"timeout_s must be in [{MIN_TIMEOUT_SECONDS}, {MAX_TIMEOUT_SECONDS}], got {timeout_s!r}")
+    return val
+
+
+def _is_link(path: Path) -> bool:
+    if path.is_symlink():
+        return True
+    try:
+        st = os.lstat(path)
+    except OSError:
+        return False
+    reparse_flag = getattr(stat, "FILE_ATTRIBUTE_REPARSE_POINT", 0x0400)
+    return stat.S_ISLNK(st.st_mode) or bool(getattr(st, "st_file_attributes", 0) & reparse_flag)
 
 
 class EscalationError(RuntimeError):
@@ -88,11 +114,21 @@ def list_available_agents() -> list[dict[str, Any]]:
     return out
 
 
+def _check_no_links_to_root(cand: Path, ws: Path) -> None:
+    if _is_link(cand):
+        raise EscalationBlockedError(f"symlink/junction refused in escalation scope: {cand}")
+    probe = cand.parent
+    while probe != ws and probe != probe.parent:
+        if probe.exists() and _is_link(probe):
+            raise EscalationBlockedError(f"intermediate symlink/junction refused in escalation scope: {probe}")
+        probe = probe.parent
+
+
 def _collect_and_scan_targets(
     workspace_root: Path,
     allowed_paths: tuple[str, ...],
 ) -> tuple[list[dict[str, Any]], int, list[dict[str, Any]]]:
-    """Enumerate files covered by `allowed_paths` and scan each for secrets."""
+    """Enumerate files covered by `allowed_paths`, hash every byte, and fail-closed scan for secrets."""
     ws = workspace_root.resolve()
     files_info: list[dict[str, Any]] = []
     secret_findings: list[dict[str, Any]] = []
@@ -101,37 +137,58 @@ def _collect_and_scan_targets(
 
     def _inspect_file(fp: Path) -> None:
         nonlocal total_bytes
+        if _is_link(fp):
+            raise EscalationBlockedError(f"symlink/junction refused in escalation scope: {fp}")
         real = fp.resolve()
-        if real in seen or not real.is_file():
+        if real in seen:
             return
         try:
             rel = str(real.relative_to(ws)).replace("\\", "/")
         except ValueError:
             raise PermissionError(f"path escapes workspace_root: {fp}") from None
         seen.add(real)
-        size = real.stat().st_size
-        total_bytes += size
-        files_info.append({"path": rel, "bytes": size})
-        if size <= MAX_FILE_SCAN_BYTES:
-            try:
-                text = real.read_bytes().decode("utf-8", errors="ignore")
-            except OSError:
-                return
-            findings = scan_text(text, source=rel, honor_ignore_markers=False)
-            for finding in findings:
-                secret_findings.append(finding.to_dict())
+        try:
+            st = real.stat()
+        except OSError as exc:
+            raise EscalationBlockedError(f"cannot stat targeted file {rel!r}: {exc}") from exc
+        size = st.st_size
+        if size > MAX_FILE_SCAN_BYTES:
+            raise EscalationBlockedError(
+                f"file {rel!r} ({size} bytes) exceeds {MAX_FILE_SCAN_BYTES}-byte secret-scan limit"
+            )
+        try:
+            raw_bytes = real.read_bytes()
+        except OSError as exc:
+            raise EscalationBlockedError(f"cannot read targeted file {rel!r} for secret scan: {exc}") from exc
+        total_bytes += len(raw_bytes)
+        file_sha = hashlib.sha256(raw_bytes).hexdigest()
+        files_info.append({"path": rel, "bytes": len(raw_bytes), "sha256": file_sha})
+        text = raw_bytes.decode("utf-8", errors="ignore")
+        for finding in scan_text(text, source=rel, honor_ignore_markers=False):
+            secret_findings.append(finding.to_dict())
 
     for rel in allowed_paths:
-        cand = (ws / rel).resolve()
+        raw_cand = ws / rel
+        _check_no_links_to_root(raw_cand, ws)
+        cand = raw_cand.resolve()
+        try:
+            cand.relative_to(ws)
+        except ValueError:
+            raise PermissionError(f"path escapes workspace_root: {rel}") from None
         if cand.is_file():
-            _inspect_file(cand)
+            _inspect_file(raw_cand)
         elif cand.is_dir():
-            for child in sorted(cand.rglob("*")):
-                if child.is_file():
-                    _inspect_file(child)
+            for dirpath, dirnames, filenames in os.walk(cand, followlinks=False):
+                dp = Path(dirpath)
+                for dname in list(sorted(dirnames)):
+                    sub = dp / dname
+                    if _is_link(sub):
+                        raise EscalationBlockedError(f"symlink/junction directory refused in escalation scope: {sub}")
+                for fname in sorted(filenames):
+                    _inspect_file(dp / fname)
         else:
             # Target file may be created by the coding agent inside workspace_root.
-            files_info.append({"path": rel, "bytes": 0, "new_file": True})
+            files_info.append({"path": rel, "bytes": 0, "new_file": True, "sha256": None})
 
     return files_info, total_bytes, secret_findings
 
@@ -181,6 +238,10 @@ class AgentEscalationBroker:
         ttl_seconds: float = DEFAULT_TTL_SECONDS,
         clock: Callable[[], float] = time.time,
         cli_runner: Callable[..., Any] | None = None,
+        is_stopped_fn: Callable[[], bool] | None = None,
+        is_offline_fn: Callable[[], bool] | None = None,
+        membrane_factory: Callable[[], Any] | None = None,
+        provenance_hook: Callable[[dict[str, Any]], Any] | None = None,
     ) -> None:
         self._lock = threading.Lock()
         self._pending: dict[str, EscalationProposal] = {}
@@ -188,6 +249,30 @@ class AgentEscalationBroker:
         self._ttl_seconds = float(ttl_seconds)
         self._clock = clock
         self._cli_runner = cli_runner or cli_bridge.run_cli
+        self._is_stopped_fn = is_stopped_fn
+        self._is_offline_fn = is_offline_fn
+        self._membrane_factory = membrane_factory
+        self._provenance_hook = provenance_hook
+
+    def _effective_stopped(self, stopped: bool) -> bool:
+        if stopped:
+            return True
+        if self._is_stopped_fn is None:
+            return False
+        try:
+            return bool(self._is_stopped_fn())
+        except Exception:  # noqa: BLE001 - fail closed when STOP state cannot be read
+            return True
+
+    def _effective_offline(self, offline_switch: bool) -> bool:
+        if offline_switch:
+            return True
+        if self._is_offline_fn is None:
+            return False
+        try:
+            return bool(self._is_offline_fn())
+        except Exception:  # noqa: BLE001 - fail closed when offline switch cannot be read
+            return True
 
     def _prune(self, now: float) -> None:
         expired = [pid for pid, prop in self._pending.items() if prop.expires_at <= now]
@@ -206,9 +291,9 @@ class AgentEscalationBroker:
         offline_switch: bool = False,
     ) -> dict[str, Any]:
         """Create a secret-scanned, scope-locked T2 approval card. Never executes."""
-        if stopped:
+        if self._effective_stopped(stopped):
             raise EscalationBlockedError("STOP is latched; cannot propose coding agent escalation")
-        if offline_switch:
+        if self._effective_offline(offline_switch):
             raise EscalationBlockedError("Offline switch is active; cloud coding agent escalation is blocked")
 
         clean_provider = str(provider or "").strip().lower()
@@ -298,10 +383,11 @@ class AgentEscalationBroker:
         offline_switch: bool = False,
         timeout_s: float = 180.0,
     ) -> dict[str, Any]:
-        """Atomically consume a T2-approved proposal, invoke the $0 CLI, and verify modified scope."""
-        if stopped:
+        """Atomically consume a T2-approved proposal, re-verify content/secrets, invoke the $0 CLI, and verify full workspace scope."""
+        validated_timeout = _validate_timeout(timeout_s)
+        if self._effective_stopped(stopped):
             raise EscalationBlockedError("STOP is latched; refusing coding agent execution")
-        if offline_switch:
+        if self._effective_offline(offline_switch):
             raise EscalationBlockedError("Offline switch is active; refusing cloud coding agent execution")
         mode = str(confirm_mode or "").strip().lower()
         if mode not in CONFIRM_MODALITIES:
@@ -320,6 +406,21 @@ class AgentEscalationBroker:
             # Consume atomically before launching the child CLI so replays are impossible.
             del self._pending[proposal_id]
 
+        ws = Path(prop.workspace_root)
+        # Re-hash and re-scan objective + every scoped file immediately before spawning.
+        prompt_secrets = [f.to_dict() for f in scan_text(prop.objective, source="<objective>", honor_ignore_markers=False)]
+        current_files, current_total_bytes, file_secrets = _collect_and_scan_targets(ws, prop.allowed_paths)
+        if prompt_secrets or file_secrets:
+            raise EscalationBlockedError("Refused execution: secret detected on pre-execution re-scan")
+        if current_files != list(prop.files) or current_total_bytes != prop.total_bytes:
+            raise EscalationBlockedError("Refused execution: targeted files changed since approval")
+
+        if self._effective_stopped(stopped):
+            raise EscalationBlockedError("STOP is latched; refusing coding agent execution")
+        effective_offline = self._effective_offline(offline_switch)
+        if effective_offline:
+            raise EscalationBlockedError("Offline switch is active; refusing cloud coding agent execution")
+
         # Build bounded prompt instructing the external CLI to stay strictly inside allowed_paths.
         scoped_prompt = (
             f"Workspace root: {prop.workspace_root}\n"
@@ -327,25 +428,53 @@ class AgentEscalationBroker:
             f"Objective:\n{prop.objective}\n"
         )
 
-        # Snapshot mtimes before running to detect touched files inside workspace_root.
-        ws = Path(prop.workspace_root)
-        before_mtimes = _snapshot_workspace_mtimes(ws, prop.allowed_paths)
-
-        ledger_path = self._ledger_path or (ws / ".troll_os_escalation_ledger.sqlite")
-        result = self._cli_runner(
-            provider=prop.provider,
-            model=prop.model,
-            prompt=scoped_prompt,
-            ledger_path=ledger_path,
-            task_id=prop.proposal_id,
-            work_order=prop.proposal_id,
-            lane="ESCALATE",
-            cwd=ws,
-            timeout=timeout_s,
+        # Default ledger stays strictly outside workspace_root so workspace snapshots remain clean.
+        ledger_path = self._ledger_path or (
+            Path(tempfile.gettempdir()) / f"troll_os_escalation_{prop.proposal_id}.jsonl"
         )
+        ledger_resolved = ledger_path.resolve()
+        ledger_excludes = {
+            ledger_resolved,
+            ledger_resolved.with_name(ledger_resolved.name + ".lock"),
+            ledger_resolved.with_name(ledger_resolved.name + ".obs.jsonl"),
+            ledger_resolved.with_name(ledger_resolved.name + "-wal"),
+            ledger_resolved.with_name(ledger_resolved.name + "-shm"),
+        }
 
-        after_mtimes = _snapshot_workspace_mtimes(ws, prop.allowed_paths)
-        touched = _diff_mtimes(before_mtimes, after_mtimes)
+        before_snap = _snapshot_workspace(ws, exclude_paths=ledger_excludes)
+
+        membrane = None
+        prov_records: list[dict[str, Any]] = []
+        prov_hook = self._provenance_hook
+        try:
+            if self._membrane_factory is not None:
+                membrane = self._membrane_factory()
+            elif prov_hook is None:
+                prov_hook = prov_records.append
+
+            live_stop_check = lambda: self._effective_stopped(stopped)
+            result = self._cli_runner(
+                ledger_path=ledger_path,
+                provider=prop.provider,
+                model=prop.model,
+                prompt=scoped_prompt,
+                task_id=prop.proposal_id,
+                timeout=validated_timeout,
+                cwd=ws,
+                data_class="P1",
+                route_max_class="P1",
+                opted_in_p1=True,
+                offline_switch=effective_offline,
+                membrane=membrane,
+                provenance_hook=prov_hook,
+                stop_check=live_stop_check,
+            )
+        finally:
+            if membrane is not None and hasattr(membrane, "close"):
+                membrane.close()
+
+        after_snap = _snapshot_workspace(ws, exclude_paths=ledger_excludes)
+        touched, deleted = _diff_workspace(before_snap, after_snap)
         scope_check = verify_worker_result_scope(prop.envelope, touched)
 
         result_dict = asdict(result) if hasattr(result, "__dataclass_fields__") else dict(result)
@@ -358,35 +487,66 @@ class AgentEscalationBroker:
             "output_text": result_dict.get("text") or result_dict.get("stdout") or "",
             "cost_usd": 0.0,
             "touched_files": touched,
+            "deleted_files": deleted,
             "scope_verification": scope_check,
         }
 
 
-def _snapshot_workspace_mtimes(ws: Path, allowed_paths: tuple[str, ...]) -> dict[str, tuple[int, int]]:
-    snap: dict[str, tuple[int, int]] = {}
-    for rel in allowed_paths:
-        cand = (ws / rel).resolve()
-        if cand.is_file():
-            st = cand.stat()
-            snap[rel] = (st.st_mtime_ns, st.st_size)
-        elif cand.is_dir():
-            for child in cand.rglob("*"):
-                if child.is_file():
-                    try:
-                        c_rel = str(child.resolve().relative_to(ws)).replace("\\", "/")
-                        st = child.stat()
-                        snap[c_rel] = (st.st_mtime_ns, st.st_size)
-                    except (ValueError, OSError):
-                        continue
+def _snapshot_workspace(
+    ws: Path,
+    *,
+    exclude_paths: set[Path] | None = None,
+) -> dict[str, tuple[int, int, str | None]]:
+    """Snapshot every regular file and symlink in the entire workspace root without following dir links."""
+    root = ws.resolve()
+    excludes = exclude_paths or set()
+    snap: dict[str, tuple[int, int, str | None]] = {}
+    for dirpath, dirnames, filenames in os.walk(root, followlinks=False):
+        dp = Path(dirpath)
+        keep_dirs: list[str] = []
+        for dname in dirnames:
+            sub = dp / dname
+            if _is_link(sub):
+                try:
+                    rel = str(sub.relative_to(root)).replace("\\", "/")
+                    st = os.lstat(sub)
+                    target = os.readlink(sub)
+                    snap[rel] = (st.st_mtime_ns, st.st_size, "link:" + hashlib.sha256(target.encode("utf-8", errors="replace")).hexdigest())
+                except OSError:
+                    continue
+                continue
+            keep_dirs.append(dname)
+        dirnames[:] = keep_dirs
+        for fname in filenames:
+            fp = dp / fname
+            try:
+                if fp.resolve() in excludes:
+                    continue
+            except OSError:
+                pass
+            try:
+                rel = str(fp.relative_to(root)).replace("\\", "/")
+            except ValueError:
+                continue
+            try:
+                st = os.lstat(fp)
+                if _is_link(fp):
+                    target = os.readlink(fp)
+                    digest: str | None = "link:" + hashlib.sha256(target.encode("utf-8", errors="replace")).hexdigest()
+                elif stat.S_ISREG(st.st_mode) and st.st_size <= MAX_FILE_SCAN_BYTES:
+                    digest = hashlib.sha256(fp.read_bytes()).hexdigest()
+                else:
+                    digest = None
+                snap[rel] = (st.st_mtime_ns, st.st_size, digest)
+            except OSError:
+                continue
     return snap
 
 
-def _diff_mtimes(
-    before: dict[str, tuple[int, int]],
-    after: dict[str, tuple[int, int]],
-) -> list[str]:
-    changed: list[str] = []
-    for rel, meta in after.items():
-        if before.get(rel) != meta:
-            changed.append(rel)
-    return sorted(changed)
+def _diff_workspace(
+    before: dict[str, tuple[int, int, str | None]],
+    after: dict[str, tuple[int, int, str | None]],
+) -> tuple[list[str], list[str]]:
+    touched = sorted(rel for rel in (set(before) | set(after)) if before.get(rel) != after.get(rel))
+    deleted = sorted(rel for rel in before if rel not in after)
+    return touched, deleted

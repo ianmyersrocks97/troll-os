@@ -20,6 +20,28 @@ def test_only_current_bridge_guard_reports_policy():
     assert audit.scan_agpl(audit.BRIDGE_POLICY, source)  # No policy reporting, no exemption.
 
 
+def test_only_current_scout_guard_reports_policy():
+    source = (audit.SCAFFOLD / "scout/screen.py").read_bytes()
+    policy = []
+    assert audit.scan_agpl(audit.SCOUT_POLICY, source, policy) == []
+    assert [r["match"] for r in policy] == ["agpl", "AGPL"]
+    assert audit.scan_agpl(audit.SCOUT_POLICY, source + b"# Never bundled\n", [])
+    assert audit.scan_agpl("unrelated.py", source, [])
+    assert audit.scan_agpl(audit.SCOUT_POLICY, source)  # No policy reporting, no exemption.
+
+
+def test_vendor_license_mpl_secondary_only():
+    mpl = (
+        b'"Secondary License" means either the GNU General Public License, '
+        b'Version 2.0, the GNU Lesser General Public License, Version 2.1, '
+        b'the GNU Affero General Public License, Version 3.0, or any later '
+        b'versions of those licenses.'
+    )
+    assert audit.audit_files({"usr/lib/hexgenie/vendor/pkg/LICENSE.eigen": mpl}, [], {})[:2] == ([], [])
+    assert audit.audit_files({"usr/lib/hexgenie/vendor/pkg/LICENSE.eigen": mpl + b"\nLicense: AGPL-3.0-only"}, [], {})[0]
+    assert audit.audit_files({"usr/lib/hexgenie/vendor/pkg/code.py": mpl}, [], {})[0]
+
+
 def _asset(monkeypatch, extra=b""):
     # This small valid base64 value also spells a licence token.
     data = base64.b64decode(b"AAA/AGpl/AAA") + extra

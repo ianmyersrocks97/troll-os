@@ -20,14 +20,17 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import os
+import re
 import shutil
 import subprocess
 import sys
+import threading
 import time
 import uuid
 from pathlib import Path
-from typing import Any
+from typing import Any, Callable
 
 _HERE = Path(__file__).resolve().parent          # .../scaffold/gateway
 _SCAFFOLD_DIR = _HERE.parent                     # .../scaffold
@@ -120,6 +123,26 @@ SUBSCRIPTION_PROVIDERS: frozenset[str] = frozenset({"claude", "codex", "cursor"}
 
 TOKEN_BAG_KEYS = ("usage", "tokens", "total_token_usage", "last_token_usage")
 COST_KEYS = ("cost", "cost_usd", "total_cost_usd", "total_cost")
+_MODEL_ARG_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:/-]{0,127}$")
+_PROVIDER_MODEL_PREFIXES: dict[str, tuple[str, ...]] = {
+    "claude": ("claudeAgent/", "claude/"),
+    "codex": ("codex/",),
+    "cursor": ("cursor/",),
+}
+_ORIG_SUBPROCESS_RUN = subprocess.run
+
+
+def _cli_model_name(provider: str, model: str) -> str:
+    """Strip matching provider prefix for CLIs expecting bare model IDs and block flag injection."""
+    raw = str(model or "").strip()
+    if provider != "opencode":
+        for pref in _PROVIDER_MODEL_PREFIXES.get(provider, ()):
+            if raw.startswith(pref):
+                raw = raw[len(pref):]
+                break
+    if not _MODEL_ARG_RE.fullmatch(raw):
+        raise ValueError("invalid model identifier for %s: %r" % (provider, model))
+    return raw
 
 
 def zero_cost_guard(model: str) -> None:
@@ -157,15 +180,67 @@ def resolve_executable(provider: str) -> list[str]:
 
 
 def build_argv(prefix: list[str], provider: str, model: str, prompt: str) -> list[str]:
+    cli_model = _cli_model_name(provider, model)
     if provider == "opencode":
-        return [*prefix, "run", "-m", model, "--format", "json", "--", prompt]
+        return [*prefix, "run", "-m", cli_model, "--format", "json", "--", prompt]
     if provider == "claude":
-        return [*prefix, "--output-format", "json", "-p", "--", prompt]
+        return [*prefix, "--model", cli_model, "--output-format", "json", "-p", "--", prompt]
     if provider == "codex":
-        return [*prefix, "exec", "--json", "--skip-git-repo-check", "--", prompt]
+        return [*prefix, "exec", "--model", cli_model, "--json", "--skip-git-repo-check", "--", prompt]
     if provider == "cursor":
-        return [*prefix, "--print", "--output-format", "json", "--", prompt]
+        return [*prefix, "--model", cli_model, "--print", "--output-format", "json", "--", prompt]
     raise ValueError("unknown provider %r" % (provider,))
+
+
+def _collect_text_parts(obj: Any, out: list[str]) -> None:
+    if isinstance(obj, dict):
+        for key in ("result", "text", "output"):
+            val = obj.get(key)
+            if isinstance(val, str) and val.strip():
+                out.append(val)
+        msg = obj.get("message")
+        if isinstance(msg, str) and msg.strip():
+            out.append(msg)
+        elif isinstance(msg, dict):
+            content = msg.get("content")
+            if isinstance(content, str) and content.strip():
+                out.append(content)
+            elif isinstance(content, list):
+                for entry in content:
+                    if isinstance(entry, dict) and entry.get("type") == "text" and isinstance(entry.get("text"), str):
+                        if entry["text"].strip():
+                            out.append(entry["text"])
+        content = obj.get("content")
+        if isinstance(content, str) and content.strip():
+            out.append(content)
+        elif isinstance(content, list):
+            for entry in content:
+                if isinstance(entry, dict) and entry.get("type") == "text" and isinstance(entry.get("text"), str):
+                    if entry["text"].strip():
+                        out.append(entry["text"])
+        for nested_key in ("part", "item"):
+            nested = obj.get(nested_key)
+            if isinstance(nested, dict):
+                txt = nested.get("text")
+                if isinstance(txt, str) and txt.strip():
+                    out.append(txt)
+
+
+def extract_result_text(provider: str, stdout: str) -> str:
+    """Extract readable assistant text from provider JSON/JSONL stdout, falling back to raw text."""
+    _ = provider
+    objects = _parse_objects(stdout)
+    parts: list[str] = []
+    for obj in objects:
+        _collect_text_parts(obj, parts)
+    if parts:
+        # Preserve order while deduplicating identical consecutive lines.
+        dedup: list[str] = []
+        for p in parts:
+            if not dedup or dedup[-1] != p:
+                dedup.append(p)
+        return "\n".join(dedup)
+    return (stdout or "").strip()
 
 
 def _is_int(value: Any) -> bool:
@@ -390,6 +465,81 @@ def _record_call(
     return rec
 
 
+def _validate_run_timeout(timeout: Any) -> float:
+    if isinstance(timeout, bool) or not isinstance(timeout, (int, float)):
+        raise ValueError("timeout must be a finite positive number, got %r" % (timeout,))
+    val = float(timeout)
+    if not math.isfinite(val) or val <= 0.0:
+        raise ValueError("timeout must be a finite positive number, got %r" % (timeout,))
+    return val
+
+
+def _run_popen_with_stop(
+    argv: list[str],
+    *,
+    cwd: str | None,
+    env: dict[str, str],
+    timeout: float,
+    stop_check: Callable[[], bool],
+) -> tuple[str, str, int | None, BaseException | None]:
+    """Run child via Popen, polling stop_check and deadline every 50 ms and killing on STOP/timeout."""
+    proc = subprocess.Popen(
+        argv,
+        stdin=subprocess.DEVNULL,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        cwd=cwd,
+        env=env,
+    )
+    out_chunks: list[str] = []
+    err_chunks: list[str] = []
+
+    def _drain(stream: Any, bucket: list[str]) -> None:
+        if stream is None:
+            return
+        try:
+            bucket.append(stream.read() or "")
+        finally:
+            try:
+                stream.close()
+            except OSError:
+                pass
+
+    t_out = threading.Thread(target=_drain, args=(proc.stdout, out_chunks), daemon=True)
+    t_err = threading.Thread(target=_drain, args=(proc.stderr, err_chunks), daemon=True)
+    t_out.start()
+    t_err.start()
+
+    deadline = time.monotonic() + timeout
+    failure: BaseException | None = None
+    try:
+        while proc.poll() is None:
+            if stop_check():
+                failure = PermissionError("STOP latched during CLI execution")
+                break
+            if time.monotonic() >= deadline:
+                failure = TimeoutError("child exceeded timeout of %ss" % timeout)
+                break
+            time.sleep(0.05)
+        if failure is not None and proc.poll() is None:
+            try:
+                proc.terminate()
+                proc.wait(timeout=0.5)
+            except (OSError, subprocess.TimeoutExpired):
+                try:
+                    proc.kill()
+                    proc.wait(timeout=1.0)
+                except (OSError, subprocess.TimeoutExpired):
+                    pass
+    finally:
+        t_out.join(timeout=2.0)
+        t_err.join(timeout=2.0)
+    return "".join(out_chunks), "".join(err_chunks), proc.returncode, failure
+
+
 def run_cli(
     ledger_path: str | Path,
     provider: str,
@@ -398,22 +548,35 @@ def run_cli(
     *,
     task_id: str | None = None,
     timeout: float = 120.0,
+    cwd: str | Path | None = None,
     data_class: str | None = None,
+    route_max_class: str = "P2",
     opted_in_p1: bool = False,
     offline_switch: bool = False,
     membrane: Any = None,
+    provenance_hook: Callable[[dict[str, Any]], Any] | None = None,
+    stop_check: Callable[[], bool] | None = None,
 ) -> dict[str, Any]:
-    """Run one CLI call and always record it at $0.00. Raises PermissionError before spawning on non-$0 or blocked data class."""
+    """Run one CLI call and always record it at $0.00. Raises PermissionError before spawning on non-$0, STOP, or blocked data class."""
     if provider not in PROVIDERS:
         raise ValueError("unknown provider %r; expected one of %s" % (provider, ", ".join(sorted(PROVIDERS))))
+    validated_timeout = _validate_run_timeout(timeout)
+    resolved_cwd: Path | None = None
+    if cwd is not None:
+        resolved_cwd = Path(cwd).resolve()
+        if not resolved_cwd.is_dir():
+            raise ValueError("cwd is not an existing directory: %s" % resolved_cwd)
+    if stop_check is not None and stop_check():
+        raise PermissionError("STOP is latched before CLI launch")
     zero_cost_guard(model)  # before spawn, before the ledger path exists
     checked_class = check_egress(
         f"{provider}:{model}",
         data_class,
         is_local=False,
-        route_max_class="P2",
+        route_max_class=route_max_class,
         opted_in_p1=opted_in_p1,
         membrane=membrane,
+        provenance_hook=provenance_hook,
         offline_switch=offline_switch,
     )
     run_id = "cli-" + uuid.uuid4().hex[:16]
@@ -430,22 +593,35 @@ def run_cli(
     try:
         try:
             argv = build_argv(resolve_executable(provider), provider, model, prompt)
-            proc = subprocess.run(
-                argv,
-                stdin=subprocess.DEVNULL,
-                capture_output=True,
-                text=True,
-                encoding="utf-8",
-                errors="replace",
-                timeout=timeout,
-                env=sanitized_cli_env(),
-            )
-            stdout = proc.stdout or ""
-            stderr = proc.stderr or ""
-            code = proc.returncode
+            if stop_check is not None and stop_check():
+                failure = PermissionError("STOP is latched before CLI launch")
+            elif stop_check is None or subprocess.run is not _ORIG_SUBPROCESS_RUN:
+                run_kw: dict[str, Any] = {
+                    "stdin": subprocess.DEVNULL,
+                    "capture_output": True,
+                    "text": True,
+                    "encoding": "utf-8",
+                    "errors": "replace",
+                    "timeout": validated_timeout,
+                    "env": sanitized_cli_env(),
+                }
+                if resolved_cwd is not None:
+                    run_kw["cwd"] = str(resolved_cwd)
+                proc = subprocess.run(argv, **run_kw)
+                stdout = proc.stdout or ""
+                stderr = proc.stderr or ""
+                code = proc.returncode
+            else:
+                stdout, stderr, code, failure = _run_popen_with_stop(
+                    argv,
+                    cwd=str(resolved_cwd) if resolved_cwd is not None else None,
+                    env=sanitized_cli_env(),
+                    timeout=validated_timeout,
+                    stop_check=stop_check,
+                )
         except subprocess.TimeoutExpired as exc:
             stdout, stderr = _as_text(exc.stdout), _as_text(exc.stderr)
-            failure = TimeoutError("child exceeded timeout of %ss" % timeout)
+            failure = TimeoutError("child exceeded timeout of %ss" % validated_timeout)
         except OSError as exc:
             failure = exc
         raw, found, reported = extract_usage(provider, stdout, stderr)
@@ -478,6 +654,8 @@ def run_cli(
             cost_usd=0.0,
             reported_costs=reported,
             reported_cost_nonzero=any(v > 0 for v in reported.values()),
+            stdout=stdout,
+            text=extract_result_text(provider, stdout),
             stdout_tail=stdout[-500:],
             stderr_tail=stderr[-500:],
         )

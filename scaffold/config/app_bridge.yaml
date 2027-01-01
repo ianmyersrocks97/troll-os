@@ -109,7 +109,7 @@ apps:
     known_windows_paths:
       - "C:/Program Files/Google/Chrome/Application/chrome.exe"
       - "C:/Program Files (x86)/Google/Chrome/Application/chrome.exe"
-    allowed_extensions: [".html", ".htm", ".pdf", ".svg"]
+    allowed_extensions: [".pdf"]
     embedded_script_risk: false
     disable_scripts_args: []
     supports_app_launch: true
@@ -120,7 +120,7 @@ apps:
     known_windows_paths:
       - "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe"
       - "C:/Program Files/Microsoft/Edge/Application/msedge.exe"
-    allowed_extensions: [".html", ".htm", ".pdf", ".svg"]
+    allowed_extensions: [".pdf"]
     embedded_script_risk: false
     disable_scripts_args: []
     supports_app_launch: true

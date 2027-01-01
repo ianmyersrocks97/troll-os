@@ -1354,3 +1354,117 @@ def test_codex_hardening_private_read_binding_dry_run_voice_digest_and_isolated_
     finally:
         srv.should_exit = True
         srv_thread.join(timeout=10)
+
+
+def test_escalation_routes_offline_switch_fail_closed_timeout_and_real_cli_bridge(tmp_path: Path, monkeypatch):
+    import subprocess
+    from scaffold.gateway import cli_bridge
+
+    # 1. Missing is_offline in standalone router context fails closed with 423.
+    standalone_dir = tmp_path / "standalone"
+    standalone_dir.mkdir()
+    sc, _state, sws, _sdir = _standalone_client(standalone_dir)
+    (sws / "a.py").write_text("x = 1\n", encoding="utf-8")
+    r_fc = sc.post(
+        "/api/comp/agents/escalate/propose",
+        json={"objective": "Edit a.py", "allowed_paths": ["a.py"], "provider": "claude"},
+    )
+    assert r_fc.status_code == 423 and "Offline" in r_fc.json()["detail"]
+
+    # 2. Mounted create_app client enforces real offline switch, timeout validation, and real cli_bridge.run_cli.
+    html = tmp_path / "HexGenieOS_esc.html"
+    html.write_text("<title>esc</title>", encoding="utf-8")
+    ws = tmp_path / "esc_ws"
+    ws.mkdir()
+    (ws / "app.py").write_text("x = 1\n", encoding="utf-8")
+    app = create_app(
+        tmp_path / "state_esc",
+        token=USER["X-HG-Token"],
+        hive_token=HIVE["X-HG-Token"],
+        html_path=html,
+        use_dbos=False,
+    )
+    seen = {}
+
+    def fake_run(argv, **kwargs):
+        seen["argv"] = argv
+        seen["kwargs"] = kwargs
+        (ws / "app.py").write_text("x = 2\n", encoding="utf-8")
+        payload = json.dumps({
+            "type": "result",
+            "result": "Escalate OK",
+            "usage": {"input_tokens": 5, "output_tokens": 4},
+            "total_cost_usd": 0.0,
+        })
+        return subprocess.CompletedProcess(argv, 0, stdout=payload, stderr="")
+
+    monkeypatch.setattr(cli_bridge, "resolve_executable", lambda _p: ["fake-claude"])
+    monkeypatch.setattr(cli_bridge.subprocess, "run", fake_run)
+
+    with TestClient(app, base_url="http://127.0.0.1:8765") as c:
+        # Turn offline switch ON -> propose returns 423.
+        assert c.post("/api/system/offline-switch", json={"enabled": True}, headers=USER).status_code == 200
+        r_off_prop = c.post(
+            "/api/comp/agents/escalate/propose",
+            headers=USER,
+            json={"objective": "Bump x", "workspace_root": str(ws), "allowed_paths": ["app.py"], "provider": "claude"},
+        )
+        assert r_off_prop.status_code == 423 and "Offline" in r_off_prop.json()["detail"]
+
+        # Turn offline switch OFF -> propose succeeds.
+        assert c.post("/api/system/offline-switch", json={"enabled": False}, headers=USER).status_code == 200
+        r_prop = c.post(
+            "/api/comp/agents/escalate/propose",
+            headers=USER,
+            json={"objective": "Bump x", "workspace_root": str(ws), "allowed_paths": ["app.py"], "provider": "claude"},
+        )
+        assert r_prop.status_code == 200
+        card = r_prop.json()["card"]
+
+        # Invalid timeout_s returns 400 without consuming proposal.
+        for bad_to in (0, -1, "bad", 9999, True):
+            r_bad = c.post(
+                "/api/comp/agents/escalate/confirm",
+                headers=USER,
+                json={
+                    "proposal_id": card["proposal_id"],
+                    "proposal_sha256": card["proposal_sha256"],
+                    "confirm_mode": "pointer",
+                    "timeout_s": bad_to,
+                },
+            )
+            assert r_bad.status_code == 400, f"expected 400 for timeout_s={bad_to!r}"
+
+        # Offline switch turned ON after propose -> confirm returns 423 without spawning.
+        assert c.post("/api/system/offline-switch", json={"enabled": True}, headers=USER).status_code == 200
+        r_off_conf = c.post(
+            "/api/comp/agents/escalate/confirm",
+            headers=USER,
+            json={
+                "proposal_id": card["proposal_id"],
+                "proposal_sha256": card["proposal_sha256"],
+                "confirm_mode": "pointer",
+            },
+        )
+        assert r_off_conf.status_code == 423 and seen == {}
+
+        # Turn offline switch OFF -> confirm executes through real cli_bridge.run_cli + real Harmonia membrane.
+        assert c.post("/api/system/offline-switch", json={"enabled": False}, headers=USER).status_code == 200
+        r_ok = c.post(
+            "/api/comp/agents/escalate/confirm",
+            headers=USER,
+            json={
+                "proposal_id": card["proposal_id"],
+                "proposal_sha256": card["proposal_sha256"],
+                "confirm_mode": "pointer",
+            },
+        )
+        assert r_ok.status_code == 200, r_ok.text
+        body = r_ok.json()
+        assert body["ok"] is True
+        assert body["output_text"] == "Escalate OK"
+        assert body["cost_usd"] == 0.0
+        assert body["touched_files"] == ["app.py"]
+        assert body["deleted_files"] == []
+        assert "--model" in seen["argv"]
+        assert seen["kwargs"]["cwd"] == str(ws.resolve())

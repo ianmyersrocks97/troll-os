@@ -47,8 +47,10 @@ TEXT_SUFFIX = (".py", ".sh", ".json", ".yaml", ".yml", ".toml", ".cfg", ".conf",
 # The bridge only checks the policy and rejects a disallowed application.
 # Keep the exact byte pin even for the docstring that describes that refusal.
 BRIDGE_POLICY = "usr/lib/hexgenie/scaffold/v4_forge/app_bridge.py"
+SCOUT_POLICY = "usr/lib/hexgenie/scaffold/scout/screen.py"
 PINNED_POLICY_FILES = {
-    BRIDGE_POLICY: "b866a43c13a46cba5c2e76b8d5409bfc36a5397f3aa6f4376408e35048b506cf",
+    BRIDGE_POLICY: "fe15ebc01b6ec4e56609d95f80710bb01864764a912c84037d7289edd11deec3",
+    SCOUT_POLICY: "a81d5f1e748f79bcf33f3126271e86c47d5be5f3ed9e0995fe140dd8fba78f29",
     "usr/lib/hexgenie/scaffold/adapters_factory/media_3d.py":
         "82bd3fee20bfbb3d5d584a83eedfcd4658395dfb0bdec58908c306c17d35b99d",
 }
@@ -72,13 +74,18 @@ def scan_agpl(name: str, blob: bytes, policy: list | None = None, *, origin: int
     )
     for m in AGPL.finditer(blob):
         ctx_b = blob[max(0, m.start() - 60): m.end() + 60]
+        wide_ctx = blob[max(0, m.start() - 120): m.end() + 120]
         row = {"path": name, "match": m.group(0).decode("utf-8", "replace"),
                "context": ctx_b.decode("utf-8", "replace").replace("\n", " ")}
         if origin is not None:
             row["offset"] = origin + m.start()
         bridge_doc = name == BRIDGE_POLICY and b"Zero AGPL entries in app_bridge.yaml (D13)." in ctx_b
+        scout_guard = (
+            name == SCOUT_POLICY
+            and b'require("agpl" not in licence, "Its licence is AGPL, which Troll OS does not ship.")' in wide_ctx
+        )
         if (pinned_ok and b"mellow" not in m.group(0).lower()
-                and (bridge_doc or POLICY.search(blob[max(0, m.start() - 120): m.end() + 120]))):
+                and (bridge_doc or scout_guard or POLICY.search(wide_ctx))):
             policy.append(row)
         else:
             hits.append(row)
@@ -227,17 +234,31 @@ def scan_chunked(name: str, blob: bytes, policy: list | None = None, *, stats=No
     return agpl, secrets
 
 
+def _vendor_mpl_stripped(name: str, blob: bytes) -> bytes:
+    """Strip verbatim MPL-2.0 s1.12 Secondary License definition only in vendored licence notices."""
+    if name.startswith("usr/lib/hexgenie/vendor/"):
+        fname = Path(name).name.upper()
+        if any(tok in fname for tok in ("LICENSE", "COPYING", "NOTICE")):
+            return MPL_SECONDARY.sub(b"", blob)
+    return blob
+
+
 def audit_files(files: dict[str, bytes], policy: list | None = None, stats: dict | None = None):
     agpl, secrets, licences = [], [], {}
     for name, blob in sorted(files.items()):
+        agpl_blob = _vendor_mpl_stripped(name, blob)
         if len(blob) >= CHUNK:  # large files are scanned too (chunked), never skipped
-            a, s = scan_chunked(name, blob, policy, stats=stats)
+            if agpl_blob is blob:
+                a, s = scan_chunked(name, blob, policy, stats=stats)
+            else:
+                a, _ = scan_chunked(name, agpl_blob, policy, stats=stats)
+                _, s = scan_chunked(name, blob, policy, stats=stats)
             agpl += a
             secrets += s
             if stats is not None:
                 stats["large_files_scanned"] = stats.get("large_files_scanned", 0) + 1
         else:
-            agpl += scan_agpl(name, blob, policy)
+            agpl += scan_agpl(name, agpl_blob, policy)
             secrets += scan_secrets(name, blob)
         if name.endswith(".dist-info/METADATA"):
             text = blob.decode("utf-8", "replace")

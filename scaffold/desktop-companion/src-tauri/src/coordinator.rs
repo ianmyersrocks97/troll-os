@@ -49,18 +49,26 @@ struct ReadyRecord {
 
 fn candidate_ready_files() -> Vec<PathBuf> {
     let mut out = Vec::new();
-    if let Ok(env_path) = std::env::var("TROLL_OS_READY_FILE") {
-        let trimmed = env_path.trim();
-        if !trimmed.is_empty() {
-            out.push(PathBuf::from(trimmed));
+    for env_key in ["TROLL_OS_READY_FILE", "HIVE_COORDINATOR_READY_FILE"] {
+        if let Ok(env_path) = std::env::var(env_key) {
+            let trimmed = env_path.trim();
+            if !trimmed.is_empty() {
+                out.push(PathBuf::from(trimmed));
+            }
         }
     }
-    out.push(PathBuf::from(r"C:\hive-work\hx-win-addon-mcp\runtime\ready.json"));
-    out.push(PathBuf::from(
-        r"C:\hive-work\hx-hive-service\runtime\live-audit-state\ready.json",
-    ));
     if let Ok(local_app) = std::env::var("LOCALAPPDATA") {
         let base = PathBuf::from(local_app);
+        out.push(base.join("HexGenieOS").join("ready.json"));
+        out.push(base.join("TrollOS").join("ready.json"));
+    }
+    if let Ok(xdg_runtime) = std::env::var("XDG_RUNTIME_DIR") {
+        let base = PathBuf::from(xdg_runtime);
+        out.push(base.join("hexgenieos").join("ready.json"));
+        out.push(base.join("trollos").join("ready.json"));
+    }
+    if let Ok(home) = std::env::var("HOME") {
+        let base = PathBuf::from(home).join(".local").join("share");
         out.push(base.join("HexGenieOS").join("ready.json"));
         out.push(base.join("TrollOS").join("ready.json"));
     }
@@ -135,12 +143,13 @@ fn discover_ready() -> Option<ReadyRecord> {
     best.map(|(_, _, rec)| rec)
 }
 
-fn loopback_http_json(
+fn loopback_http_json_raw(
     rec: &ReadyRecord,
     method: &str,
     path: &str,
     body: Option<&str>,
-) -> Result<(u16, serde_json::Value), String> {
+    include_auth: bool,
+) -> Result<(u16, String, serde_json::Value), String> {
     let addr: SocketAddr = format!("127.0.0.1:{}", rec.port)
         .parse()
         .map_err(|e| format!("invalid loopback addr: {e}"))?;
@@ -149,20 +158,24 @@ fn loopback_http_json(
     let _ = stream.set_read_timeout(Some(Duration::from_millis(1500)));
     let _ = stream.set_write_timeout(Some(Duration::from_millis(1000)));
 
+    let auth_header = if include_auth {
+        format!("Authorization: Bearer {}\r\n", rec.token)
+    } else {
+        String::new()
+    };
     let payload = body.unwrap_or("");
     let req = if body.is_some() {
         format!(
-            "{method} {path} HTTP/1.1\r\nHost: {}:{}\r\nAuthorization: Bearer {}\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{}",
+            "{method} {path} HTTP/1.1\r\nHost: {}:{}\r\n{auth_header}Content-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{}",
             rec.host,
             rec.port,
-            rec.token,
             payload.len(),
             payload
         )
     } else {
         format!(
-            "{method} {path} HTTP/1.1\r\nHost: {}:{}\r\nAuthorization: Bearer {}\r\nAccept: application/json\r\nConnection: close\r\n\r\n",
-            rec.host, rec.port, rec.token
+            "{method} {path} HTTP/1.1\r\nHost: {}:{}\r\n{auth_header}Accept: application/json\r\nConnection: close\r\n\r\n",
+            rec.host, rec.port
         )
     };
     stream
@@ -181,9 +194,56 @@ fn loopback_http_json(
         .and_then(|l| l.split_whitespace().nth(1))
         .and_then(|s| s.parse().ok())
         .unwrap_or(0);
+    let cache_control = head
+        .lines()
+        .skip(1)
+        .find_map(|line| {
+            let (k, v) = line.split_once(':')?;
+            if k.trim().eq_ignore_ascii_case("cache-control") {
+                Some(v.trim().to_ascii_lowercase())
+            } else {
+                None
+            }
+        })
+        .unwrap_or_default();
     let parsed = serde_json::from_str::<serde_json::Value>(resp_body.trim())
         .unwrap_or_else(|_| serde_json::json!({ "raw": resp_body.trim() }));
+    Ok((status, cache_control, parsed))
+}
+
+fn verify_coordinator_identity(rec: &ReadyRecord) -> Result<(), String> {
+    let (status, cache_ctrl, parsed) =
+        loopback_http_json_raw(rec, "GET", "/api/health", None, false)?;
+    let detail = parsed.get("detail").and_then(|v| v.as_str()).unwrap_or("");
+    if status == 401
+        && detail == "Invalid or missing coordinator token"
+        && cache_ctrl.contains("no-store")
+    {
+        Ok(())
+    } else {
+        Err(format!(
+            "refused to send token: loopback service at {} did not verify as Troll OS Coordinator (HTTP {status})",
+            rec.base_url
+        ))
+    }
+}
+
+fn loopback_http_json(
+    rec: &ReadyRecord,
+    method: &str,
+    path: &str,
+    body: Option<&str>,
+) -> Result<(u16, serde_json::Value), String> {
+    verify_coordinator_identity(rec)?;
+    let (status, _, parsed) = loopback_http_json_raw(rec, method, path, body, true)?;
     Ok((status, parsed))
+}
+
+fn is_active_desk_state(state: Option<&str>) -> bool {
+    matches!(
+        state.map(|s| s.to_ascii_lowercase()).as_deref(),
+        Some("running" | "active" | "queued")
+    )
 }
 
 pub fn poll_coordinator_status() -> CoordinatorStatus {
@@ -229,12 +289,7 @@ pub fn poll_coordinator_status() -> CoordinatorStatus {
         if let Some(desks) = live.get("desks").and_then(|d| d.as_object()) {
             active_jobs = desks
                 .values()
-                .filter(|v| {
-                    matches!(
-                        v.get("state").and_then(|s| s.as_str()),
-                        Some("running" | "active" | "queued")
-                    )
-                })
+                .filter(|v| is_active_desk_state(v.get("state").and_then(|s| s.as_str())))
                 .count() as u32;
         }
     }
@@ -324,5 +379,15 @@ mod tests {
         assert!(validate_loopback_http("https://example.com").is_none());
         assert!(validate_loopback_http("http://192.168.1.5:8765").is_none());
         assert!(validate_loopback_http("http://127.0.0.1:8765/&calc.exe").is_none());
+    }
+
+    #[test]
+    fn desk_state_match_is_case_insensitive() {
+        assert!(is_active_desk_state(Some("running")));
+        assert!(is_active_desk_state(Some("RUNNING")));
+        assert!(is_active_desk_state(Some("Active")));
+        assert!(is_active_desk_state(Some("Queued")));
+        assert!(!is_active_desk_state(Some("idle")));
+        assert!(!is_active_desk_state(None));
     }
 }

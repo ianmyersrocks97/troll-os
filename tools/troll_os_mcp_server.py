@@ -6,11 +6,14 @@ into the running local Troll OS Coordinator, HIVE memory, 10 Pantheon 3D desks,
 escalation — while preserving every Charter invariant:
 
 - Loopback-only (`127.0.0.1` / `localhost` / `::1`), zero secrets stored in MCP config
-  (auto-discovers `ready.json` at call time and reads the rotating Bearer token locally).
-- Two-step T2 approval preserved: `troll_plan_intent` never executes; `troll_confirm_intent`
-  requires the exact `proposal_id` + `plan_sha256` and respects STOP (423) and guest (403).
-- Safe defaults: `troll_launch_app` and `troll_focus_window` default to `dry_run=True`.
-  Window focus requires explicit owner opt-in (`TROLL_OS_ALLOW_WINDOW_CONTROL=1` or grant file).
+  (auto-discovers `ready.json` at call time, verifies Coordinator identity via unauthenticated
+  `GET /api/health` before sending the rotating Bearer token).
+- Strict human-in-the-loop separation (Charter A9 / M3): MCP agents may inspect state, plan
+  T2 proposals (`troll_plan_intent`), and propose coding escalations (`troll_propose_coding_escalation`),
+  but may NEVER self-approve/execute T2 intents, coding escalations, live app launches, or window focus.
+  Confirm/execute tools are NOT registered on the MCP server, and their toolkit methods fail closed (`403`).
+- Fail-closed safety gates: unreachable or malformed `/api/snapshot` responses are treated as
+  `STOP latched` and `offline_switch active`.
 - `troll_stop` latches emergency STOP immediately; clearing STOP is intentionally NOT exposed.
 - Zero external cloud SDKs; runs cleanly under Python 3.12 with `mcp` + stdlib.
 """
@@ -22,7 +25,7 @@ import os
 import re
 import shutil
 import socket
-import subprocess
+import stat
 import sys
 import urllib.error
 import urllib.parse
@@ -40,6 +43,18 @@ DATA_CLASS_MAX = "P0"
 
 _LOOPBACK_HOSTS = frozenset({"127.0.0.1", "localhost", "::1"})
 _FORBIDDEN_EXE_EXTS = frozenset({".cmd", ".bat", ".vbs", ".js", ".jse", ".wsf", ".ps1", ".com"})
+_PROTECTED_MARKERS = ("mom-postiz", "apps/alarm")
+_SCRIPT_RISK_EXTS = frozenset({
+    ".blend", ".godot", ".tscn", ".tres", ".docm", ".xlsm", ".pptm",
+    ".ods", ".odt", ".docx", ".xlsx", ".html", ".htm", ".svg",
+})
+_REVIEWED_DISABLE_SCRIPTS_ARGS: dict[str, tuple[str, ...]] = {
+    "blender": ("--factory-startup", "--disable-autoexec", "--offline-mode"),
+    "libreoffice": ("--norestore", "--safe-mode"),
+    "vscodium": ("--disable-extensions",),
+    "vscode": ("--disable-extensions",),
+}
+_EXPECTED_HEALTH_401_DETAIL = "Invalid or missing coordinator token"
 
 LOCAL_SERVICE_PORTS: dict[str, tuple[int, str]] = {
     "coordinator": (8765, "/api/health"),
@@ -86,17 +101,28 @@ def validate_loopback_url(url: str) -> str:
 def candidate_ready_files() -> list[Path]:
     """Return ordered list of local paths where Troll OS Coordinator writes ready.json."""
     out: list[Path] = []
-    env_path = os.environ.get("TROLL_OS_READY_FILE", "").strip()
-    if env_path:
-        out.append(Path(env_path))
+    for env_key in ("TROLL_OS_READY_FILE", "HIVE_COORDINATOR_READY_FILE"):
+        env_path = os.environ.get(env_key, "").strip()
+        if env_path:
+            out.append(Path(env_path))
     out.append(_REPO_ROOT / "runtime" / "ready.json")
     out.append(_REPO_ROOT / "runtime" / "live-audit-state" / "ready.json")
-    out.append(Path(r"C:\hive-work\hx-hive-service\runtime\live-audit-state\ready.json"))
     local_app = os.environ.get("LOCALAPPDATA", "").strip()
     if local_app:
         out.append(Path(local_app) / "HexGenieOS" / "ready.json")
         out.append(Path(local_app) / "TrollOS" / "ready.json")
     return out
+
+
+def _is_link(path: Path) -> bool:
+    if path.is_symlink():
+        return True
+    try:
+        st = os.lstat(path)
+    except OSError:
+        return False
+    reparse_flag = getattr(stat, "FILE_ATTRIBUTE_REPARSE_POINT", 0x0400)
+    return stat.S_ISLNK(st.st_mode) or bool(getattr(st, "st_file_attributes", 0) & reparse_flag)
 
 
 def probe_local_port(port: int, timeout_s: float = 0.25) -> bool:
@@ -250,6 +276,30 @@ class TrollCoordinatorClient:
     def connection(self) -> dict[str, Any] | None:
         return discover_coordinator(self._ready_paths)
 
+    def _verify_coordinator_identity(self, base_url: str, timeout_s: float) -> tuple[bool, str | None]:
+        """Probe unauthenticated GET /api/health before ever transmitting a Bearer token."""
+        probe_url = validate_loopback_url(base_url) + "/api/health"
+        probe_req = urllib.request.Request(probe_url, headers={"Accept": "application/json"}, method="GET")
+        try:
+            with _NO_PROXY_OPENER.open(probe_req, timeout=min(timeout_s, 3.0)) as resp:
+                return False, f"refused to send token: unauthenticated /api/health returned HTTP {resp.status}"
+        except urllib.error.HTTPError as exc:
+            raw = exc.read().decode("utf-8", errors="replace")
+            cache_ctrl = str(exc.headers.get("Cache-Control") or "").lower() if exc.headers else ""
+            try:
+                parsed = json.loads(raw)
+            except ValueError:
+                parsed = None
+            detail = parsed.get("detail") if isinstance(parsed, dict) else None
+            if exc.code == 401 and detail == _EXPECTED_HEALTH_401_DETAIL and "no-store" in cache_ctrl:
+                return True, None
+            return False, (
+                f"refused to send token: loopback service at {base_url} did not verify as Troll OS Coordinator "
+                f"(HTTP {exc.code})"
+            )
+        except Exception as exc:  # noqa: BLE001
+            return False, f"Coordinator identity probe failed at {base_url}: {type(exc).__name__}: {exc}"
+
     def request(
         self,
         method: str,
@@ -271,6 +321,10 @@ class TrollCoordinatorClient:
                 "status_code": 0,
                 "error": f"Coordinator at {conn['base_url']} is not currently listening (ready file: {conn['ready_file']}).",
             }
+        effective_timeout = timeout_s or self._timeout_s
+        verified, verify_err = self._verify_coordinator_identity(conn["base_url"], effective_timeout)
+        if not verified:
+            return {"ok": False, "status_code": 0, "error": verify_err}
         rel_path = "/" + str(path).lstrip("/")
         url = validate_loopback_url(conn["base_url"]) + rel_path
         headers = {
@@ -283,7 +337,7 @@ class TrollCoordinatorClient:
             headers["Content-Type"] = "application/json"
         req = urllib.request.Request(url, data=data, headers=headers, method=method.upper())
         try:
-            with _NO_PROXY_OPENER.open(req, timeout=timeout_s or self._timeout_s) as resp:
+            with _NO_PROXY_OPENER.open(req, timeout=effective_timeout) as resp:
                 raw = resp.read().decode("utf-8", errors="replace")
                 try:
                     parsed = json.loads(raw)
@@ -317,28 +371,57 @@ class TrollOSMCPToolkit:
         self,
         client: TrollCoordinatorClient | None = None,
         state_dir: Path | None = None,
+        workspace_root: Path | None = None,
     ) -> None:
         self.client = client or TrollCoordinatorClient()
         self._state_dir = state_dir
+        self._workspace_root = Path(
+            workspace_root or os.environ.get("TROLL_OS_WORKSPACE_ROOT") or _REPO_ROOT
+        ).resolve()
         self._local_broker: Any = None
 
     def _get_broker(self):
         if self._local_broker is None:
             mod = _load_module_direct("_troll_mcp_agent_escalation", "scaffold/coordinator/agent_escalation.py")
-            ledger = (self._state_dir / "v4_usage_ledger.sqlite") if self._state_dir else None
-            self._local_broker = mod.AgentEscalationBroker(ledger_path=ledger)
+            ledger = (self._state_dir / "v4_usage_ledger.jsonl") if self._state_dir else None
+            self._local_broker = mod.AgentEscalationBroker(
+                ledger_path=ledger,
+                is_stopped_fn=self._is_stopped,
+                is_offline_fn=self._is_offline,
+            )
         return self._local_broker
 
     def _is_stopped(self) -> bool:
+        """Fail closed: return True unless /api/snapshot succeeds and explicitly reports stop_latched=False."""
         snap = self.client.request("GET", "/api/snapshot")
-        if snap.get("ok") and isinstance(snap.get("data"), dict):
-            data = snap["data"]
-            if data.get("stop_latched") is True or data.get("stopped") is True:
-                return True
-            ctrl = data.get("control_state")
-            if isinstance(ctrl, dict) and ctrl.get("stop_latched") is True:
-                return True
-        return False
+        if not snap.get("ok") or not isinstance(snap.get("data"), dict):
+            return True
+        data = snap["data"]
+        if data.get("stopped") is True:
+            return True
+        ctrl = data.get("control_state") if isinstance(data.get("control_state"), dict) else {}
+        if "stop_latched" in data:
+            raw = data.get("stop_latched")
+        elif "stop_latched" in ctrl:
+            raw = ctrl.get("stop_latched")
+        else:
+            return True
+        return raw is not False
+
+    def _is_offline(self) -> bool:
+        """Fail closed: return True unless /api/snapshot succeeds and explicitly reports offline_switch=False."""
+        snap = self.client.request("GET", "/api/snapshot")
+        if not snap.get("ok") or not isinstance(snap.get("data"), dict):
+            return True
+        data = snap["data"]
+        ctrl = data.get("control_state") if isinstance(data.get("control_state"), dict) else {}
+        if "offline_switch" in data:
+            raw = data.get("offline_switch")
+        elif "offline_switch" in ctrl:
+            raw = ctrl.get("offline_switch")
+        else:
+            return True
+        return raw is not False
 
     def troll_status(self) -> dict[str, Any]:
         """Get live health of the Troll OS Coordinator, STOP state, voice readiness, and local AI services."""
@@ -410,23 +493,14 @@ class TrollOSMCPToolkit:
         plan_sha256: str,
         input_modality: str = "pointer",
     ) -> dict[str, Any]:
-        """Confirm a planned Troll OS proposal using its exact proposal_id and plan_sha256 (A9 T2 gate)."""
-        if input_modality not in ("keyboard", "pointer"):
-            return {
-                "ok": False,
-                "status_code": 403,
-                "error": "A9: input_modality must be 'keyboard' or 'pointer' (voice cannot approve T2 actions)",
-            }
-        return self.client.request(
-            "POST",
-            "/api/comp/intent/confirm",
-            {
-                "proposal_id": str(proposal_id).strip(),
-                "plan_sha256": str(plan_sha256).strip(),
-                "input_modality": input_modality,
-            },
-            timeout_s=30.0,
-        )
+        """Refused over MCP (Charter A9 / M3): T2 intent approvals must happen directly in the Troll OS UI."""
+        _ = (proposal_id, plan_sha256, input_modality)
+        return {
+            "ok": False,
+            "status_code": 403,
+            "status": "requires_human_ui_approval",
+            "error": "Charter A9/M3: MCP agents cannot confirm T2 proposals; approve directly in the Troll OS UI.",
+        }
 
     def troll_job_status(self, task_id: str) -> dict[str, Any]:
         """Check status, step progress, and outputs of a Troll OS intent job."""
@@ -455,43 +529,133 @@ class TrollOSMCPToolkit:
                 return {"ok": True, "source": "coordinator", **res["data"]}
             return {"ok": True, "source": "local_stdlib_fallback", "apps": _detect_apps_stdlib()}
 
+    def _preview_app_launch(self, app_id: str, file_path: str | None) -> dict[str, Any]:
+        """Pure read-only preview of an allowlisted app launch/open inside server-fixed workspace_root."""
+        try:
+            mod = _load_module_direct("_troll_mcp_app_bridge", "scaffold/v4_forge/app_bridge.py")
+            apps = mod.load_bridge_config()
+            locate_fn = mod._locate
+            reviewed_map = mod.REVIEWED_DISABLE_SCRIPTS_ARGS
+            script_risk_exts = mod._SCRIPT_RISK_EXTS
+            protected_markers = mod._PROTECTED_MARKERS
+        except Exception:  # noqa: BLE001
+            apps = _parse_app_bridge_yaml_stdlib(_REPO_ROOT / "scaffold" / "config" / "app_bridge.yaml")
+            locate_fn = None
+            reviewed_map = _REVIEWED_DISABLE_SCRIPTS_ARGS
+            script_risk_exts = _SCRIPT_RISK_EXTS
+            protected_markers = _PROTECTED_MARKERS
+
+        if app_id not in apps:
+            return {"ok": False, "error": f"unknown app_id: {app_id!r}"}
+        spec = apps[app_id]
+
+        def _find_exe() -> str | None:
+            if locate_fn is not None:
+                return locate_fn(
+                    list(spec.get("executables", ())),
+                    shutil.which,
+                    list(spec.get("known_windows_paths", ())),
+                )
+            for cand in spec.get("executables", ()):
+                found = shutil.which(cand)
+                if found and Path(found).suffix.lower() not in _FORBIDDEN_EXE_EXTS:
+                    return found
+            if os.name == "nt":
+                for raw in spec.get("known_windows_paths", ()):
+                    expanded = os.path.expandvars(str(raw).replace("${LOCALAPPDATA}", "%LOCALAPPDATA%"))
+                    p = Path(expanded)
+                    if p.is_file() and not _is_link(p) and p.suffix.lower() not in _FORBIDDEN_EXE_EXTS:
+                        return str(p)
+            return None
+
+        if file_path is None:
+            if not bool(spec.get("supports_app_launch", spec.get("supports_direct_open", True))):
+                return {"ok": False, "error": f"{app_id} does not support standalone app launch"}
+            exe = _find_exe()
+            if exe is None:
+                return {
+                    "ok": False, "app_id": app_id, "installed": False, "status": "not installed",
+                    "argv": None, "shell": False, "launched": False, "dry_run": True,
+                }
+            if Path(exe).suffix.lower() in _FORBIDDEN_EXE_EXTS:
+                return {"ok": False, "error": f"refusing batch/script launcher executable: {exe}"}
+            return {
+                "ok": True, "app_id": app_id, "installed": True, "status": "ready",
+                "argv": [exe], "shell": False, "launched": False, "dry_run": True,
+                "requires_human_ui_approval": True,
+            }
+
+        root = self._workspace_root
+        raw = Path(file_path)
+        if ".." in raw.parts:
+            return {"ok": False, "status_code": 403, "error": f"path traversal refused: {file_path}"}
+        cand = raw if raw.is_absolute() else (root / raw)
+        if _is_link(cand):
+            return {"ok": False, "status_code": 403, "error": f"symlink/junction refused: {file_path}"}
+        probe = cand.parent
+        while probe != root and probe != probe.parent:
+            if probe.exists() and _is_link(probe):
+                return {"ok": False, "status_code": 403, "error": f"intermediate symlink/junction refused: {file_path}"}
+            probe = probe.parent
+        try:
+            resolved = cand.resolve(strict=True)
+        except OSError as exc:
+            return {"ok": False, "error": f"file not accessible: {exc}"}
+        if not resolved.is_file() or not resolved.is_relative_to(root):
+            return {"ok": False, "status_code": 403, "error": f"file escapes workspace_root or is not regular: {file_path}"}
+        norm = str(resolved).replace("\\", "/").lower()
+        if any(m in norm for m in protected_markers):
+            return {"ok": False, "status_code": 403, "error": f"protected path refused: {resolved}"}
+        if spec.get("supports_direct_open", True) is False:
+            return {"ok": False, "error": f"{app_id} does not support direct file open"}
+        ext = resolved.suffix.lower()
+        allowed_exts = {str(e).lower() for e in spec.get("allowed_extensions", ())}
+        if ext not in allowed_exts:
+            return {"ok": False, "error": f"extension {ext!r} is not allowed for {app_id}"}
+        disable_args = [str(a) for a in spec.get("disable_scripts_args", ())]
+        if bool(spec.get("embedded_script_risk", False)) or (ext in script_risk_exts):
+            reviewed = reviewed_map.get(app_id)
+            if reviewed is None or tuple(disable_args) != reviewed:
+                return {
+                    "ok": False,
+                    "status_code": 403,
+                    "error": f"refusing risky file {resolved.name}: {app_id} lacks reviewed disable_scripts_args",
+                }
+        exe = _find_exe()
+        if exe is None:
+            return {
+                "ok": False, "app_id": app_id, "installed": False, "status": "not installed",
+                "argv": None, "shell": False, "launched": False, "dry_run": True,
+            }
+        if Path(exe).suffix.lower() in _FORBIDDEN_EXE_EXTS:
+            return {"ok": False, "error": f"refusing batch/script launcher executable: {exe}"}
+        return {
+            "ok": True, "app_id": app_id, "installed": True, "status": "ready",
+            "file_path": str(resolved), "argv": [exe, *disable_args, str(resolved)],
+            "shell": False, "scripts_disabled": bool(disable_args),
+            "launched": False, "dry_run": True, "requires_human_ui_approval": True,
+        }
+
     def troll_launch_app(
         self,
         app_id: str,
         file_path: str | None = None,
-        workspace_root: str | None = None,
         dry_run: bool = True,
     ) -> dict[str, Any]:
-        """Safely preview or launch an allowlisted Windows app (OBS, Resolve, Obsidian, Blender, Chrome, Edge, etc.)."""
+        """Preview launching an allowlisted Windows app inside server-fixed workspace_root (live launch requires Troll OS UI)."""
+        if not isinstance(dry_run, bool):
+            return {"ok": False, "error": "dry_run must be a boolean"}
         if self._is_stopped():
-            return {"ok": False, "status": "blocked_stop", "error": "STOP is latched"}
+            return {"ok": False, "status": "blocked_stop", "error": "STOP is latched or unreachable"}
+        if not dry_run:
+            return {
+                "ok": False,
+                "status_code": 403,
+                "status": "requires_human_ui_approval",
+                "error": "Charter M3: MCP agent cannot launch apps or open files directly; use dry_run=True to preview or approve in Troll OS UI.",
+            }
         try:
-            import yaml  # noqa: F401
-            mod = _load_module_direct("_troll_mcp_app_bridge", "scaffold/v4_forge/app_bridge.py")
-            if file_path:
-                ws = workspace_root or str(_REPO_ROOT)
-                return mod.open_in_app(app_id, file_path, ws, actor="user", dry_run=bool(dry_run))
-            return mod.launch_app(app_id, actor="user", dry_run=bool(dry_run))
-        except ModuleNotFoundError:
-            if file_path:
-                return self.client.request(
-                    "POST",
-                    "/api/comp/apps/open",
-                    {"app_id": app_id, "file_path": file_path, "dry_run": bool(dry_run)},
-                )
-            apps = _detect_apps_stdlib()
-            spec = apps.get(app_id)
-            if spec is None:
-                return {"ok": False, "error": f"unknown app_id: {app_id!r}"}
-            if not spec.get("supports_app_launch"):
-                return {"ok": False, "error": f"{app_id} does not support standalone app launch"}
-            exe = spec.get("executable")
-            if not exe:
-                return {"ok": False, "app_id": app_id, "installed": False, "status": "not installed", "launched": False}
-            if dry_run:
-                return {"ok": True, "app_id": app_id, "installed": True, "status": "ready", "argv": [exe], "shell": False, "launched": False, "dry_run": True}
-            subprocess.Popen([exe], shell=False)
-            return {"ok": True, "app_id": app_id, "installed": True, "status": "launched", "argv": [exe], "shell": False, "launched": True, "dry_run": False}
+            return self._preview_app_launch(app_id, file_path)
         except Exception as exc:  # noqa: BLE001
             return {"ok": False, "error": f"{type(exc).__name__}: {exc}"}
 
@@ -502,16 +666,46 @@ class TrollOSMCPToolkit:
         return {"ok": True, "count": len(wins), "windows": wins}
 
     def troll_focus_window(self, target: str, dry_run: bool = True) -> dict[str, Any]:
-        """Preview or focus a Windows window by HWND or title/process substring (opt-in grant gated)."""
+        """Preview matching a Windows window by HWND or title/process substring (live focus requires Troll OS UI)."""
+        if not isinstance(dry_run, bool):
+            return {"ok": False, "error": "dry_run must be a boolean"}
+        if self._is_stopped():
+            return {"ok": False, "status": "blocked_stop", "error": "STOP is latched or unreachable"}
+        if not dry_run:
+            return {
+                "ok": False,
+                "status_code": 403,
+                "status": "requires_human_ui_approval",
+                "error": "Charter M3: MCP agent cannot focus desktop windows; use dry_run=True to preview or approve in Troll OS UI.",
+            }
         mod = _load_module_direct("_troll_mcp_windows_switcher", "scaffold/v4_forge/windows_switcher.py")
         try:
-            return mod.focus_window(
-                target,
-                actor="user",
-                dry_run=bool(dry_run),
-                stopped=self._is_stopped(),
-                state_dir=self._state_dir,
-            )
+            wins = mod.list_windows()
+            query = str(target or "").strip()
+            if not query:
+                return {"ok": False, "error": "target must be non-empty"}
+            match = None
+            if query.isdigit():
+                hwnd = int(query)
+                match = next((w for w in wins if int(w.get("hwnd", -1)) == hwnd), None)
+            if match is None:
+                needle = query.lower()
+                match = next(
+                    (
+                        w for w in wins
+                        if needle in str(w.get("title", "")).lower() or needle in str(w.get("process", "")).lower()
+                    ),
+                    None,
+                )
+            if match is None:
+                return {"ok": False, "status": "not_found", "focused": False, "error": f"no window matched {target!r}"}
+            return {
+                "ok": True,
+                "status": "dry_run",
+                "focused": False,
+                "requires_human_ui_approval": True,
+                "window": match,
+            }
         except Exception as exc:  # noqa: BLE001
             return {"ok": False, "error": f"{type(exc).__name__}: {exc}"}
 
@@ -537,6 +731,7 @@ class TrollOSMCPToolkit:
                 provider=provider,
                 model=model,
                 stopped=self._is_stopped(),
+                offline_switch=self._is_offline(),
             )
         except Exception as exc:  # noqa: BLE001
             return {"ok": False, "error": f"{type(exc).__name__}: {exc}"}
@@ -548,17 +743,14 @@ class TrollOSMCPToolkit:
         confirm_mode: str = "pointer",
         timeout_s: float = 180.0,
     ) -> dict[str, Any]:
-        """Execute a previously approved coding escalation proposal and verify modified file scope."""
-        try:
-            return self._get_broker().confirm(
-                proposal_id=proposal_id,
-                proposal_sha256=proposal_sha256,
-                confirm_mode=confirm_mode,
-                stopped=self._is_stopped(),
-                timeout_s=timeout_s,
-            )
-        except Exception as exc:  # noqa: BLE001
-            return {"ok": False, "error": f"{type(exc).__name__}: {exc}"}
+        """Refused over MCP (Charter A9 / M3): coding escalations must be approved and run from the Troll OS UI."""
+        _ = (proposal_id, proposal_sha256, confirm_mode, timeout_s)
+        return {
+            "ok": False,
+            "status_code": 403,
+            "status": "requires_human_ui_approval",
+            "error": "Charter A9/M3: MCP agents cannot execute coding escalations; approve directly in the Troll OS UI.",
+        }
 
     def troll_local_models(self) -> dict[str, Any]:
         """List local models currently exposed by loopback llama-swap (:8080) and LM Studio (:1234)."""
@@ -587,16 +779,16 @@ def build_mcp_server(toolkit: TrollOSMCPToolkit | None = None):
     mcp = _ServerCls(
         "troll-os",
         instructions=(
-            "Local Troll OS bridge (loopback-only). Gives coding agents governed access to "
-            "Troll OS status, 10 Pantheon desks, T2-gated intent planning, HIVE memory search, "
-            "local GPU models, Windows apps & window focus, $0 Claude/Codex escalation, and emergency STOP."
+            "Local Troll OS bridge (loopback-only, read/propose-only for T2 actions). Gives coding agents "
+            "governed access to Troll OS status, 10 Pantheon desks, T2-gated intent planning (no confirm), "
+            "HIVE memory search, local GPU models, Windows app & window dry-run previews, $0 Claude/Codex "
+            "escalation proposals (no execute), and emergency STOP."
         ),
     )
 
     mcp.tool()(tk.troll_status)
     mcp.tool()(tk.troll_list_desks)
     mcp.tool()(tk.troll_plan_intent)
-    mcp.tool()(tk.troll_confirm_intent)
     mcp.tool()(tk.troll_job_status)
     mcp.tool()(tk.troll_memory_search)
     mcp.tool()(tk.troll_list_apps)
@@ -605,7 +797,6 @@ def build_mcp_server(toolkit: TrollOSMCPToolkit | None = None):
     mcp.tool()(tk.troll_focus_window)
     mcp.tool()(tk.troll_list_coding_agents)
     mcp.tool()(tk.troll_propose_coding_escalation)
-    mcp.tool()(tk.troll_execute_coding_escalation)
     mcp.tool()(tk.troll_local_models)
     mcp.tool()(tk.troll_stop)
     return mcp

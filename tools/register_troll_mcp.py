@@ -9,6 +9,7 @@ Note: For T3 Code, always use the `t3_mcp_server_update` tool instead of editing
 from __future__ import annotations
 
 import argparse
+import os
 import shutil
 import subprocess
 import sys
@@ -16,15 +17,18 @@ from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 SERVER_SCRIPT = REPO_ROOT / "tools" / "troll_os_mcp_server.py"
-CANDIDATE_MCP_PYTHONS = (
-    Path(r"D:\Plans\hexGenieOS\runtime\python\Scripts\python.exe"),
-    Path(r"C:\Users\ianmy\AppData\Local\Programs\Python\Python312\python.exe"),
-)
 
 
 def resolve_mcp_python() -> str:
-    for cand in CANDIDATE_MCP_PYTHONS:
-        if cand.is_file():
+    env_py = os.environ.get("TROLL_OS_MCP_PYTHON", "").strip()
+    candidates = (
+        Path(env_py) if env_py else None,
+        REPO_ROOT / "runtime" / "python" / "Scripts" / "python.exe",
+        Path(sys.executable),
+        Path.home() / "AppData" / "Local" / "Programs" / "Python" / "Python312" / "python.exe",
+    )
+    for cand in candidates:
+        if cand is not None and cand.is_file():
             return str(cand)
     return sys.executable
 
