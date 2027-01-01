@@ -221,23 +221,52 @@ def test_child_env_never_contains_class_b_keys(tmp_path, monkeypatch):
 # --------------------------------------------------------------------------- executable + argv
 
 
-def test_resolve_ps1_prefers_cmd_sibling(tmp_path, monkeypatch):
-    ps1 = tmp_path / "opencode.ps1"
-    ps1.write_text("", encoding="utf-8")
-    cmd = tmp_path / "opencode.cmd"
-    cmd.write_text("", encoding="utf-8")
-    monkeypatch.setattr(cb.shutil, "which", lambda name: str(ps1) if name == "opencode" else None)
-    assert cb.resolve_executable("opencode") == [str(cmd)]
+def test_resolve_unwraps_npm_cmd_and_ps1_shims_and_refuses_opaque_cmd(tmp_path, monkeypatch):
+    # 1. npm-style codex.cmd -> [node.exe, .../codex.js]
+    fake_node = tmp_path / "node.exe"
+    fake_node.write_bytes(b"")
+    js_dir = tmp_path / "node_modules" / "@openai" / "codex" / "bin"
+    js_dir.mkdir(parents=True)
+    codex_js = js_dir / "codex.js"
+    codex_js.write_text("", encoding="utf-8")
+    codex_cmd = tmp_path / "codex.cmd"
+    codex_cmd.write_text(
+        '@ECHO off\r\n"%dp0%\\node.exe" "%dp0%\\node_modules\\@openai\\codex\\bin\\codex.js" %*\r\n',
+        encoding="utf-8",
+    )
+    monkeypatch.setattr(cb.shutil, "which", lambda name: str(codex_cmd) if name == "codex" else None)
+    assert cb.resolve_executable("codex") == [str(fake_node.resolve()), str(codex_js.resolve())]
 
+    # 2. npm-style opencode.cmd -> [.../opencode.exe]
+    oc_dir = tmp_path / "node_modules" / "opencode-ai" / "bin"
+    oc_dir.mkdir(parents=True)
+    oc_exe = oc_dir / "opencode.exe"
+    oc_exe.write_bytes(b"")
+    oc_cmd = tmp_path / "opencode.cmd"
+    oc_cmd.write_text('"%dp0%\\node_modules\\opencode-ai\\bin\\opencode.exe" %*\r\n', encoding="utf-8")
+    monkeypatch.setattr(cb.shutil, "which", lambda name: str(oc_cmd) if name == "opencode" else None)
+    assert cb.resolve_executable("opencode") == [str(oc_exe.resolve())]
 
-def test_resolve_ps1_falls_back_to_powershell(tmp_path, monkeypatch):
+    # 3. .ps1 prefers sibling .exe directly.
     ps1 = tmp_path / "claude.ps1"
     ps1.write_text("", encoding="utf-8")
+    exe = tmp_path / "claude.exe"
+    exe.write_bytes(b"")
     monkeypatch.setattr(cb.shutil, "which", lambda name: str(ps1) if name == "claude" else None)
-    argv = cb.resolve_executable("claude")
-    assert argv[0].lower().endswith("powershell.exe")
-    assert "-NoProfile" in argv and "-ExecutionPolicy" in argv and "Bypass" in argv
-    assert argv[argv.index("-File") + 1] == str(ps1)
+    assert cb.resolve_executable("claude") == [str(exe.resolve())]
+
+    # 4. Opaque .cmd / .bat / .ps1 without resolvable .exe or node script MUST be refused.
+    opaque_cmd = tmp_path / "opaque.cmd"
+    opaque_cmd.write_text("@ECHO off\r\necho nope\r\n", encoding="utf-8")
+    monkeypatch.setattr(cb.shutil, "which", lambda name: str(opaque_cmd) if name == "codex" else None)
+    with pytest.raises(PermissionError, match="un-unwrappable"):
+        cb.resolve_executable("codex")
+
+    opaque_ps1 = tmp_path / "opaque.ps1"
+    opaque_ps1.write_text("Write-Host hi\n", encoding="utf-8")
+    monkeypatch.setattr(cb.shutil, "which", lambda name: str(opaque_ps1) if name == "claude" else None)
+    with pytest.raises(PermissionError, match="un-unwrappable"):
+        cb.resolve_executable("claude")
 
 
 def test_resolve_exe_direct(tmp_path, monkeypatch):
@@ -781,3 +810,119 @@ def test_run_cli_popen_kills_child_when_stop_latches(tmp_path, monkeypatch):
     finally:
         timer.cancel()
     assert ledger.exists()
+
+
+def test_npm_cmd_shim_preserves_multiline_prompt_and_blocks_cmd_injection(tmp_path, monkeypatch):
+    import shutil as _shutil
+
+    node_bin = _shutil.which("node.exe") or _shutil.which("node")
+    if not node_bin:
+        pytest.skip("node executable not installed")
+    pkg = tmp_path / "node_modules" / "fake-codex" / "bin"
+    pkg.mkdir(parents=True)
+    bin_js = pkg / "codex.js"
+    bin_js.write_text(
+        "const args = process.argv.slice(2);\n"
+        "const prompt = args[args.length - 1];\n"
+        "console.log(JSON.stringify({type: 'result', result: prompt, usage: {input_tokens: 1, output_tokens: 1}}));\n",
+        encoding="utf-8",
+    )
+    shim = tmp_path / "codex.cmd"
+    shim.write_text(
+        '@ECHO off\r\n"%dp0%\\node_modules\\fake-codex\\bin\\codex.js" %*\r\n',
+        encoding="utf-8",
+    )
+    monkeypatch.setattr(cb.shutil, "which", lambda name: str(shim) if name == "codex" else node_bin if name in ("node.exe", "node") else None)
+
+    ws = tmp_path / "ws"
+    ws.mkdir()
+    tricky = 'Workspace root: C:\\tmp\nAllowed paths ONLY: app.py\nx" & echo PWNED> injected.txt & rem \nLine4'
+    out = cb.run_cli(
+        tmp_path / "npm.jsonl",
+        "codex",
+        "codex/gpt-6.3-astra",
+        tricky,
+        cwd=ws,
+        data_class="P2",
+        timeout=15.0,
+    )
+    assert out["returncode"] == 0
+    assert out["text"] == tricky
+    assert not (ws / "injected.txt").exists()
+
+
+def test_run_popen_kills_cmd_grandchild_tree_on_stop_and_timeout(tmp_path):
+    import os as _os
+    import threading
+    import time as _time
+
+    if _os.name != "nt":
+        pytest.skip("Windows cmd.exe + Job Object grandchild test")
+    hb = tmp_path / "heartbeat.txt"
+    grand = tmp_path / "grand.py"
+    grand.write_text(
+        "import sys, time\n"
+        "p = sys.argv[1]\n"
+        "i = 0\n"
+        "while True:\n"
+        "    i += 1\n"
+        "    with open(p, 'w', encoding='utf-8') as f:\n"
+        "        f.write(str(i))\n"
+        "    time.sleep(0.04)\n",
+        encoding="utf-8",
+    )
+    wrapper = tmp_path / "wrap.cmd"
+    wrapper.write_text(f'@ECHO off\r\n"{sys.executable}" -B "{grand}" "{hb}"\r\n', encoding="utf-8")
+
+    # 1. STOP latch kills cmd.exe AND its Python grandchild completely.
+    stop_flag = {"on": False}
+    timer = threading.Timer(0.35, lambda: stop_flag.__setitem__("on", True))
+    t0 = _time.monotonic()
+    timer.start()
+    try:
+        _out, _err, _code, failure = cb._run_popen_with_stop(
+            ["cmd.exe", "/c", str(wrapper)],
+            cwd=str(tmp_path),
+            env=cb.sanitized_cli_env(),
+            timeout=10.0,
+            stop_check=lambda: stop_flag["on"],
+        )
+    finally:
+        timer.cancel()
+    elapsed = _time.monotonic() - t0
+    assert isinstance(failure, PermissionError) and "STOP" in str(failure)
+    assert elapsed < 4.0
+    assert hb.exists()
+    count_after_stop = int(hb.read_text(encoding="utf-8"))
+    _time.sleep(0.5)
+    assert int(hb.read_text(encoding="utf-8")) == count_after_stop
+
+    # 2. Timeout also kills cmd.exe AND its Python grandchild completely.
+    hb.unlink()
+    _out2, _err2, _code2, failure2 = cb._run_popen_with_stop(
+        ["cmd.exe", "/c", str(wrapper)],
+        cwd=str(tmp_path),
+        env=cb.sanitized_cli_env(),
+        timeout=0.45,
+        stop_check=lambda: False,
+    )
+    assert isinstance(failure2, TimeoutError)
+    assert hb.exists()
+    count_after_to = int(hb.read_text(encoding="utf-8"))
+    _time.sleep(0.5)
+    assert int(hb.read_text(encoding="utf-8")) == count_after_to
+
+
+def test_provider_model_binding_and_huge_timeout(tmp_path, monkeypatch):
+    def boom(*_a, **_kw):
+        raise AssertionError("must refuse before resolving or spawning")
+
+    monkeypatch.setattr(cb, "resolve_executable", boom)
+    monkeypatch.setattr(cb.subprocess, "run", boom)
+
+    with pytest.raises(PermissionError, match="not permitted for provider"):
+        cb.run_cli(tmp_path / "l.jsonl", "claude", "codex/gpt-6.3-astra", "hi", data_class="P2")
+    with pytest.raises(PermissionError, match="not permitted for provider"):
+        cb.run_cli(tmp_path / "l.jsonl", "opencode", "openai/gpt-oss-20b", "hi", data_class="P2")
+    with pytest.raises(ValueError, match="timeout"):
+        cb.run_cli(tmp_path / "l.jsonl", "claude", "claudeAgent/claude-sonnet-5-5", "hi", timeout=10**400, data_class="P2")

@@ -39,6 +39,7 @@ def test_vendor_license_mpl_secondary_only():
     )
     assert audit.audit_files({"usr/lib/hexgenie/vendor/pkg/LICENSE.eigen": mpl}, [], {})[:2] == ([], [])
     assert audit.audit_files({"usr/lib/hexgenie/vendor/pkg/LICENSE.eigen": mpl + b"\nLicense: AGPL-3.0-only"}, [], {})[0]
+    assert audit.audit_files({"usr/lib/hexgenie/vendor/pkg/LICENSE.eigen": b"x" + mpl + b"AGPL-3.0-only"}, [], {})[0]
     assert audit.audit_files({"usr/lib/hexgenie/vendor/pkg/code.py": mpl}, [], {})[0]
 
 

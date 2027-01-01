@@ -25,12 +25,13 @@ import hashlib
 import json
 import math
 import os
+import shutil
 import stat
 import tempfile
 import threading
 import time
 import uuid
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, replace
 from pathlib import Path
 from typing import Any, Callable
 
@@ -63,7 +64,12 @@ MAX_TIMEOUT_SECONDS = 600.0
 def _validate_timeout(timeout_s: Any) -> float:
     if isinstance(timeout_s, bool) or not isinstance(timeout_s, (int, float)):
         raise ValueError(f"timeout_s must be a finite number in [{MIN_TIMEOUT_SECONDS}, {MAX_TIMEOUT_SECONDS}], got {timeout_s!r}")
-    val = float(timeout_s)
+    try:
+        val = float(timeout_s)
+    except (TypeError, ValueError, OverflowError) as exc:
+        raise ValueError(
+            f"timeout_s must be a finite number in [{MIN_TIMEOUT_SECONDS}, {MAX_TIMEOUT_SECONDS}], got {timeout_s!r}"
+        ) from exc
     if not math.isfinite(val) or val < MIN_TIMEOUT_SECONDS or val > MAX_TIMEOUT_SECONDS:
         raise ValueError(f"timeout_s must be in [{MIN_TIMEOUT_SECONDS}, {MAX_TIMEOUT_SECONDS}], got {timeout_s!r}")
     return val
@@ -302,8 +308,8 @@ class AgentEscalationBroker:
                 f"unsupported provider {clean_provider!r}; expected one of {', '.join(sorted(ALLOWED_ESCALATION_PROVIDERS))}"
             )
         chosen_model = str(model or ALLOWED_ESCALATION_PROVIDERS[clean_provider]).strip()
-        # D16 fail-closed $0 guard BEFORE touching files or creating proposals.
-        cli_bridge.zero_cost_guard(chosen_model)
+        # D16 fail-closed $0 + provider-binding guard BEFORE touching files or creating proposals.
+        cli_bridge.validate_provider_model(clean_provider, chosen_model)
 
         ws = Path(workspace_root).resolve()
         if not ws.is_dir():
@@ -421,61 +427,102 @@ class AgentEscalationBroker:
         if effective_offline:
             raise EscalationBlockedError("Offline switch is active; refusing cloud coding agent execution")
 
-        # Build bounded prompt instructing the external CLI to stay strictly inside allowed_paths.
+        # Stage ONLY the approved & secret-scanned files into an isolated temp workspace (N-4).
+        staging = _stage_approved_files(ws, prop.files, prop.allowed_paths, prop.proposal_id)
+        staging_envelope = replace(prop.envelope, workspace_root=str(staging))
         scoped_prompt = (
-            f"Workspace root: {prop.workspace_root}\n"
+            f"Workspace root: {staging}\n"
             f"Allowed paths ONLY (do NOT modify any other files): {', '.join(prop.allowed_paths)}\n\n"
             f"Objective:\n{prop.objective}\n"
         )
 
-        # Default ledger stays strictly outside workspace_root so workspace snapshots remain clean.
+        # Default ledger stays strictly outside both real workspace and staging dir.
         ledger_path = self._ledger_path or (
             Path(tempfile.gettempdir()) / f"troll_os_escalation_{prop.proposal_id}.jsonl"
         )
-        ledger_resolved = ledger_path.resolve()
-        ledger_excludes = {
-            ledger_resolved,
-            ledger_resolved.with_name(ledger_resolved.name + ".lock"),
-            ledger_resolved.with_name(ledger_resolved.name + ".obs.jsonl"),
-            ledger_resolved.with_name(ledger_resolved.name + "-wal"),
-            ledger_resolved.with_name(ledger_resolved.name + "-shm"),
-        }
-
-        before_snap = _snapshot_workspace(ws, exclude_paths=ledger_excludes)
+        before_snap = _snapshot_workspace(staging)
 
         membrane = None
-        prov_records: list[dict[str, Any]] = []
         prov_hook = self._provenance_hook
+        provenance_path = ledger_path.with_name(ledger_path.name + ".egress_provenance.jsonl")
+        result: Any = None
+        run_exc: BaseException | None = None
+        touched: list[str] = []
+        deleted: list[str] = []
+        scope_check: dict[str, Any] = {"ok": False, "violations": ["not_run"], "accepted_files": []}
+        applied = False
         try:
             if self._membrane_factory is not None:
                 membrane = self._membrane_factory()
             elif prov_hook is None:
-                prov_hook = prov_records.append
+                def _durable_prov(record: dict[str, Any]) -> None:
+                    provenance_path.parent.mkdir(parents=True, exist_ok=True)
+                    entry = {
+                        "ts": round(time.time(), 3),
+                        "proposal_id": prop.proposal_id,
+                        "files_count": len(prop.files),
+                        "total_bytes": prop.total_bytes,
+                        **record,
+                    }
+                    with provenance_path.open("a", encoding="utf-8") as fh:
+                        fh.write(json.dumps(entry, sort_keys=True) + "\n")
+
+                prov_hook = _durable_prov
 
             live_stop_check = lambda: self._effective_stopped(stopped)
-            result = self._cli_runner(
-                ledger_path=ledger_path,
-                provider=prop.provider,
-                model=prop.model,
-                prompt=scoped_prompt,
-                task_id=prop.proposal_id,
-                timeout=validated_timeout,
-                cwd=ws,
-                data_class="P1",
-                route_max_class="P1",
-                opted_in_p1=True,
-                offline_switch=effective_offline,
-                membrane=membrane,
-                provenance_hook=prov_hook,
-                stop_check=live_stop_check,
-            )
+            try:
+                result = self._cli_runner(
+                    ledger_path=ledger_path,
+                    provider=prop.provider,
+                    model=prop.model,
+                    prompt=scoped_prompt,
+                    task_id=prop.proposal_id,
+                    timeout=validated_timeout,
+                    cwd=staging,
+                    data_class="P1",
+                    route_max_class="P1",
+                    opted_in_p1=True,
+                    offline_switch=effective_offline,
+                    membrane=membrane,
+                    provenance_hook=prov_hook,
+                    stop_check=live_stop_check,
+                )
+            except BaseException as exc:
+                run_exc = exc
         finally:
             if membrane is not None and hasattr(membrane, "close"):
                 membrane.close()
+            # Audit staging workspace on EVERY exit path (normal, STOP, timeout, crash) after tree teardown (N-3).
+            after_snap = _snapshot_workspace(staging)
+            touched, deleted = _diff_workspace(before_snap, after_snap)
+            scope_check = verify_worker_result_scope(staging_envelope, touched)
+            try:
+                if run_exc is None:
+                    result_dict = asdict(result) if hasattr(result, "__dataclass_fields__") else dict(result)
+                    if (
+                        int(result_dict.get("returncode", 1) or 0) == 0
+                        and scope_check["ok"]
+                        and not self._effective_stopped(stopped)
+                        and not self._effective_offline(offline_switch)
+                    ):
+                        # Re-verify real workspace scoped files did not drift while the CLI ran.
+                        now_files, now_total, now_secrets = _collect_and_scan_targets(ws, prop.allowed_paths)
+                        if not now_secrets and now_files == list(prop.files) and now_total == prop.total_bytes:
+                            _apply_staged_changes(ws, staging, touched, deleted)
+                            applied = True
+            finally:
+                shutil.rmtree(staging, ignore_errors=True)
 
-        after_snap = _snapshot_workspace(ws, exclude_paths=ledger_excludes)
-        touched, deleted = _diff_workspace(before_snap, after_snap)
-        scope_check = verify_worker_result_scope(prop.envelope, touched)
+        if run_exc is not None:
+            audit_note = f" [post-abort audit: touched={touched}, deleted={deleted}, scope_ok={scope_check['ok']}]"
+            try:
+                wrapped = type(run_exc)(f"{run_exc}{audit_note}")
+            except Exception:  # noqa: BLE001 - preserve original exception if custom ctor fails
+                wrapped = run_exc
+            wrapped.touched_files = touched  # type: ignore[attr-defined]
+            wrapped.deleted_files = deleted  # type: ignore[attr-defined]
+            wrapped.scope_verification = scope_check  # type: ignore[attr-defined]
+            raise wrapped from run_exc
 
         result_dict = asdict(result) if hasattr(result, "__dataclass_fields__") else dict(result)
         return {
@@ -489,7 +536,74 @@ class AgentEscalationBroker:
             "touched_files": touched,
             "deleted_files": deleted,
             "scope_verification": scope_check,
+            "staged_isolated": True,
+            "applied_to_workspace": applied,
+            "egress_provenance_recorded": True,
         }
+
+
+def _stage_approved_files(
+    ws: Path,
+    files: tuple[dict[str, Any], ...],
+    allowed_paths: tuple[str, ...],
+    proposal_id: str,
+) -> Path:
+    """Copy ONLY approved, secret-scanned scoped files into an isolated temp workspace."""
+    staging = Path(tempfile.mkdtemp(prefix=f"troll_esc_{proposal_id}_")).resolve()
+    try:
+        for rel in allowed_paths:
+            cand = (ws / rel).resolve()
+            if cand.is_dir():
+                dst_dir = (staging / rel).resolve()
+                if not dst_dir.is_relative_to(staging):
+                    raise EscalationBlockedError(f"staged directory escapes staging root: {rel}")
+                dst_dir.mkdir(parents=True, exist_ok=True)
+        for entry in files:
+            rel = str(entry["path"])
+            dst = staging / rel
+            if not dst.resolve().is_relative_to(staging):
+                raise EscalationBlockedError(f"staged path escapes staging root: {rel}")
+            dst.parent.mkdir(parents=True, exist_ok=True)
+            if entry.get("new_file"):
+                continue
+            src = ws / rel
+            if _is_link(src):
+                raise EscalationBlockedError(f"symlink/junction refused during staging: {src}")
+            dst.write_bytes(src.read_bytes())
+        return staging
+    except BaseException:
+        shutil.rmtree(staging, ignore_errors=True)
+        raise
+
+
+def _apply_staged_changes(ws: Path, staging: Path, touched: list[str], deleted: list[str]) -> None:
+    """Apply validated in-scope changes from isolated staging back to the real workspace atomically."""
+    ws_root = ws.resolve()
+    stage_root = staging.resolve()
+    del_set = set(deleted)
+    for rel in touched:
+        dst = ws_root / rel
+        _check_no_links_to_root(dst, ws_root)
+        if not dst.resolve().is_relative_to(ws_root):
+            raise EscalationBlockedError(f"apply target escapes workspace_root: {rel}")
+        if rel in del_set:
+            if dst.exists() and dst.is_file() and not _is_link(dst):
+                dst.unlink()
+            continue
+        src = stage_root / rel
+        if _is_link(src):
+            raise EscalationBlockedError(f"refusing symlink created in staging workspace: {rel}")
+        if not src.resolve().is_relative_to(stage_root) or not src.is_file():
+            continue
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        fd, tmp_name = tempfile.mkstemp(dir=dst.parent, suffix=".esc.tmp")
+        try:
+            with os.fdopen(fd, "wb") as fh:
+                fh.write(src.read_bytes())
+            os.replace(tmp_name, dst)
+        except BaseException:
+            Path(tmp_name).unlink(missing_ok=True)
+            raise
 
 
 def _snapshot_workspace(

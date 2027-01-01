@@ -24,6 +24,8 @@ import math
 import os
 import re
 import shutil
+import signal
+import stat
 import subprocess
 import sys
 import threading
@@ -121,6 +123,13 @@ PROVIDERS: dict[str, dict[str, Any]] = {
 # a non-zero cost is a real mismatch and is refused.
 SUBSCRIPTION_PROVIDERS: frozenset[str] = frozenset({"claude", "codex", "cursor"})
 
+PROVIDER_ALLOWED_MODELS: dict[str, frozenset[str]] = {
+    "opencode": frozenset(m for m in FREE_CLASS_A_MODELS if m.startswith("opencode/")),
+    "claude": frozenset(m for m in FREE_CLASS_A_MODELS if m.startswith(("claudeAgent/", "claude-"))),
+    "codex": frozenset(m for m in FREE_CLASS_A_MODELS if m.startswith("codex/") or m == "gpt-6.3-astra"),
+    "cursor": frozenset(m for m in FREE_CLASS_A_MODELS if m.startswith("cursor/") or m == "grok-4.7"),
+}
+
 TOKEN_BAG_KEYS = ("usage", "tokens", "total_token_usage", "last_token_usage")
 COST_KEYS = ("cost", "cost_usd", "total_cost_usd", "total_cost")
 _MODEL_ARG_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:/-]{0,127}$")
@@ -129,7 +138,21 @@ _PROVIDER_MODEL_PREFIXES: dict[str, tuple[str, ...]] = {
     "codex": ("codex/",),
     "cursor": ("cursor/",),
 }
+_SHIM_EXTS: frozenset[str] = frozenset({".cmd", ".bat", ".ps1"})
+_SHIM_EXE_RE = re.compile(r"""["'](?:%~?dp0%|%dp0%|\$basedir)[\\/]([^"'\r\n]+?\.exe)["']""", re.I)
+_SHIM_JS_RE = re.compile(r"""["'](?:%~?dp0%|%dp0%|\$basedir)[\\/]([^"'\r\n]+?\.(?:c?m?js))["']""", re.I)
 _ORIG_SUBPROCESS_RUN = subprocess.run
+
+
+def _is_link(path: Path) -> bool:
+    if path.is_symlink():
+        return True
+    try:
+        st = os.lstat(path)
+    except OSError:
+        return False
+    reparse_flag = getattr(stat, "FILE_ATTRIBUTE_REPARSE_POINT", 0x0400)
+    return stat.S_ISLNK(st.st_mode) or bool(getattr(st, "st_file_attributes", 0) & reparse_flag)
 
 
 def _cli_model_name(provider: str, model: str) -> str:
@@ -154,14 +177,82 @@ def zero_cost_guard(model: str) -> None:
         raise PermissionError("D16: model %r is not priced at $0.00" % (model,))
 
 
+def validate_provider_model(provider: str, model: str) -> None:
+    """Enforce valid provider, $0 pricing, AND strict provider-to-model binding."""
+    if provider not in PROVIDERS:
+        raise ValueError("unknown provider %r; expected one of %s" % (provider, ", ".join(sorted(PROVIDERS))))
+    zero_cost_guard(model)
+    allowed = PROVIDER_ALLOWED_MODELS.get(provider, frozenset())
+    if model not in allowed:
+        raise PermissionError("D16: model %r is not permitted for provider %r" % (model, provider))
+
+
 def sanitized_cli_env(base: dict[str, str] | None = None) -> dict[str, str]:
     """Child environment with every Class B API key removed, case-insensitively (A6.3)."""
     source = dict(os.environ if base is None else base)
     return {k: v for k, v in source.items() if k.upper() not in CLASS_B_KEYS}
 
 
+def _unwrap_windows_shim(path: Path) -> list[str]:
+    """Unwrap npm .cmd/.bat/.ps1 shims directly to .exe / node.exe argv so cmd.exe is never invoked."""
+    if path.suffix.lower() not in _SHIM_EXTS:
+        return [str(path)]
+    sib_exe = path.with_suffix(".exe")
+    if sib_exe.is_file() and not _is_link(sib_exe):
+        return [str(sib_exe.resolve())]
+    base_dir = path.parent.resolve()
+    candidates = [path]
+    if path.suffix.lower() == ".ps1":
+        sib_cmd = path.with_suffix(".cmd")
+        if sib_cmd.is_file() and not _is_link(sib_cmd):
+            candidates.append(sib_cmd)
+    for shim in candidates:
+        if _is_link(shim):
+            continue
+        try:
+            with shim.open("rb") as fh:
+                text = fh.read(16384).decode("utf-8", errors="replace")
+        except OSError:
+            continue
+        # Check Node JS script target FIRST so a colocated %dp0%\node.exe is never returned bare.
+        for match in _SHIM_JS_RE.finditer(text):
+            rel = match.group(1).replace("\\", "/")
+            if ".." in Path(rel).parts:
+                continue
+            cand = base_dir / rel
+            if _is_link(cand):
+                continue
+            target = cand.resolve()
+            if not target.is_file() or not target.is_relative_to(base_dir):
+                continue
+            local_node = base_dir / "node.exe"
+            node_exe = str(local_node) if local_node.is_file() and not _is_link(local_node) else (
+                shutil.which("node.exe") or shutil.which("node")
+            )
+            if node_exe:
+                node_path = Path(node_exe)
+                if node_path.suffix.lower() not in _SHIM_EXTS and not _is_link(node_path):
+                    return [str(node_path.resolve()), str(target)]
+        for match in _SHIM_EXE_RE.finditer(text):
+            rel = match.group(1).replace("\\", "/")
+            if ".." in Path(rel).parts:
+                continue
+            cand = base_dir / rel
+            if _is_link(cand):
+                continue
+            target = cand.resolve()
+            if target.name.lower() == "node.exe":
+                continue
+            if target.is_file() and target.is_relative_to(base_dir) and target.suffix.lower() == ".exe":
+                return [str(target)]
+    raise PermissionError(
+        "refusing un-unwrappable batch/script CLI shim %s: cmd.exe/powershell.exe wrappers truncate multiline prompts and risk command injection"
+        % path
+    )
+
+
 def resolve_executable(provider: str) -> list[str]:
-    """Resolve the provider CLI to an argv prefix; .ps1 is never executed bare."""
+    """Resolve the provider CLI directly to an executable argv prefix (never raw .cmd/.bat/.ps1)."""
     if provider not in PROVIDERS:
         raise ValueError("unknown provider %r; expected one of %s" % (provider, ", ".join(sorted(PROVIDERS))))
     names = PROVIDERS[provider]["candidates"]
@@ -169,13 +260,7 @@ def resolve_executable(provider: str) -> list[str]:
         found = shutil.which(name)
         if not found:
             continue
-        path = Path(found)
-        if path.suffix.lower() == ".ps1":
-            for sibling in (path.with_suffix(".cmd"), path.with_suffix(".exe")):
-                if sibling.exists():
-                    return [str(sibling)]
-            return ["powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(path)]
-        return [str(found)]
+        return _unwrap_windows_shim(Path(found))
     raise FileNotFoundError("%s CLI not found on PATH (tried: %s)" % (provider, ", ".join(names)))
 
 
@@ -468,7 +553,10 @@ def _record_call(
 def _validate_run_timeout(timeout: Any) -> float:
     if isinstance(timeout, bool) or not isinstance(timeout, (int, float)):
         raise ValueError("timeout must be a finite positive number, got %r" % (timeout,))
-    val = float(timeout)
+    try:
+        val = float(timeout)
+    except (TypeError, ValueError, OverflowError) as exc:
+        raise ValueError("timeout must be a finite positive number, got %r" % (timeout,)) from exc
     if not math.isfinite(val) or val <= 0.0:
         raise ValueError("timeout must be a finite positive number, got %r" % (timeout,))
     return val
@@ -482,20 +570,31 @@ def _run_popen_with_stop(
     timeout: float,
     stop_check: Callable[[], bool],
 ) -> tuple[str, str, int | None, BaseException | None]:
-    """Run child via Popen, polling stop_check and deadline every 50 ms and killing on STOP/timeout."""
-    proc = subprocess.Popen(
-        argv,
-        stdin=subprocess.DEVNULL,
-        stdout=subprocess.PIPE,
-        stderr=subprocess.PIPE,
-        text=True,
-        encoding="utf-8",
-        errors="replace",
-        cwd=cwd,
-        env=env,
-    )
+    """Run child inside a Windows Kill-On-Close Job Object (or POSIX process group) and tear down the whole tree."""
+    is_nt = os.name == "nt"
+    popen_kw: dict[str, Any] = {
+        "stdin": subprocess.DEVNULL,
+        "stdout": subprocess.PIPE,
+        "stderr": subprocess.PIPE,
+        "text": True,
+        "encoding": "utf-8",
+        "errors": "replace",
+        "cwd": cwd,
+        "env": env,
+    }
+    if is_nt:
+        # CREATE_SUSPENDED (0x4) ensures child is inside the Job Object before it can spawn grandchildren.
+        popen_kw["creationflags"] = getattr(subprocess, "CREATE_NO_WINDOW", 0) | 0x00000004
+    else:
+        popen_kw["start_new_session"] = True
+
+    proc = subprocess.Popen(argv, **popen_kw)
+    k = None
+    job = None
+    teardown_problems: list[str] | None = None
     out_chunks: list[str] = []
     err_chunks: list[str] = []
+    failure: BaseException | None = None
 
     def _drain(stream: Any, bucket: list[str]) -> None:
         if stream is None:
@@ -510,12 +609,65 @@ def _run_popen_with_stop(
 
     t_out = threading.Thread(target=_drain, args=(proc.stdout, out_chunks), daemon=True)
     t_err = threading.Thread(target=_drain, args=(proc.stderr, err_chunks), daemon=True)
-    t_out.start()
-    t_err.start()
-
-    deadline = time.monotonic() + timeout
-    failure: BaseException | None = None
     try:
+        if is_nt:
+            import ctypes
+            from ctypes import wintypes as w
+            from scaffold.runner import processes as _proc_tree
+
+            k = _proc_tree._kernel()
+
+            class _IO(ctypes.Structure):
+                _fields_ = [
+                    (n, ctypes.c_ulonglong)
+                    for n in (
+                        "ReadOperationCount", "WriteOperationCount", "OtherOperationCount",
+                        "ReadTransferCount", "WriteTransferCount", "OtherTransferCount",
+                    )
+                ]
+
+            class _BASIC(ctypes.Structure):
+                _fields_ = [
+                    ("PerProcessUserTimeLimit", ctypes.c_longlong),
+                    ("PerJobUserTimeLimit", ctypes.c_longlong),
+                    ("LimitFlags", w.DWORD),
+                    ("MinimumWorkingSetSize", ctypes.c_size_t),
+                    ("MaximumWorkingSetSize", ctypes.c_size_t),
+                    ("ActiveProcessLimit", w.DWORD),
+                    ("Affinity", ctypes.c_size_t),
+                    ("PriorityClass", w.DWORD),
+                    ("SchedulingClass", w.DWORD),
+                ]
+
+            class _EXT(ctypes.Structure):
+                _fields_ = [
+                    ("BasicLimitInformation", _BASIC),
+                    ("IoInfo", _IO),
+                    ("ProcessMemoryLimit", ctypes.c_size_t),
+                    ("JobMemoryLimit", ctypes.c_size_t),
+                    ("PeakProcessMemoryUsed", ctypes.c_size_t),
+                    ("PeakJobMemoryUsed", ctypes.c_size_t),
+                ]
+
+            job = k.CreateJobObjectW(None, None)
+            info = _EXT()
+            info.BasicLimitInformation.LimitFlags = 0x2000  # JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE
+            if (
+                not job
+                or not k.SetInformationJobObject(job, 9, ctypes.byref(info), ctypes.sizeof(info))
+                or not k.AssignProcessToJobObject(job, w.HANDLE(int(proc._handle)))
+            ):
+                err_code = ctypes.get_last_error()
+                raise OSError(err_code, "Cannot assign CLI child to Windows Job Object")
+            ntdll = ctypes.WinDLL("ntdll")
+            ntdll.NtResumeProcess.argtypes = [w.HANDLE]
+            ntdll.NtResumeProcess.restype = ctypes.c_long
+            if ntdll.NtResumeProcess(w.HANDLE(int(proc._handle))) != 0:
+                raise OSError("Cannot resume suspended CLI child")
+
+        t_out.start()
+        t_err.start()
+        deadline = time.monotonic() + timeout
         while proc.poll() is None:
             if stop_check():
                 failure = PermissionError("STOP latched during CLI execution")
@@ -524,19 +676,45 @@ def _run_popen_with_stop(
                 failure = TimeoutError("child exceeded timeout of %ss" % timeout)
                 break
             time.sleep(0.05)
-        if failure is not None and proc.poll() is None:
-            try:
-                proc.terminate()
-                proc.wait(timeout=0.5)
-            except (OSError, subprocess.TimeoutExpired):
+
+        if failure is not None:
+            if is_nt and k is not None and job is not None:
+                from scaffold.runner import processes as _proc_tree
+                teardown_problems = _proc_tree._teardown(k, job, _proc_tree.TEARDOWN_SECONDS)
+            elif not is_nt:
                 try:
-                    proc.kill()
-                    proc.wait(timeout=1.0)
-                except (OSError, subprocess.TimeoutExpired):
+                    os.killpg(proc.pid, signal.SIGKILL)
+                except ProcessLookupError:
                     pass
     finally:
-        t_out.join(timeout=2.0)
-        t_err.join(timeout=2.0)
+        if is_nt and k is not None and job is not None:
+            if teardown_problems is None:
+                from scaffold.runner import processes as _proc_tree
+                teardown_problems = _proc_tree._teardown(k, job, _proc_tree.TEARDOWN_SECONDS)
+            k.CloseHandle(job)
+        elif not is_nt:
+            try:
+                os.killpg(proc.pid, signal.SIGKILL)
+            except ProcessLookupError:
+                pass
+        if proc.poll() is None:
+            try:
+                proc.kill()
+                proc.wait(timeout=5.0)
+            except (OSError, subprocess.TimeoutExpired):
+                pass
+        else:
+            try:
+                proc.wait(timeout=5.0)
+            except (OSError, subprocess.TimeoutExpired):
+                pass
+        if t_out.is_alive():
+            t_out.join(timeout=2.0)
+        if t_err.is_alive():
+            t_err.join(timeout=2.0)
+
+    if teardown_problems and failure is None:
+        failure = RuntimeError("process tree teardown incomplete: " + "; ".join(teardown_problems))
     return "".join(out_chunks), "".join(err_chunks), proc.returncode, failure
 
 
@@ -557,9 +735,8 @@ def run_cli(
     provenance_hook: Callable[[dict[str, Any]], Any] | None = None,
     stop_check: Callable[[], bool] | None = None,
 ) -> dict[str, Any]:
-    """Run one CLI call and always record it at $0.00. Raises PermissionError before spawning on non-$0, STOP, or blocked data class."""
-    if provider not in PROVIDERS:
-        raise ValueError("unknown provider %r; expected one of %s" % (provider, ", ".join(sorted(PROVIDERS))))
+    """Run one CLI call and always record it at $0.00. Raises PermissionError before spawning on non-$0, cross-provider model, STOP, or blocked data class."""
+    validate_provider_model(provider, model)  # before executable resolution, spawn, or ledger creation
     validated_timeout = _validate_run_timeout(timeout)
     resolved_cwd: Path | None = None
     if cwd is not None:
@@ -568,7 +745,6 @@ def run_cli(
             raise ValueError("cwd is not an existing directory: %s" % resolved_cwd)
     if stop_check is not None and stop_check():
         raise PermissionError("STOP is latched before CLI launch")
-    zero_cost_guard(model)  # before spawn, before the ledger path exists
     checked_class = check_egress(
         f"{provider}:{model}",
         data_class,
@@ -592,10 +768,13 @@ def run_cli(
     result: dict[str, Any] = {}
     try:
         try:
-            argv = build_argv(resolve_executable(provider), provider, model, prompt)
+            prefix = resolve_executable(provider)
+            if prefix and Path(prefix[0]).suffix.lower() in _SHIM_EXTS:
+                prefix = [*_unwrap_windows_shim(Path(prefix[0])), *prefix[1:]]
+            argv = build_argv(prefix, provider, model, prompt)
             if stop_check is not None and stop_check():
                 failure = PermissionError("STOP is latched before CLI launch")
-            elif stop_check is None or subprocess.run is not _ORIG_SUBPROCESS_RUN:
+            elif subprocess.run is not _ORIG_SUBPROCESS_RUN:
                 run_kw: dict[str, Any] = {
                     "stdin": subprocess.DEVNULL,
                     "capture_output": True,
@@ -617,7 +796,7 @@ def run_cli(
                     cwd=str(resolved_cwd) if resolved_cwd is not None else None,
                     env=sanitized_cli_env(),
                     timeout=validated_timeout,
-                    stop_check=stop_check,
+                    stop_check=stop_check or (lambda: False),
                 )
         except subprocess.TimeoutExpired as exc:
             stdout, stderr = _as_text(exc.stdout), _as_text(exc.stderr)

@@ -133,6 +133,29 @@ def probe_local_port(port: int, timeout_s: float = 0.25) -> bool:
         return False
 
 
+def _pid_alive(pid: int) -> bool:
+    if pid <= 0:
+        return False
+    if os.name == "nt":
+        import ctypes
+        k = ctypes.windll.kernel32
+        handle = k.OpenProcess(0x1000, False, pid)  # PROCESS_QUERY_LIMITED_INFORMATION
+        if not handle:
+            return False
+        try:
+            code = ctypes.c_ulong()
+            if not k.GetExitCodeProcess(handle, ctypes.byref(code)):
+                return False
+            return code.value == 259  # STILL_ACTIVE
+        finally:
+            k.CloseHandle(handle)
+    try:
+        os.kill(pid, 0)
+        return True
+    except OSError:
+        return False
+
+
 def discover_coordinator(ready_paths: list[Path] | None = None) -> dict[str, Any] | None:
     """Locate the freshest live (or freshest readable) loopback Coordinator ready.json on disk."""
     paths = ready_paths if ready_paths is not None else candidate_ready_files()
@@ -148,7 +171,9 @@ def discover_coordinator(ready_paths: list[Path] | None = None) -> dict[str, Any
                 continue
             port = int(data.get("port") or urllib.parse.urlparse(base_url).port or 8765)
             mtime = path.stat().st_mtime
-            live = probe_local_port(port, timeout_s=0.15)
+            pid_raw = data.get("pid")
+            pid_ok = True if pid_raw is None else (isinstance(pid_raw, int) and not isinstance(pid_raw, bool) and _pid_alive(pid_raw))
+            live = pid_ok and probe_local_port(port, timeout_s=0.15)
             rec = {
                 "base_url": base_url,
                 "token": token,
@@ -378,18 +403,6 @@ class TrollOSMCPToolkit:
         self._workspace_root = Path(
             workspace_root or os.environ.get("TROLL_OS_WORKSPACE_ROOT") or _REPO_ROOT
         ).resolve()
-        self._local_broker: Any = None
-
-    def _get_broker(self):
-        if self._local_broker is None:
-            mod = _load_module_direct("_troll_mcp_agent_escalation", "scaffold/coordinator/agent_escalation.py")
-            ledger = (self._state_dir / "v4_usage_ledger.jsonl") if self._state_dir else None
-            self._local_broker = mod.AgentEscalationBroker(
-                ledger_path=ledger,
-                is_stopped_fn=self._is_stopped,
-                is_offline_fn=self._is_offline,
-            )
-        return self._local_broker
 
     def _is_stopped(self) -> bool:
         """Fail closed: return True unless /api/snapshot succeeds and explicitly reports stop_latched=False."""
@@ -499,7 +512,7 @@ class TrollOSMCPToolkit:
             "ok": False,
             "status_code": 403,
             "status": "requires_human_ui_approval",
-            "error": "Charter A9/M3: MCP agents cannot confirm T2 proposals; approve directly in the Troll OS UI.",
+            "error": "Charter A9/M3: MCP agents cannot confirm T2 proposals; confirm directly via Coordinator POST /api/comp/intent/confirm with owner auth.",
         }
 
     def troll_job_status(self, task_id: str) -> dict[str, Any]:
@@ -722,19 +735,23 @@ class TrollOSMCPToolkit:
         provider: str = "claude",
         model: str | None = None,
     ) -> dict[str, Any]:
-        """Create a secret-scanned, scope-locked T2 approval card to escalate a coding task to Claude/Codex ($0)."""
-        try:
-            return self._get_broker().propose(
-                objective=objective,
-                workspace_root=workspace_root,
-                allowed_paths=list(allowed_paths),
-                provider=provider,
-                model=model,
-                stopped=self._is_stopped(),
-                offline_switch=self._is_offline(),
-            )
-        except Exception as exc:  # noqa: BLE001
-            return {"ok": False, "error": f"{type(exc).__name__}: {exc}"}
+        """Create a secret-scanned, scope-locked T2 approval card on the live Coordinator (never executes)."""
+        if self._is_stopped():
+            return {"ok": False, "status_code": 423, "error": "STOP is latched or unreachable"}
+        if self._is_offline():
+            return {"ok": False, "status_code": 423, "error": "Offline switch is active or unreachable"}
+        payload: dict[str, Any] = {
+            "objective": str(objective),
+            "workspace_root": str(workspace_root),
+            "allowed_paths": list(allowed_paths),
+            "provider": str(provider or "claude"),
+        }
+        if model is not None:
+            payload["model"] = str(model)
+        res = self.client.request("POST", "/api/comp/agents/escalate/propose", payload, timeout_s=30.0)
+        if res.get("ok") and isinstance(res.get("data"), dict):
+            return res["data"]
+        return res
 
     def troll_execute_coding_escalation(
         self,
@@ -743,13 +760,13 @@ class TrollOSMCPToolkit:
         confirm_mode: str = "pointer",
         timeout_s: float = 180.0,
     ) -> dict[str, Any]:
-        """Refused over MCP (Charter A9 / M3): coding escalations must be approved and run from the Troll OS UI."""
+        """Refused over MCP (Charter A9 / M3): coding escalations must be approved via Coordinator POST /api/comp/agents/escalate/confirm."""
         _ = (proposal_id, proposal_sha256, confirm_mode, timeout_s)
         return {
             "ok": False,
             "status_code": 403,
             "status": "requires_human_ui_approval",
-            "error": "Charter A9/M3: MCP agents cannot execute coding escalations; approve directly in the Troll OS UI.",
+            "error": "Charter A9/M3: MCP agents cannot execute coding escalations; confirm directly via Coordinator POST /api/comp/agents/escalate/confirm with owner auth.",
         }
 
     def troll_local_models(self) -> dict[str, Any]:

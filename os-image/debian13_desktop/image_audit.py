@@ -239,7 +239,7 @@ def _vendor_mpl_stripped(name: str, blob: bytes) -> bytes:
     if name.startswith("usr/lib/hexgenie/vendor/"):
         fname = Path(name).name.upper()
         if any(tok in fname for tok in ("LICENSE", "COPYING", "NOTICE")):
-            return MPL_SECONDARY.sub(b"", blob)
+            return MPL_SECONDARY.sub(b" ", blob)
     return blob
 
 
@@ -344,7 +344,7 @@ def audit_debs(lock: dict, debs: Path = DEBS, with_copyright: bool = True):
                 notice = firmware_notice(p["name"], cp)
             lic = sorted(set(m.decode("utf-8", "replace").strip() for m in
                              re.findall(rb"(?m)^License: *([^\n]+)$", cp)))[:12]
-            for h in scan_agpl(f"deb:{p['name']}/copyright", MPL_SECONDARY.sub(b"", cp)):
+            for h in scan_agpl(f"deb:{p['name']}/copyright", MPL_SECONDARY.sub(b" ", cp)):
                 hits.append(h)
         hits += scan_agpl(f"deb-name:{p['name']}", p["name"].encode())
         rows.append({"name": p["name"], "version": p["version"], "arch": p["arch"], "sha256": p["sha256"],

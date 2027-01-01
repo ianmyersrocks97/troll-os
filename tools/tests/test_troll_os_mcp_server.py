@@ -140,25 +140,28 @@ def test_fail_closed_stop_and_offline_on_errors_or_missing_fields(tmp_path: Path
         assert tk.troll_focus_window("obs", dry_run=True)["status"] == "blocked_stop"
 
 
-def test_toolkit_coding_escalation_blocks_secrets_and_offline(tmp_path: Path):
+def test_toolkit_coding_escalation_routes_to_coordinator_and_respects_offline(tmp_path: Path):
     ws = tmp_path / "proj"
     ws.mkdir()
     (ws / "clean.py").write_text("x = 1\n", encoding="utf-8")
-    (ws / "secret.py").write_text("KEY = 'sk-ant-" + "A" * 30 + "'\n", encoding="utf-8")
     stub = _StubClient({
         ("GET", "/api/snapshot"): {
             "ok": True,
             "status_code": 200,
             "data": {"control_state": {"stop_latched": False, "offline_switch": False}},
-        }
+        },
+        ("POST", "/api/comp/agents/escalate/propose"): {
+            "ok": True,
+            "status_code": 200,
+            "data": {"ok": True, "status": "pending_approval", "card": {"proposal_id": "esc-coord-1"}},
+        },
     })
     tk = TrollOSMCPToolkit(client=stub, state_dir=tmp_path)
 
     ok_prop = tk.troll_propose_coding_escalation("Add docstring", str(ws), ["clean.py"], provider="claude")
     assert ok_prop["ok"] is True and ok_prop["status"] == "pending_approval"
-
-    bad_prop = tk.troll_propose_coding_escalation("Edit secret", str(ws), ["secret.py"], provider="claude")
-    assert bad_prop["ok"] is False and bad_prop["status"] == "blocked_secrets"
+    assert ok_prop["card"]["proposal_id"] == "esc-coord-1"
+    assert any(m == "POST" and p == "/api/comp/agents/escalate/propose" for m, p, _b in stub.calls)
 
     offline_stub = _StubClient({
         ("GET", "/api/snapshot"): {
@@ -170,6 +173,7 @@ def test_toolkit_coding_escalation_blocks_secrets_and_offline(tmp_path: Path):
     tk_off = TrollOSMCPToolkit(client=offline_stub, state_dir=tmp_path)
     off_prop = tk_off.troll_propose_coding_escalation("Add docstring", str(ws), ["clean.py"], provider="claude")
     assert off_prop["ok"] is False and "Offline" in off_prop["error"]
+    assert not any(p == "/api/comp/agents/escalate/propose" for _m, p, _b in offline_stub.calls)
 
 
 def test_coordinator_client_verifies_identity_before_sending_token(tmp_path: Path):

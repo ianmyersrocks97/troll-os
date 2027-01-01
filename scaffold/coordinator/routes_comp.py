@@ -1133,7 +1133,13 @@ def build_router(ctx: dict[str, Any]) -> APIRouter:
                 status_code=400,
                 detail=f"timeout_s must be a finite number in [{MIN_TIMEOUT_SECONDS}, {MAX_TIMEOUT_SECONDS}]",
             )
-        timeout_val = float(raw_timeout)
+        try:
+            timeout_val = float(raw_timeout)
+        except (TypeError, ValueError, OverflowError):
+            raise HTTPException(
+                status_code=400,
+                detail=f"timeout_s must be a finite number in [{MIN_TIMEOUT_SECONDS}, {MAX_TIMEOUT_SECONDS}]",
+            ) from None
         if not math.isfinite(timeout_val) or timeout_val < MIN_TIMEOUT_SECONDS or timeout_val > MAX_TIMEOUT_SECONDS:
             raise HTTPException(
                 status_code=400,

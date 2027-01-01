@@ -46,7 +46,8 @@ def _run_cli(exe_name: str, args: list[str]) -> subprocess.CompletedProcess[str]
 
 
 def register_claude(py_exe: str) -> dict[str, object]:
-    # Scope user so Claude Code sees `troll-os` from any workspace.
+    # Remove any stale entry (e.g. old worktree path) before re-adding at user scope.
+    _run_cli("claude", ["mcp", "remove", "--scope", "user", "troll-os"])
     res = _run_cli(
         "claude",
         ["mcp", "add", "--scope", "user", "--transport", "stdio", "troll-os", "--", py_exe, "-B", str(SERVER_SCRIPT)],
@@ -55,6 +56,7 @@ def register_claude(py_exe: str) -> dict[str, object]:
 
 
 def register_codex(py_exe: str) -> dict[str, object]:
+    _run_cli("codex", ["mcp", "remove", "troll-os"])
     res = _run_cli(
         "codex",
         ["mcp", "add", "troll-os", "--", py_exe, "-B", str(SERVER_SCRIPT)],

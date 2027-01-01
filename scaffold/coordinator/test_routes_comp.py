@@ -1389,7 +1389,7 @@ def test_escalation_routes_offline_switch_fail_closed_timeout_and_real_cli_bridg
     def fake_run(argv, **kwargs):
         seen["argv"] = argv
         seen["kwargs"] = kwargs
-        (ws / "app.py").write_text("x = 2\n", encoding="utf-8")
+        (Path(kwargs["cwd"]) / "app.py").write_text("x = 2\n", encoding="utf-8")
         payload = json.dumps({
             "type": "result",
             "result": "Escalate OK",
@@ -1422,7 +1422,7 @@ def test_escalation_routes_offline_switch_fail_closed_timeout_and_real_cli_bridg
         card = r_prop.json()["card"]
 
         # Invalid timeout_s returns 400 without consuming proposal.
-        for bad_to in (0, -1, "bad", 9999, True):
+        for bad_to in (0, -1, "bad", 9999, True, 10**400):
             r_bad = c.post(
                 "/api/comp/agents/escalate/confirm",
                 headers=USER,
@@ -1467,4 +1467,61 @@ def test_escalation_routes_offline_switch_fail_closed_timeout_and_real_cli_bridg
         assert body["touched_files"] == ["app.py"]
         assert body["deleted_files"] == []
         assert "--model" in seen["argv"]
-        assert seen["kwargs"]["cwd"] == str(ws.resolve())
+        assert Path(seen["kwargs"]["cwd"]).resolve() != ws.resolve()
+        assert (ws / "app.py").read_text(encoding="utf-8") == "x = 2\n"
+
+
+def test_mcp_propose_coding_escalation_confirms_against_real_coordinator(tmp_path: Path, monkeypatch):
+    import subprocess
+    from scaffold.gateway import cli_bridge
+    from tools.troll_os_mcp_server import TrollCoordinatorClient, TrollOSMCPToolkit
+
+    html = tmp_path / "HexGenieOS_mcp_esc.html"
+    html.write_text("<title>mcp</title>", encoding="utf-8")
+    ws = tmp_path / "mcp_ws"
+    ws.mkdir()
+    (ws / "app.py").write_text("x = 1\n", encoding="utf-8")
+    app = create_app(
+        tmp_path / "state_mcp_esc",
+        token=USER["X-HG-Token"],
+        hive_token=HIVE["X-HG-Token"],
+        html_path=html,
+        use_dbos=False,
+    )
+
+    monkeypatch.setattr(cli_bridge, "resolve_executable", lambda _p: ["fake-claude"])
+    monkeypatch.setattr(
+        cli_bridge.subprocess,
+        "run",
+        lambda argv, **kw: (
+            (Path(kw["cwd"]) / "app.py").write_text("x = 9\n", encoding="utf-8"),
+            subprocess.CompletedProcess(
+                argv, 0, stdout=json.dumps({"type": "result", "result": "MCP OK", "usage": {"input_tokens": 2, "output_tokens": 2}}), stderr=""
+            ),
+        )[1],
+    )
+
+    with TestClient(app, base_url="http://127.0.0.1:8765") as c:
+        class _ClientAdapter(TrollCoordinatorClient):
+            def request(self, method: str, path: str, payload=None, *, timeout_s=None):
+                resp = c.request(method, path, json=payload, headers=USER)
+                try:
+                    data = resp.json()
+                except ValueError:
+                    data = {"raw": resp.text}
+                if 200 <= resp.status_code < 300:
+                    return {"ok": True, "status_code": resp.status_code, "data": data}
+                return {"ok": False, "status_code": resp.status_code, "error": data.get("detail") if isinstance(data, dict) else resp.text, "data": data}
+
+        tk = TrollOSMCPToolkit(client=_ClientAdapter(ready_paths=[]), state_dir=tmp_path)
+        prop = tk.troll_propose_coding_escalation("Set x to 9", str(ws), ["app.py"], provider="claude")
+        assert prop["ok"] is True and prop["status"] == "pending_approval", prop
+        card = prop["card"]
+        r_conf = c.post(
+            "/api/comp/agents/escalate/confirm",
+            headers=USER,
+            json={"proposal_id": card["proposal_id"], "proposal_sha256": card["proposal_sha256"], "confirm_mode": "pointer"},
+        )
+        assert r_conf.status_code == 200, r_conf.text
+        assert r_conf.json()["ok"] is True
+        assert (ws / "app.py").read_text(encoding="utf-8") == "x = 9\n"
