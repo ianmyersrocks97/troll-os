@@ -256,14 +256,23 @@ try {
   }
   assert.equal(lowerBodyChangedPx, 0, `"As painted" hair tint altered ${lowerBodyChangedPx} below-neck torso/profession pixels`)
 
-  // Round 6: verify profession headgear pixels (P2, P18, P21, P33, P35 on head 30) are unchanged under Short/Long/Mohawk/Afro,
-  // and hat/helmet professions (P18, P21, P33, P35) show ZERO blue hair poking above hatTopY!
+  // Round 6 + Round 8: verify P2 headset (2D profLayer), all 3D refitted hats (zero hair above top,
+  // zero hat-to-cut gap, zero style overwrite above cutY), and exact mask.g painted-hair recolouring.
   const headgearCheck = await page.evaluate(async () => {
     const v = globalThis.dev.trolleyCinematic.getBadgeViewer()
     v.setPaused(true)
     const sheet = v.frontCanvas
     if (!sheet) return {ok: false, reason: 'missing frontCanvas'}
-    const ctx = sheet.getContext('2d', {willReadFrequently: true})
+    const WX = 212, WY = 530, WW = 1076, WH = 764
+    // Read via a dedicated willReadFrequently scratch canvas so frontCanvas never triggers Chromium GPU->CPU migration mid-test
+    const readCanvas = document.createElement('canvas')
+    readCanvas.width = WW; readCanvas.height = WH
+    const rctx = readCanvas.getContext('2d', {willReadFrequently: true})
+    const grabSheet = () => {
+      rctx.clearRect(0, 0, WW, WH)
+      rctx.drawImage(sheet, WX, WY, WW, WH, 0, 0, WW, WH)
+      return rctx.getImageData(0, 0, WW, WH).data
+    }
     const readTpl = id => {
       const b64 = document.getElementById(id)?.content?.textContent?.replace(/\s+/g, '')
       if (!b64) return null
@@ -272,79 +281,218 @@ try {
       for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i)
       return u8
     }
+    const thingsFit = JSON.parse(new TextDecoder().decode(readTpl('haunt-things-fit-json')))
     const fit = JSON.parse(new TextDecoder().decode(readTpl('haunt-cards-fit-json')))
-    const WX = 212, WY = 530, WW = 1076, WH = 764
-    const drawSize = WH, dx = WX + (WW - drawSize) / 2, dy = WY
+    const drawSize = WH, dx = WX + (WW - drawSize) / 2
     const maskCanvas = document.createElement('canvas')
     maskCanvas.width = WW; maskCanvas.height = WH
     const mctx = maskCanvas.getContext('2d', {willReadFrequently: true})
-    const hatProfs = new Set([18, 21, 33, 35])
-    const styles = [[1, 'Short'], [10, 'Long'], [12, 'Mohawk'], [5, 'Afro']]
     const failures = []
-    for (const p of [2, 18, 21, 33, 35]) {
-      const bytes = readTpl(`haunt-card-prof-${p}`)
-      if (!bytes) { failures.push(`missing prof-${p}`); continue }
-      const url = URL.createObjectURL(new Blob([bytes], {type: 'image/webp'}))
-      const img = new Image()
-      await new Promise(r => { img.onload = r; img.onerror = r; img.src = url })
-      URL.revokeObjectURL(url)
-      const hangs = fit?.hangs?.[p - 1] === 1
-      const rise = hangs ? (fit?.rise?.[30] ?? 0) : 0
-      mctx.clearRect(0, 0, WW, WH)
-      mctx.drawImage(img, dx - WX, -rise * drawSize, drawSize, drawSize)
-      const mask = mctx.getImageData(0, 0, WW, WH).data
-      let hatTopY = WH
-      if (hatProfs.has(p)) {
-        const cx0 = Math.round(WW * 0.36), cx1 = Math.round(WW * 0.64)
-        for (let y = 0; y < WH * 0.5 && hatTopY === WH; y++) {
-          for (let x = cx0; x <= cx1; x++) {
-            if (mask[(y * WW + x) * 4 + 3] > 200) { hatTopY = y; break }
-          }
-        }
-      }
-      v.setCard({beliefId: 'belief-1', professionId: `profession-${p}`, headIndex: 30, faceStyle: 0, hairColorIndex: 0, photoId: 'character'})
-      await v.setPhoto('character')
-      const base = ctx.getImageData(WX, WY, WW, WH).data
-      for (const [si, sname] of styles) {
-        v.setCard({beliefId: 'belief-1', professionId: `profession-${p}`, headIndex: 30, faceStyle: si, hairColorIndex: 9, photoId: 'character'})
+
+    // 1. P2 headset (2D profLayer) interior opaque pixels unchanged under Short/Long/Mohawk/Afro
+    {
+      const bytes = readTpl('haunt-card-prof-2')
+      if (!bytes) failures.push('missing prof-2')
+      else {
+        const url = URL.createObjectURL(new Blob([bytes], {type: 'image/webp'}))
+        const img = new Image()
+        await new Promise(r => { img.onload = r; img.onerror = r; img.src = url })
+        URL.revokeObjectURL(url)
+        const rise = fit?.hangs?.[1] === 1 ? (fit?.rise?.[30] ?? 0) : 0
+        mctx.clearRect(0, 0, WW, WH)
+        mctx.drawImage(img, dx - WX, -rise * drawSize, drawSize, drawSize)
+        const mask = mctx.getImageData(0, 0, WW, WH).data
+        v.setCard({beliefId: 'belief-1', professionId: 'profession-2', headIndex: 30, faceStyle: 0, hairColorIndex: 0, photoId: 'character'})
         await v.setPhoto('character')
-        const cur = ctx.getImageData(WX, WY, WW, WH).data
-        let gearDiff = 0, abovePoke = 0, opaqueSamples = 0
-        for (let y = 0; y < WH; y++) {
-          const rowOff = y * WW * 4
-          const insideBorder = y >= 1 && y < WH - 1
-          for (let x = 0; x < WW; x++) {
-            const i = rowOff + x * 4
-            if (insideBorder && x >= 1 && x < WW - 1) {
-              // 4-neighbor eroded alpha === 255 excludes 1-px WebP bilinear edge resampling while guarding all interior headgear pixels
-              const isOpaque = mask[i + 3] === 255 &&
-                mask[i - 4 + 3] === 255 &&
-                mask[i + 4 + 3] === 255 &&
-                mask[i - WW * 4 + 3] === 255 &&
-                mask[i + WW * 4 + 3] === 255
+        const base = grabSheet()
+        for (const [si, sname] of [[1, 'Short'], [10, 'Long'], [12, 'Mohawk'], [5, 'Afro']]) {
+          v.setCard({beliefId: 'belief-1', professionId: 'profession-2', headIndex: 30, faceStyle: si, hairColorIndex: 9, photoId: 'character'})
+          await v.setPhoto('character')
+          const cur = grabSheet()
+          let gearDiff = 0, opaqueSamples = 0
+          for (let y = 1; y < WH - 1; y++) {
+            const rowOff = y * WW * 4
+            for (let x = 1; x < WW - 1; x++) {
+              const i = rowOff + x * 4
+              const isOpaque = mask[i + 3] === 255 && mask[i - 4 + 3] === 255 && mask[i + 4 + 3] === 255 && mask[i - WW * 4 + 3] === 255 && mask[i + WW * 4 + 3] === 255
               if (isOpaque) {
                 opaqueSamples++
-                if (Math.abs(cur[i] - base[i]) > 2 || Math.abs(cur[i + 1] - base[i + 1]) > 2 || Math.abs(cur[i + 2] - base[i + 2]) > 2) {
-                  gearDiff++
-                }
+                if (Math.abs(cur[i] - base[i]) > 2 || Math.abs(cur[i + 1] - base[i + 1]) > 2 || Math.abs(cur[i + 2] - base[i + 2]) > 2) gearDiff++
               }
             }
-            if (hatProfs.has(p) && y < hatTopY - 1 && (cur[i + 2] - cur[i]) > 45) {
-              abovePoke++
-            }
           }
-        }
-        if (gearDiff > 0 || abovePoke > 0 || opaqueSamples < 500) {
-          failures.push(`P${p} ${sname}: gearDiff=${gearDiff} abovePoke=${abovePoke} opaqueSamples=${opaqueSamples}`)
+          if (gearDiff > 0 || opaqueSamples < 500) failures.push(`P2 ${sname}: gearDiff=${gearDiff} opaqueSamples=${opaqueSamples}`)
         }
       }
     }
+
+    // 2. 3D refitted hats/helmets on head 0 and head 30: zero blue hair above hat top, zero hat-to-cut gap, zero overwrite above cutPx-2
+    const hatProfs = [18, 21, 28, 33, 35, 54, 84, 97]
+    const hatStyles = [[1, 'Short'], [10, 'Long'], [12, 'Mohawk'], [5, 'Afro']]
+    for (const h of [0, 30]) {
+      const hFit = thingsFit.heads[h]
+      for (const p of hatProfs) {
+        const isHelmet = p === 35
+        const cutY = isHelmet ? 0.42 : (hFit.crown * 0.42 + 0.05)
+        const cutPx = Math.round((0.5 - (cutY - (-0.52)) / 3.9) * drawSize)
+
+        // Measure hat top row at the 1.05x worn-with-hair scale (Short Natural) so blue hats (P18/P54/P97) never self-trigger abovePoke
+        v.setCard({beliefId: 'belief-1', professionId: `profession-${p}`, headIndex: h, faceStyle: 0, hairColorIndex: 0, photoId: 'character'})
+        await v.setPhoto('character')
+        const hatNat = grabSheet()
+        v.setCard({beliefId: 'belief-1', professionId: `profession-${p}`, headIndex: h, faceStyle: 1, hairColorIndex: 0, photoId: 'character'})
+        await v.setPhoto('character')
+        const hatWithHairNat = grabSheet()
+        v.setCard({beliefId: 'belief-1', professionId: 'profession-1', headIndex: h, faceStyle: 0, hairColorIndex: 0, photoId: 'character'})
+        await v.setPhoto('character')
+        const bareNat = grabSheet()
+
+        const isCreamBg = (buf, i) => Math.abs(buf[i] - 232) <= 8 && Math.abs(buf[i + 1] - 230) <= 8 && Math.abs(buf[i + 2] - 222) <= 8
+        let hatTopY = WH
+        const cx0 = Math.round(WW * 0.44), cx1 = Math.round(WW * 0.56)
+        for (let y = 0; y < WH * 0.55; y++) {
+          const rowOff = y * WW * 4
+          for (let x = Math.round(WW * 0.32); x < Math.round(WW * 0.68); x++) {
+            const i = rowOff + x * 4
+            const diffBare = Math.abs(hatWithHairNat[i] - bareNat[i]) + Math.abs(hatWithHairNat[i + 1] - bareNat[i + 1]) + Math.abs(hatWithHairNat[i + 2] - bareNat[i + 2])
+            if (y < hatTopY && diffBare > 25 && !isCreamBg(hatWithHairNat, i)) hatTopY = y
+          }
+        }
+        // Check hat-to-cut gap on central head strip (excluding P35 full-face helmet where cutY=0.42 is inside the mask)
+        if (!isHelmet) {
+          let maxGapRows = 0
+          for (let x = cx0; x <= cx1; x += 2) {
+            let lowestHatY = -1
+            for (let y = cutPx + 2; y >= Math.max(0, hatTopY); y--) {
+              const i = (y * WW + x) * 4
+              const diffBare = Math.abs(hatNat[i] - bareNat[i]) + Math.abs(hatNat[i + 1] - bareNat[i + 1]) + Math.abs(hatNat[i + 2] - bareNat[i + 2])
+              if (!isCreamBg(hatNat, i) && (diffBare > 20 || y < cutPx - 2)) { lowestHatY = y; break }
+            }
+            const gap = lowestHatY >= 0 ? Math.max(0, cutPx - lowestHatY) : cutPx - hatTopY
+            if (gap > maxGapRows) maxGapRows = gap
+          }
+          if (maxGapRows > 3) failures.push(`H${h} P${p}: hatGap=${maxGapRows}px (cutPx=${cutPx}, hatTopY=${hatTopY})`)
+        }
+
+        let refTop = null
+        for (const [si, sname] of hatStyles) {
+          v.setCard({beliefId: 'belief-1', professionId: `profession-${p}`, headIndex: h, faceStyle: si, hairColorIndex: 9, photoId: 'character'})
+          await v.setPhoto('character')
+          const cur = grabSheet()
+          let abovePoke = 0, topDiff = 0
+          for (let y = 0; y < WH; y++) {
+            const rowOff = y * WW * 4
+            for (let x = 0; x < WW; x++) {
+              const i = rowOff + x * 4
+              if (y < hatTopY - 1 && (cur[i + 2] - cur[i]) > 45) abovePoke++
+              if (refTop && y < cutPx - 2) {
+                if (Math.abs(cur[i] - refTop[i]) > 2 || Math.abs(cur[i + 1] - refTop[i + 1]) > 2 || Math.abs(cur[i + 2] - refTop[i + 2]) > 2) topDiff++
+              }
+            }
+          }
+          if (!refTop) refTop = cur
+          if (abovePoke > 0 || topDiff > 0) failures.push(`H${h} P${p} ${sname}: abovePoke=${abovePoke} topDiff=${topDiff}`)
+        }
+      }
+    }
+
+    // 3. Round 8 Blocking #2: painted hair recolouring under 3D style on hairTone heads
+    {
+      v.setCard({beliefId: 'belief-1', professionId: 'profession-1', headIndex: 30, faceStyle: 0, hairColorIndex: 0, photoId: 'character'})
+      await v.setPhoto('character')
+      const h30Nat = grabSheet()
+      v.setCard({beliefId: 'belief-1', professionId: 'profession-1', headIndex: 30, faceStyle: 12, hairColorIndex: 9, photoId: 'character'})
+      await v.setPhoto('character')
+      const h30Mohawk = grabSheet()
+      let templeBluePx = 0
+      // Left & right temple bands outside central Mohawk strip
+      for (let y = Math.round(WH * 0.16); y < Math.round(WH * 0.34); y++) {
+        for (const [x0, x1] of [[Math.round(WW * 0.40), Math.round(WW * 0.47)], [Math.round(WW * 0.53), Math.round(WW * 0.60)]]) {
+          for (let x = x0; x <= x1; x++) {
+            const i = (y * WW + x) * 4
+            const shift = (h30Mohawk[i + 2] - h30Nat[i + 2]) - (h30Mohawk[i] - h30Nat[i])
+            if (shift > 20) templeBluePx++
+          }
+        }
+      }
+      if (templeBluePx < 80) failures.push(`H30 blue Mohawk temple recolour too low: ${templeBluePx}`)
+
+      v.setCard({beliefId: 'belief-1', professionId: 'profession-1', headIndex: 20, faceStyle: 0, hairColorIndex: 0, photoId: 'character'})
+      await v.setPhoto('character')
+      const h20Nat = grabSheet()
+      v.setCard({beliefId: 'belief-1', professionId: 'profession-1', headIndex: 20, faceStyle: 1, hairColorIndex: 4, photoId: 'character'})
+      await v.setPhoto('character')
+      const h20Auburn = grabSheet()
+      let warmPx = 0
+      for (let y = Math.round(WH * 0.14); y < Math.round(WH * 0.36); y++) {
+        for (let x = Math.round(WW * 0.40); x <= Math.round(WW * 0.60); x++) {
+          const i = (y * WW + x) * 4
+          const shift = (h20Auburn[i] - h20Nat[i]) - (h20Auburn[i + 2] - h20Nat[i + 2])
+          if (shift > 20) warmPx++
+        }
+      }
+      if (warmPx < 80) failures.push(`H20 auburn Short recolour too low: ${warmPx}`)
+    }
+
+    // 4. Round 9 Blocking #1 regression: non-hairTone heads wearing 3D hats in "As painted" mode + Auburn must stay identical to Natural
+    for (const {h, p} of [{h: 13, p: 35}, {h: 53, p: 37}, {h: 1, p: 93}]) {
+      v.setCard({beliefId: 'belief-1', professionId: `profession-${p}`, headIndex: h, faceStyle: 0, hairColorIndex: 0, photoId: 'character'})
+      await v.setPhoto('character')
+      const nat = grabSheet()
+      v.setCard({beliefId: 'belief-1', professionId: `profession-${p}`, headIndex: h, faceStyle: 0, hairColorIndex: 4, photoId: 'character'})
+      await v.setPhoto('character')
+      const aub = grabSheet()
+      let diffPx = 0
+      for (let i = 0; i < nat.length; i += 4) {
+        const d = Math.abs(aub[i] - nat[i]) + Math.abs(aub[i + 1] - nat[i + 1]) + Math.abs(aub[i + 2] - nat[i + 2])
+        if (d > 15) diffPx++
+      }
+      if (diffPx > 0) failures.push(`Round 9 B1 H${h}/P${p} faceStyle=0 Auburn vs Natural diffPx=${diffPx}`)
+    }
+
+    // 5. Round 9 Blocking #2 regression: registered mask.g recolours crown cleanly without stray blue flecks on clean-skin nose/lip/brow bands
+    const cellToX = u => Math.max(0, Math.min(WW - 1, Math.round((dx - WX) + u * drawSize)))
+    const cellToY = v => Math.max(0, Math.min(WH - 1, Math.round(v * drawSize)))
+    const countBlueShift = (nat, blu, u0, u1, v0, v1) => {
+      const x0 = cellToX(u0), x1 = cellToX(u1)
+      const y0 = cellToY(v0), y1 = cellToY(v1)
+      let hits = 0
+      for (let y = y0; y <= y1; y++) {
+        const rowOff = y * WW * 4
+        for (let x = x0; x <= x1; x++) {
+          const i = rowOff + x * 4
+          if ((blu[i + 2] - nat[i + 2]) - (blu[i] - nat[i]) > 20) hits++
+        }
+      }
+      return hits
+    }
+    const maskRegChecks = [
+      {h: 15, cleanBands: [{name: 'nose', v0: 0.421, v1: 0.435}, {name: 'lower-lip', v0: 0.463, v1: 0.472}]},
+      {h: 30, cleanBands: [{name: 'nose', v0: 0.426, v1: 0.435}, {name: 'lip', v0: 0.463, v1: 0.472}]},
+      {h: 43, cleanBands: [{name: 'above-brow', v0: 0.358, v1: 0.367}, {name: 'nose-lip', v0: 0.448, v1: 0.466}]},
+      {h: 66, cleanBands: [{name: 'nose', v0: 0.389, v1: 0.394}, {name: 'lip', v0: 0.421, v1: 0.430}]},
+    ]
+    for (const {h, cleanBands} of maskRegChecks) {
+      v.setCard({beliefId: 'belief-1', professionId: 'profession-1', headIndex: h, faceStyle: 0, hairColorIndex: 0, photoId: 'character'})
+      await v.setPhoto('character')
+      const nat = grabSheet()
+      v.setCard({beliefId: 'belief-1', professionId: 'profession-1', headIndex: h, faceStyle: 0, hairColorIndex: 9, photoId: 'character'})
+      await v.setPhoto('character')
+      const blu = grabSheet()
+      const crownHits = countBlueShift(nat, blu, 0.35, 0.65, 0.16, 0.25)
+      if (crownHits < 100) failures.push(`Round 9 B2 H${h} crown blue hits too low: ${crownHits}`)
+      for (const band of cleanBands) {
+        const stray = countBlueShift(nat, blu, 0.46, 0.54, band.v0, band.v1)
+        if (stray > 2) failures.push(`Round 9 B2 H${h} stray blue on ${band.name}: ${stray}`)
+      }
+    }
+
     v.setCard({beliefId: 'belief-1', professionId: 'profession-1', headIndex: 0, faceStyle: 0, hairColorIndex: 0, photoId: 'character'})
     await v.setPhoto('character')
     v.setPaused(false)
     return {ok: failures.length === 0, failures}
   })
-  assert.equal(headgearCheck.ok, true, `Headgear covered or poked through by hair: ${JSON.stringify(headgearCheck.failures)}`)
+  assert.equal(headgearCheck.ok, true, `Headgear/hair-recolour check failed: ${JSON.stringify(headgearCheck.failures)}`)
 
   // Hair style visual change check on Beat 2 card canvas (Crop vs Blue Mohawk)
   await page.evaluate(() => globalThis.dev.trolleyCinematic.getBadgeViewer()?.setCard({faceStyle: 4, hairColorIndex: 1}))

@@ -5,6 +5,7 @@
 import {THREE} from '../stage.js'
 import {GLTFLoader} from 'spatial-loader'
 import {bytesOf} from '../gods.js'
+import {HAIR_SLUGS, createHauntHairRig} from './haunt-hair-rig.js'
 
 // Exact constants from D:/Repos/haunt-badge/site/badge.js (1 unit = 100 card pixels, 1500 x 2200)
 const W = 15
@@ -329,210 +330,132 @@ function clipHairline(ctx, x0, y0, size, b) {
   ctx.clip()
 }
 
-function drawHairStyleOverlay(g, styleName, hexColor, dx, dy, drawSize, bounds, beliefSheet, sx, sy, cellW, cellH, hatCutY = null) {
-  if (!styleName || (styleName === 'As painted' && !hexColor)) return
+// Per-head registration [scale, ty192] aligning Dec 23 3D head-XX-mask.png renders
+// onto the Dec 22 baked belief-*.webp sheet heads around eye pivot (0.5, 70.4 / 192).
+const HAIR_TONE_MASK_REG = Object.freeze({
+  2: [1.0624, 2.1828],
+  10: [1.0667, 3.2727],
+  15: [1.0641, 2.4672],
+  20: [1.0691, 3.0047],
+  21: [1.0633, 2.5188],
+  25: [1.0435, 2.7910],
+  26: [1.0841, 2.7952],
+  30: [1.0808, 2.8722],
+  33: [1.0619, 2.9999],
+  38: [1.0747, 2.8322],
+  39: [1.0624, 3.0273],
+  43: [1.0806, 3.0918],
+  48: [1.0665, 2.6466],
+  61: [1.0614, 2.7004],
+  66: [1.0678, 3.2864],
+})
+
+// Exact Unity HauntThing.shader:89-93 Recolour applied pixel-precisely using head-XX-mask.png green channel
+let recolourScratchCanvas = null
+function recolourPaintedHairOnCanvas(g, dx, dy, drawSize, beliefSheet, sx, sy, cellW, cellH, hairTone, targetHex, maskInfo, cutPx, headIdx) {
+  if (!beliefSheet?.naturalWidth || !maskInfo?.mask || !Array.isArray(hairTone)) return false
+  const S = 764
+  if (!recolourScratchCanvas) {
+    recolourScratchCanvas = document.createElement('canvas')
+    recolourScratchCanvas.width = S
+    recolourScratchCanvas.height = S
+  }
+  const q = recolourScratchCanvas.getContext('2d', {willReadFrequently: true})
+  q.clearRect(0, 0, S, S)
+  q.drawImage(beliefSheet, sx, sy, cellW, cellH, 0, 0, S, S)
+  const img = q.getImageData(0, 0, S, S)
+  const d = img.data
+  const s = String(targetHex || '#38261c').replace('#', '')
+  const hex = s.length === 3
+    ? parseInt(s[0] + s[0] + s[1] + s[1] + s[2] + s[2], 16)
+    : parseInt(s.slice(0, 6), 16)
+  const nowR = ((hex >> 16) & 255) / 255
+  const nowG = ((hex >> 8) & 255) / 255
+  const nowB = (hex & 255) / 255
+  const wasR = Math.max(Number(hairTone[0]) || 0, 0.02)
+  const wasG = Math.max(Number(hairTone[1]) || 0, 0.02)
+  const wasB = Math.max(Number(hairTone[2]) || 0, 0.02)
+  const wasGrey = Math.max(0.3 * (Number(hairTone[0]) || 0) + 0.59 * (Number(hairTone[1]) || 0) + 0.11 * (Number(hairTone[2]) || 0), 0.02)
+  const mw = maskInfo.width, mh = maskInfo.height, mask = maskInfo.mask
+  const [regScale, regTy192] = HAIR_TONE_MASK_REG[headIdx] || [1, 0]
+  const invScale = 1 / regScale
+  const pivotU = 0.5
+  const pivotV = 70.4 / 192
+  const tyNorm = regTy192 / 192
+  const minY = Number.isFinite(cutPx) ? Math.max(0, Math.floor(((cutPx - dy) / drawSize) * S)) : 0
+  for (let y = minY; y < S; y++) {
+    const v = (y + 0.5) / S
+    const srcV = pivotV + (v - pivotV - tyNorm) * invScale
+    if (srcV < 0 || srcV > 1) continue
+    const fy = srcV * mh - 0.5
+    const y0 = Math.max(0, Math.min(mh - 1, Math.floor(fy)))
+    const y1 = Math.min(mh - 1, y0 + 1)
+    const wy = Math.max(0, Math.min(1, fy - y0))
+    const mRow0 = y0 * mw
+    const mRow1 = y1 * mw
+    const rowOff = y * S * 4
+    for (let x = 0; x < S; x++) {
+      const i = rowOff + x * 4
+      if (d[i + 3] < 20) continue
+      const u = (x + 0.5) / S
+      const srcU = pivotU + (u - pivotU) * invScale
+      if (srcU < 0 || srcU > 1) continue
+      const fx = srcU * mw - 0.5
+      const x0 = Math.max(0, Math.min(mw - 1, Math.floor(fx)))
+      const x1 = Math.min(mw - 1, x0 + 1)
+      const wx = Math.max(0, Math.min(1, fx - x0))
+      const m00 = mask[mRow0 + x0]
+      const m10 = mask[mRow0 + x1]
+      const m01 = mask[mRow1 + x0]
+      const m11 = mask[mRow1 + x1]
+      const mg = ((m00 + (m10 - m00) * wx) * (1 - wy) + (m01 + (m11 - m01) * wx) * wy) / 255
+      if (mg < 0.02) continue
+      const bR = d[i] / 255, bG = d[i + 1] / 255, bB = d[i + 2] / 255
+      const grey = (0.3 * bR + 0.59 * bG + 0.11 * bB) / wasGrey
+      const rR = nowR * Math.pow(Math.max((bR / wasR) * 0.5 + grey * 0.5, 0.001), 0.85)
+      const rG = nowG * Math.pow(Math.max((bG / wasG) * 0.5 + grey * 0.5, 0.001), 0.85)
+      const rB = nowB * Math.pow(Math.max((bB / wasB) * 0.5 + grey * 0.5, 0.001), 0.85)
+      d[i] = Math.max(0, Math.min(255, Math.round((bR + (rR - bR) * mg) * 255)))
+      d[i + 1] = Math.max(0, Math.min(255, Math.round((bG + (rG - bG) * mg) * 255)))
+      d[i + 2] = Math.max(0, Math.min(255, Math.round((bB + (rB - bB) * mg) * 255)))
+    }
+  }
+  q.putImageData(img, 0, 0)
+  g.drawImage(recolourScratchCanvas, dx, dy, drawSize, drawSize)
+  return true
+}
+
+function drawPaintedHairTint(g, hexColor, dx, dy, drawSize, bounds, beliefSheet, sx, sy, cellW, cellH) {
+  if (!hexColor || !beliefSheet?.naturalWidth) return
   const b = bounds || {topY: 0.22, neckY: 0.55, headH: 0.33, cx: 0.5, rx: 0.125, earRx: 0.145}
-  const fill = hexColor || '#38261c'
-  const cx = dx + b.cx * drawSize
-  const topPx = dy + b.topY * drawSize
-  const headH = b.headH * drawSize
-  const rx = b.rx * drawSize
-  const earRx = b.earRx * drawSize
-  const sideRx = Math.max(rx * 1.10, earRx * 1.04)
-  const browY = topPx + headH * 0.27
-  const templeY = topPx + headH * 0.42
-  const chinY = dy + b.neckY * drawSize
-
+  // Tint only real opaque scalp/hair pixels inside the measured upper hairline curve (zero body/background bleed)
+  const tc = getHairTintCanvas()
+  const tw = tc.width, th = tc.height
+  const q = tc.getContext('2d')
+  q.clearRect(0, 0, tw, th)
+  q.globalCompositeOperation = 'source-over'
+  q.globalAlpha = 1
+  q.drawImage(beliefSheet, sx, sy, cellW, cellH, 0, 0, tw, th)
+  q.save()
+  clipHairline(q, 0, 0, tw, b)
+  q.globalCompositeOperation = 'color'
+  q.globalAlpha = 0.85
+  q.fillStyle = hexColor
+  q.fillRect(0, 0, tw, th)
+  q.globalCompositeOperation = 'soft-light'
+  q.globalAlpha = 0.35
+  q.fillStyle = hexColor
+  q.fillRect(0, 0, tw, th)
+  q.restore()
+  // Mask strictly to the original cell alpha so zero background pixels are ever tinted
+  q.globalCompositeOperation = 'destination-in'
+  q.globalAlpha = 1
+  q.drawImage(beliefSheet, sx, sy, cellW, cellH, 0, 0, tw, th)
+  q.globalCompositeOperation = 'source-over'
+  // Clip final blit to the exact hairline region so pixels below templeY (body & profession layer) are never overwritten
   g.save()
-  if (styleName === 'As painted') {
-    if (beliefSheet && beliefSheet.naturalWidth) {
-      // Tint only real opaque scalp/hair pixels inside the measured upper hairline curve (zero body/background bleed)
-      const tc = getHairTintCanvas()
-      const tw = tc.width, th = tc.height
-      const q = tc.getContext('2d')
-      q.clearRect(0, 0, tw, th)
-      q.globalCompositeOperation = 'source-over'
-      q.globalAlpha = 1
-      q.drawImage(beliefSheet, sx, sy, cellW, cellH, 0, 0, tw, th)
-      q.save()
-      clipHairline(q, 0, 0, tw, b)
-      q.globalCompositeOperation = 'color'
-      q.globalAlpha = 0.85
-      q.fillStyle = fill
-      q.fillRect(0, 0, tw, th)
-      q.globalCompositeOperation = 'soft-light'
-      q.globalAlpha = 0.35
-      q.fillStyle = fill
-      q.fillRect(0, 0, tw, th)
-      q.restore()
-      // Mask strictly to the original cell alpha so zero background pixels are ever tinted
-      q.globalCompositeOperation = 'destination-in'
-      q.globalAlpha = 1
-      q.drawImage(beliefSheet, sx, sy, cellW, cellH, 0, 0, tw, th)
-      q.globalCompositeOperation = 'source-over'
-      // Clip final blit to the exact hairline region so pixels below templeY (body & profession layer) are never overwritten
-      g.save()
-      clipHairline(g, dx, dy, drawSize, b)
-      g.drawImage(tc, dx, dy, drawSize, drawSize)
-      g.restore()
-    }
-    g.restore()
-    return
-  }
-
-  if (Number.isFinite(hatCutY)) {
-    g.beginPath()
-    g.rect(dx, hatCutY, drawSize, Math.max(0, dy + drawSize - hatCutY))
-    g.clip()
-  }
-
-  g.fillStyle = fill
-  g.strokeStyle = 'rgba(18, 12, 16, 0.72)'
-  g.lineWidth = Math.max(2.5, drawSize * 0.007)
-  g.lineJoin = 'round'
-  const drawShape = fn => { g.beginPath(); fn(); g.closePath(); g.fill(); g.stroke() }
-  const traceFullCrownCap = (crownLift, sideLift = 0.07, asym = 0) => {
-    const crownY = topPx - headH * crownLift
-    const shY = topPx - headH * sideLift
-    g.moveTo(cx - sideRx, templeY)
-    g.bezierCurveTo(cx - sideRx * 1.06, shY, cx - rx * 0.90, crownY, cx, crownY - headH * asym * 0.25)
-    g.bezierCurveTo(cx + rx * 0.90, crownY - headH * asym, cx + sideRx * 1.06, shY, cx + sideRx, templeY)
-  }
-
-  switch (styleName) {
-    case 'Short':
-      drawShape(() => {
-        traceFullCrownCap(0.13, 0.07)
-        g.quadraticCurveTo(cx + rx * 0.55, browY - headH * 0.02, cx, browY)
-        g.quadraticCurveTo(cx - rx * 0.55, browY - headH * 0.02, cx - sideRx, templeY)
-      })
-      break
-    case 'Side part':
-      drawShape(() => {
-        traceFullCrownCap(0.16, 0.08, 0.04)
-        g.quadraticCurveTo(cx + rx * 0.35, browY + headH * 0.04, cx - rx * 0.30, browY - headH * 0.02)
-        g.quadraticCurveTo(cx - rx * 0.78, browY + headH * 0.02, cx - sideRx, templeY)
-      })
-      break
-    case 'Swept back':
-      drawShape(() => {
-        traceFullCrownCap(0.21, 0.10)
-        g.quadraticCurveTo(cx + rx * 0.65, browY - headH * 0.04, cx, browY - headH * 0.05)
-        g.quadraticCurveTo(cx - rx * 0.65, browY - headH * 0.04, cx - sideRx, templeY)
-      })
-      break
-    case 'Crop':
-      drawShape(() => {
-        traceFullCrownCap(0.10, 0.06)
-        g.lineTo(cx + rx * 0.72, browY - headH * 0.01)
-        g.lineTo(cx + rx * 0.36, browY + headH * 0.03)
-        g.lineTo(cx, browY - headH * 0.03)
-        g.lineTo(cx - rx * 0.36, browY + headH * 0.03)
-        g.lineTo(cx - rx * 0.72, browY - headH * 0.01)
-      })
-      break
-    case 'Afro': {
-      const underHat = Number.isFinite(hatCutY)
-      const afroR = underHat ? Math.max(rx * 1.16, headH * 0.40) : Math.max(rx * 1.52, headH * 0.54)
-      const afroY = underHat ? Math.max(hatCutY + headH * 0.05, topPx + headH * 0.24) : topPx + headH * 0.20
-      drawShape(() => {
-        g.arc(cx, afroY, afroR, Math.PI * 0.74, Math.PI * 2.26)
-        g.quadraticCurveTo(cx + rx * 1.04, templeY + headH * 0.08, cx + rx * 0.94, templeY)
-        g.quadraticCurveTo(cx, browY - headH * 0.01, cx - rx * 0.94, templeY)
-        g.quadraticCurveTo(cx - rx * 1.04, templeY + headH * 0.08, cx + Math.cos(Math.PI * 0.74) * afroR, afroY + Math.sin(Math.PI * 0.74) * afroR)
-      })
-      break
-    }
-    case 'Bob':
-      drawShape(() => {
-        g.moveTo(cx - earRx * 1.10, chinY + headH * 0.08)
-        g.bezierCurveTo(cx - earRx * 1.28, templeY - headH * 0.04, cx - rx * 1.18, topPx - headH * 0.16, cx, topPx - headH * 0.18)
-        g.bezierCurveTo(cx + rx * 1.18, topPx - headH * 0.16, cx + earRx * 1.28, templeY - headH * 0.04, cx + earRx * 1.10, chinY + headH * 0.08)
-        g.quadraticCurveTo(cx + rx * 0.96, chinY + headH * 0.16, cx + rx * 0.88, chinY + headH * 0.02)
-        g.quadraticCurveTo(cx + rx * 0.98, templeY + headH * 0.06, cx + rx * 0.90, browY + headH * 0.03)
-        g.quadraticCurveTo(cx, browY - headH * 0.03, cx - rx * 0.90, browY + headH * 0.03)
-        g.quadraticCurveTo(cx - rx * 0.98, templeY + headH * 0.06, cx - rx * 0.88, chinY + headH * 0.02)
-        g.quadraticCurveTo(cx - rx * 0.96, chinY + headH * 0.16, cx - earRx * 1.10, chinY + headH * 0.08)
-      })
-      break
-    case 'Fringe bob':
-      drawShape(() => {
-        g.moveTo(cx - earRx * 1.10, chinY + headH * 0.10)
-        g.bezierCurveTo(cx - earRx * 1.28, templeY - headH * 0.04, cx - rx * 1.18, topPx - headH * 0.16, cx, topPx - headH * 0.18)
-        g.bezierCurveTo(cx + rx * 1.18, topPx - headH * 0.16, cx + earRx * 1.28, templeY - headH * 0.04, cx + earRx * 1.10, chinY + headH * 0.10)
-        g.quadraticCurveTo(cx + rx * 0.96, chinY + headH * 0.18, cx + rx * 0.88, chinY + headH * 0.04)
-        g.quadraticCurveTo(cx + rx * 0.98, templeY + headH * 0.06, cx + rx * 0.90, browY + headH * 0.04)
-        g.lineTo(cx - rx * 0.90, browY + headH * 0.04)
-        g.quadraticCurveTo(cx - rx * 0.98, templeY + headH * 0.06, cx - rx * 0.88, chinY + headH * 0.04)
-        g.quadraticCurveTo(cx - rx * 0.96, chinY + headH * 0.18, cx - earRx * 1.10, chinY + headH * 0.10)
-      })
-      break
-    case 'Ponytail':
-      drawShape(() => {
-        const px = cx + rx * 0.88
-        const py = topPx + headH * 0.30
-        g.moveTo(px, py - headH * 0.08)
-        g.bezierCurveTo(px + rx * 0.72, py - headH * 0.04, px + rx * 0.82, chinY - headH * 0.05, px + rx * 0.56, chinY + headH * 0.18)
-        g.quadraticCurveTo(px + rx * 0.24, chinY - headH * 0.02, px + rx * 0.12, py + headH * 0.16)
-      })
-      drawShape(() => {
-        traceFullCrownCap(0.13, 0.07)
-        g.quadraticCurveTo(cx + rx * 0.55, browY - headH * 0.02, cx, browY)
-        g.quadraticCurveTo(cx - rx * 0.55, browY - headH * 0.02, cx - sideRx, templeY)
-      })
-      break
-    case 'Braid':
-      drawShape(() => {
-        traceFullCrownCap(0.13, 0.07)
-        g.quadraticCurveTo(cx + rx * 0.55, browY - headH * 0.02, cx, browY)
-        g.quadraticCurveTo(cx - rx * 0.55, browY - headH * 0.02, cx - sideRx, templeY)
-      })
-      for (let bi = 0; bi < 4; bi++) {
-        const stepY = templeY + (chinY + headH * 0.28 - templeY) * ((bi + 0.35) / 4)
-        drawShape(() => {
-          g.ellipse(cx + rx * 0.94, stepY, rx * 0.23, headH * 0.13, bi % 2 ? 0.30 : -0.30, 0, Math.PI * 2)
-        })
-      }
-      break
-    case 'Long':
-    case 'Uncut': {
-      const dropY = chinY + headH * (styleName === 'Uncut' ? 0.78 : 0.48)
-      drawShape(() => {
-        g.moveTo(cx - earRx * 1.18, dropY)
-        g.bezierCurveTo(cx - earRx * 1.38, templeY - headH * 0.04, cx - rx * 1.20, topPx - headH * 0.17, cx, topPx - headH * 0.19)
-        g.bezierCurveTo(cx + rx * 1.20, topPx - headH * 0.17, cx + earRx * 1.38, templeY - headH * 0.04, cx + earRx * 1.18, dropY)
-        g.quadraticCurveTo(cx + rx * 1.0, dropY + headH * 0.08, cx + rx * 0.88, dropY - headH * 0.08)
-        g.quadraticCurveTo(cx + rx * 1.02, templeY + headH * 0.18, cx + rx * 0.92, browY + headH * 0.03)
-        g.quadraticCurveTo(cx, browY - headH * 0.03, cx - rx * 0.92, browY + headH * 0.03)
-        g.quadraticCurveTo(cx - rx * 1.02, templeY + headH * 0.18, cx - rx * 0.88, dropY - headH * 0.08)
-        g.quadraticCurveTo(cx - rx * 1.0, dropY + headH * 0.08, cx - earRx * 1.18, dropY)
-      })
-      break
-    }
-    case 'Mohawk':
-      drawShape(() => {
-        const baseY = browY - headH * 0.02
-        g.moveTo(cx - rx * 0.34, baseY)
-        g.lineTo(cx - rx * 0.40, topPx - headH * 0.24)
-        g.lineTo(cx - rx * 0.14, topPx - headH * 0.04)
-        g.lineTo(cx, topPx - headH * 0.34)
-        g.lineTo(cx + rx * 0.14, topPx - headH * 0.04)
-        g.lineTo(cx + rx * 0.40, topPx - headH * 0.24)
-        g.lineTo(cx + rx * 0.34, baseY)
-      })
-      break
-    default:
-      break
-  }
-
-  // Subtle sheen arc seated right on the upper crown
-  if (styleName !== 'Mohawk') {
-    g.globalAlpha = 0.22
-    g.fillStyle = '#ffffff'
-    g.beginPath()
-    g.ellipse(cx - rx * 0.16, topPx + headH * 0.02, rx * 0.45, headH * 0.04, -0.16, 0, Math.PI * 2)
-    g.fill()
-  }
+  clipHairline(g, dx, dy, drawSize, b)
+  g.drawImage(tc, dx, dy, drawSize, drawSize)
   g.restore()
 }
 
@@ -785,6 +708,8 @@ export function createHauntBadgeViewer({
 
   const loader = new THREE.TextureLoader()
   const glbLoader = new GLTFLoader()
+  const hairRig = createHauntHairRig({THREE, renderer, glbLoader, readTemplateBytes, makeBlobUrl})
+  let frontPaintGen = 0
   const loadEmbeddedTex = (id, isSRGB = false) => {
     const url = makeBlobUrl(id, 'image/jpeg')
     if (!url) return null
@@ -979,60 +904,101 @@ export function createHauntBadgeViewer({
   }
 
   async function paintFront(photoId = currentCard.photoId) {
+    const gen = ++frontPaintGen
     const {frontArt, maskHair, maskSkin, maskHead} = await assetsPromise
-    if (disposed) return
-    const g = frontSheet.getContext('2d')
-    g.fillStyle = '#14294a'
-    g.fillRect(0, 0, 1500, 2200)
-    if (frontArt.naturalWidth) g.drawImage(frontArt, 0, 0)
+    if (disposed || gen !== frontPaintGen) return
 
+    const g = frontSheet.getContext('2d')
     let drewLayer = false
+    let layerPlan = null
     if (photoId !== 'portrait') {
       const bNum = Math.max(1, Math.min(26, parseInt(String(currentCard.beliefId || 'belief-1').replace(/\D+/g, ''), 10) || 1))
       const pNum = Math.max(1, Math.min(105, parseInt(String(currentCard.professionId || 'profession-1').replace(/\D+/g, ''), 10) || 1))
+      const headIdx = ((Number.isInteger(currentCard.headIndex) ? currentCard.headIndex : 0) % TOTAL_HEADS + TOTAL_HEADS) % TOTAL_HEADS
+      const styleIdx = ((Number(currentCard.faceStyle) || 0) % HAIR_STYLES.length + HAIR_STYLES.length) % HAIR_STYLES.length
+      const hairSlug = styleIdx > 0 ? HAIR_SLUGS[styleIdx - 1] : null
+      const hairColorIdx = currentCard.hairColorIndex ?? 0
       const [beliefSheet, profLayer] = await Promise.all([
         loadCardLayer(`haunt-card-belief-${bNum}`),
         loadCardLayer(`haunt-card-prof-${pNum}`),
       ])
-      if (!disposed && beliefSheet?.naturalWidth) {
-        const [x, y, w, h] = WINDOW
-        const headIdx = ((Number.isInteger(currentCard.headIndex) ? currentCard.headIndex : 0) % TOTAL_HEADS + TOTAL_HEADS) % TOTAL_HEADS
-        const cellW = beliefSheet.naturalWidth / 10
-        const cellH = beliefSheet.naturalHeight / 7
-        const sx = (headIdx % 10) * cellW
-        const sy = Math.floor(headIdx / 10) * cellH
-        const drawSize = h
-        const dx = x + (w - drawSize) / 2
-        const dy = y
-        g.save()
-        g.beginPath(); g.rect(x, y, w, h); g.clip()
-        g.fillStyle = '#e8e6de'; g.fillRect(x, y, w, h)
-        g.drawImage(beliefSheet, sx, sy, cellW, cellH, dx, dy, drawSize, drawSize)
-        // Apply selected hair style & color anchored to measured per-head bounds BEFORE profLayer so headgear always stays in front (Unity PlayerCard.cs:152-155)
-        const hairOverride = HAIR_COLORS[(currentCard.hairColorIndex ?? 0) % HAIR_COLORS.length]
-        const styleOverride = HAIR_STYLES[(currentCard.faceStyle ?? 0) % HAIR_STYLES.length] || 'As painted'
-        const bounds = measureHeadBounds(beliefSheet, sx, sy, cellW, cellH, `${bNum}:${headIdx}`)
-        const hangs = profLayer?.naturalWidth ? (cardFitData?.hangs?.[pNum - 1] === 1) : false
+      if (disposed || gen !== frontPaintGen) return
+      if (beliefSheet?.naturalWidth) {
+        const use3DHat = Boolean(HAT_CUT_PROFS.has(pNum) && hairRig.hasHatModel(pNum))
+        const hangs = (!use3DHat && profLayer?.naturalWidth) ? (cardFitData?.hangs?.[pNum - 1] === 1) : false
         const rise = hangs ? (cardFitData?.rise?.[headIdx] ?? 0) : 0
-        let hatCutY = null
-        if (profLayer?.naturalWidth && HAT_CUT_PROFS.has(pNum)) {
-          const hb = measureHatBand(profLayer, pNum)
-          if (hb) {
-            const topPx = dy + bounds.topY * drawSize
-            const headH = bounds.headH * drawSize
-            const hatTopPx = dy + (hb.topY - rise) * drawSize
-            const hatBrimPx = dy + (hb.brimY - rise) * drawSize
-            hatCutY = Math.max(hatTopPx + headH * 0.08, Math.min(hatBrimPx - headH * 0.02, topPx + headH * 0.30))
-          }
+        const headFit = hairRig.getHeadFit(headIdx)
+        const hasHairTone = Boolean(Array.isArray(headFit?.hairTone) && headFit.hairTone.length >= 3)
+        const targetHairHex = hairRig.resolveHairColorHex(headIdx, hairColorIdx, HAIR_COLORS)
+        const layers = (hairSlug || use3DHat)
+          ? await hairRig.renderLayers({hairSlug, headIdx, hexColor: targetHairHex, hatProfNum: use3DHat ? pNum : null})
+          : null
+        if (disposed || gen !== frontPaintGen) return
+        const cutY = layers?.cutY ?? 100000
+        // Unity PlayerCard.cs:159: recolour painted hair whenever hairTone exists and a style OR hair color is set
+        const normColorIdx = ((hairColorIdx % HAIR_COLORS.length) + HAIR_COLORS.length) % HAIR_COLORS.length
+        const needMaskRecolour = hasHairTone && (Boolean(hairSlug) || normColorIdx > 0)
+        const headHairMask = needMaskRecolour ? await hairRig.renderHeadHairMask({headIdx}) : null
+        if (disposed || gen !== frontPaintGen) return
+        layerPlan = {
+          bNum, headIdx, beliefSheet, profLayer, rise, use3DHat,
+          hairSlug, normColorIdx, targetHairHex, headFit, hasHairTone, headHairMask, cutY, layers,
         }
-        drawHairStyleOverlay(g, styleOverride, hairOverride?.hex || null, dx, dy, drawSize, bounds, beliefSheet, sx, sy, cellW, cellH, hatCutY)
-        if (profLayer?.naturalWidth) {
-          g.drawImage(profLayer, dx, dy - rise * drawSize, drawSize, drawSize)
-        }
-        g.restore()
-        g.strokeStyle = '#0003'; g.lineWidth = 2; g.strokeRect(x, y, w, h)
-        drewLayer = true
       }
+    }
+
+    g.fillStyle = '#14294a'
+    g.fillRect(0, 0, 1500, 2200)
+    if (frontArt.naturalWidth) g.drawImage(frontArt, 0, 0)
+
+    if (layerPlan) {
+      const {
+        bNum, headIdx, beliefSheet, profLayer, rise, use3DHat,
+        hairSlug, normColorIdx, targetHairHex, headFit, hasHairTone, headHairMask, cutY, layers,
+      } = layerPlan
+      const [x, y, w, h] = WINDOW
+      const cellW = beliefSheet.naturalWidth / 10
+      const cellH = beliefSheet.naturalHeight / 7
+      const sx = (headIdx % 10) * cellW
+      const sy = Math.floor(headIdx / 10) * cellH
+      const drawSize = h
+      const dx = x + (w - drawSize) / 2
+      const dy = y
+      const cutPx = cutY < 1000 ? dy + (0.5 - (cutY - (-0.52)) / 3.9) * drawSize : null
+      g.save()
+      g.imageSmoothingQuality = 'high'
+      g.beginPath(); g.rect(x, y, w, h); g.clip()
+      g.fillStyle = '#e8e6de'; g.fillRect(x, y, w, h)
+      // 1. Back half of real 3D Unity hair + back of refitted 3D hat behind head/neck/chest
+      if (layers?.backCanvas) g.drawImage(layers.backCanvas, dx, dy, drawSize, drawSize)
+      // 2. Character head & belief outfit (clipped at exact Unity cutY when wearing a hat/helmet)
+      g.save()
+      if (Number.isFinite(cutPx)) {
+        g.beginPath(); g.rect(x, cutPx, w, Math.max(0, y + h - cutPx)); g.clip()
+      }
+      if (headHairMask) {
+        recolourPaintedHairOnCanvas(g, dx, dy, drawSize, beliefSheet, sx, sy, cellW, cellH, headFit.hairTone, targetHairHex, headHairMask, cutPx, headIdx)
+      } else {
+        g.drawImage(beliefSheet, sx, sy, cellW, cellH, dx, dy, drawSize, drawSize)
+      }
+      g.restore()
+      // 3. Fallback hairline tint for non-hairTone heads in "As painted" mode with an explicit hair color
+      if (!use3DHat && !hasHairTone && !hairSlug && normColorIdx > 0) {
+        const hairOverride = HAIR_COLORS[normColorIdx]
+        if (hairOverride?.hex) {
+          const bounds = measureHeadBounds(beliefSheet, sx, sy, cellW, cellH, `${bNum}:${headIdx}`)
+          drawPaintedHairTint(g, hairOverride.hex, dx, dy, drawSize, bounds, beliefSheet, sx, sy, cellW, cellH)
+        }
+      }
+      // 4. Front occluded real 3D Unity hair + real 3D refitted Unity hat/helmet
+      if (layers?.frontCanvas) g.drawImage(layers.frontCanvas, dx, dy, drawSize, drawSize)
+      // 5. Non-hat profession accessories (headsets, clips, glasses, nurse-cap, held items) always in front
+      if (!use3DHat && profLayer?.naturalWidth) {
+        g.drawImage(profLayer, dx, dy - rise * drawSize, drawSize, drawSize)
+      }
+      g.restore()
+      g.strokeStyle = '#0003'; g.lineWidth = 2; g.strokeRect(x, y, w, h)
+      drewLayer = true
     }
     if (!drewLayer) {
       const pUrl = photoUrls[photoId] || photoUrls.portrait
@@ -1567,6 +1533,7 @@ export function createHauntBadgeViewer({
       for (const d of disposables) {
         try { d.dispose?.() } catch { /* ignore */ }
       }
+      hairRig.dispose()
       renderer.forceContextLoss?.()
       renderer.dispose()
       for (const url of blobUrls) {

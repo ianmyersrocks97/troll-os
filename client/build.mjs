@@ -189,6 +189,202 @@ function hauntCardLayers() {
   }
   return out
 }
+// Embed all 12 real 3D Unity hair meshes, all 25 refitted Dec 23 Unity hats/helmets, all 67 real Unity
+// head meshes (for exact depth occlusion + 15 hairTone green masks), and per-head fit metrics from things.json.
+const HAUNT_HAIR_SLUGS = [
+  'hair-short01', 'hair-short02', 'hair-short03', 'hair-short04',
+  'hair-afro01', 'hair-bob01', 'hair-bob02', 'hair-ponytail01',
+  'hair-braid01', 'hair-long01', 'hair-locs', 'hair-mohawk',
+]
+// Exact 25 hat/helmet professions where Unity PlayerCard.cs:153-155 cuts head/hair inside headgear
+const HAUNT_HAT_CUT_PROFS = [
+  11, 18, 19, 21, 28, 33, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45,
+  54, 55, 73, 84, 87, 93, 97, 104,
+]
+function packGlb({positions, normals = null, uvs = null, indices}) {
+  const posArr = new Float32Array(positions)
+  const vCount = posArr.length / 3
+  const useU32 = vCount > 65535
+  const idxArr = useU32 ? new Uint32Array(indices) : new Uint16Array(indices)
+  const min = [Infinity, Infinity, Infinity], max = [-Infinity, -Infinity, -Infinity]
+  for (let i = 0; i < posArr.length; i += 3) {
+    for (let k = 0; k < 3; k++) {
+      const v = posArr[i + k]
+      if (v < min[k]) min[k] = v
+      if (v > max[k]) max[k] = v
+    }
+  }
+  const parts = []
+  let offset = 0
+  const append = (typed) => {
+    const raw = Buffer.from(typed.buffer, typed.byteOffset, typed.byteLength)
+    const pad = (4 - (raw.length % 4)) % 4
+    const start = offset
+    parts.push(raw)
+    if (pad) parts.push(Buffer.alloc(pad))
+    offset += raw.length + pad
+    return {byteOffset: start, byteLength: raw.length}
+  }
+  const attributes = {}
+  const accessors = []
+  const bufferViews = []
+  const pushAttr = (semantic, arr, type, count, extra = {}) => {
+    const bv = append(arr)
+    const idx = bufferViews.length
+    bufferViews.push({buffer: 0, byteOffset: bv.byteOffset, byteLength: bv.byteLength, target: 34962})
+    accessors.push({bufferView: idx, componentType: 5126, count, type, ...extra})
+    attributes[semantic] = idx
+  }
+  pushAttr('POSITION', posArr, 'VEC3', vCount, {min, max})
+  if (normals) pushAttr('NORMAL', new Float32Array(normals), 'VEC3', vCount)
+  if (uvs) pushAttr('TEXCOORD_0', new Float32Array(uvs), 'VEC2', vCount)
+  const bvIdx = append(idxArr)
+  const idxBvPos = bufferViews.length
+  bufferViews.push({buffer: 0, byteOffset: bvIdx.byteOffset, byteLength: bvIdx.byteLength, target: 34963})
+  accessors.push({bufferView: idxBvPos, componentType: useU32 ? 5125 : 5123, count: idxArr.length, type: 'SCALAR'})
+  const binBuf = Buffer.concat(parts)
+  const gltf = {
+    asset: {version: '2.0', generator: 'hx-haunt-hair-packer'},
+    scene: 0,
+    scenes: [{nodes: [0]}],
+    nodes: [{mesh: 0}],
+    meshes: [{primitives: [{attributes, indices: idxBvPos, mode: 4}]}],
+    accessors,
+    bufferViews,
+    buffers: [{byteLength: binBuf.length}],
+  }
+  const jsonRaw = Buffer.from(JSON.stringify(gltf), 'utf8')
+  const jsonPad = (4 - (jsonRaw.length % 4)) % 4
+  const jsonBuf = jsonPad ? Buffer.concat([jsonRaw, Buffer.alloc(jsonPad, 0x20)]) : jsonRaw
+  const totalLen = 12 + 8 + jsonBuf.length + 8 + binBuf.length
+  const out = Buffer.alloc(totalLen)
+  out.writeUInt32LE(0x46546c67, 0)
+  out.writeUInt32LE(2, 4)
+  out.writeUInt32LE(totalLen, 8)
+  out.writeUInt32LE(jsonBuf.length, 12)
+  out.writeUInt32LE(0x4e4f534a, 16)
+  jsonBuf.copy(out, 20)
+  const binHeaderOff = 20 + jsonBuf.length
+  out.writeUInt32LE(binBuf.length, binHeaderOff)
+  out.writeUInt32LE(0x004e4942, binHeaderOff + 4)
+  binBuf.copy(out, binHeaderOff + 8)
+  return out
+}
+function extractFbxMeshData(THREE, loader, fbxFile, {needNorm = true, needUv = true} = {}) {
+  const buf = readFileSync(fbxFile)
+  const ab = buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength)
+  const grp = loader.parse(ab, '')
+  grp.updateMatrixWorld(true)
+  const v = new THREE.Vector3()
+  const n = new THREE.Vector3()
+  const nMat = new THREE.Matrix3()
+  const positions = []
+  const normals = needNorm ? [] : null
+  const uvs = needUv ? [] : null
+  const indices = []
+  const vertMap = new Map()
+  const pushVert = (px, py, pz, nx, ny, nz, u, tv) => {
+    let key = `${Math.round(px * 1e4)},${Math.round(py * 1e4)},${Math.round(pz * 1e4)}`
+    if (needNorm) key += `,${Math.round(nx * 1e3)},${Math.round(ny * 1e3)},${Math.round(nz * 1e3)}`
+    if (needUv) key += `,${Math.round(u * 1e4)},${Math.round(tv * 1e4)}`
+    const hit = vertMap.get(key)
+    if (hit !== undefined) return hit
+    const idx = positions.length / 3
+    positions.push(px, py, pz)
+    if (normals) normals.push(nx, ny, nz)
+    if (uvs) uvs.push(u, tv)
+    vertMap.set(key, idx)
+    return idx
+  }
+  grp.traverse(obj => {
+    if (!obj.isMesh || !obj.geometry?.attributes?.position) return
+    const geo = obj.geometry
+    const posAttr = geo.attributes.position
+    const normAttr = geo.attributes.normal
+    const uvAttr = geo.attributes.uv
+    if (needNorm) nMat.getNormalMatrix(obj.matrixWorld)
+    const count = geo.index ? geo.index.count : posAttr.count
+    for (let k = 0; k < count; k++) {
+      const vi = geo.index ? geo.index.getX(k) : k
+      v.fromBufferAttribute(posAttr, vi).applyMatrix4(obj.matrixWorld)
+      if (needNorm) {
+        if (normAttr) n.fromBufferAttribute(normAttr, vi).applyMatrix3(nMat).normalize()
+        else n.set(0, 1, 0)
+      }
+      // Constant (0,0) UVs when FBX has no UV attribute (hair-locs) to match Unity single-texel smooth sampling
+      const u = (needUv && uvAttr) ? uvAttr.getX(vi) : 0
+      const tv = (needUv && uvAttr) ? uvAttr.getY(vi) : 0
+      indices.push(pushVert(v.x, v.y, v.z, n.x, n.y, n.z, u, tv))
+    }
+  })
+  return {positions, normals, uvs, indices}
+}
+async function hauntHairAssets() {
+  const thingsDir = join(hauntUnityResDir, 'Things')
+  const thingsFile = join(thingsDir, 'things.json')
+  if (!existsSync(thingsFile)) throw Error(`Missing haunt things.json: ${thingsFile}`)
+  const things = JSON.parse(readFileSync(thingsFile, 'utf8'))
+  const fitMap = new Map((things.fit || []).map(f => [f.slug, f]))
+  const heads = (things.heads || []).map(slug => {
+    const f = fitMap.get(slug) || {}
+    return {
+      slug,
+      crown: f.crown, wide: f.wide, deepF: f.deepF, deepB: f.deepB,
+      eye: f.eye, chin: f.chin, w: f.w, front: f.front, back: f.back,
+      lo: f.lo, cz: f.cz, tone: f.tone, hairTone: f.hairTone,
+    }
+  })
+  const threeDir = join(root, 'node_modules', 'three')
+  const THREE = await import(pathToFileURL(join(threeDir, 'build', 'three.module.js')).href)
+  const {FBXLoader} = await import(pathToFileURL(join(threeDir, 'examples', 'jsm', 'loaders', 'FBXLoader.js')).href)
+  const loader = new FBXLoader()
+  const out = []
+  const hats = {}
+
+  // 12 real 3D hair meshes + unmodified painted strand textures
+  for (const slug of HAUNT_HAIR_SLUGS) {
+    const fbxFile = join(thingsDir, `${slug}.fbx`)
+    const skinFile = join(thingsDir, `${slug}-skin.png`)
+    if (!existsSync(fbxFile)) throw Error(`Missing haunt hair FBX: ${fbxFile}`)
+    if (!existsSync(skinFile)) throw Error(`Missing haunt hair skin: ${skinFile}`)
+    out.push(template(`haunt-hair-${slug}-glb`, packGlb(extractFbxMeshData(THREE, loader, fbxFile, {needNorm: true, needUv: true}))))
+    out.push(template(`haunt-hair-${slug}-skin`, readFileSync(skinFile)))
+  }
+
+  // 25 refitted Dec 23 Unity hats/helmets + unmodified skin textures
+  for (const pNum of HAUNT_HAT_CUT_PROFS) {
+    const entry = things.professions?.[pNum - 1]
+    if (!entry?.slug) throw Error(`Missing profession entry for hat P${pNum}`)
+    const slug = entry.slug
+    const fbxFile = join(thingsDir, `${slug}.fbx`)
+    const jpgFile = join(thingsDir, `${slug}-skin.jpg`)
+    const pngFile = join(thingsDir, `${slug}-skin.png`)
+    const isJpg = existsSync(jpgFile)
+    const skinFile = isJpg ? jpgFile : pngFile
+    if (!existsSync(fbxFile)) throw Error(`Missing haunt hat FBX: ${fbxFile}`)
+    if (!existsSync(skinFile)) throw Error(`Missing haunt hat skin: ${skinFile}`)
+    out.push(template(`haunt-hat-${pNum}-glb`, packGlb(extractFbxMeshData(THREE, loader, fbxFile, {needNorm: true, needUv: true}))))
+    out.push(template(`haunt-hat-${pNum}-skin`, readFileSync(skinFile)))
+    hats[pNum] = {slug, isHelmet: pNum === 35, mime: isJpg ? 'image/jpeg' : 'image/png'}
+  }
+
+  // All 67 real Unity head meshes (depth occluders) + exact green-channel mask PNGs for all 15 hairTone heads
+  for (let headIdx = 0; headIdx < heads.length; headIdx++) {
+    const slug = heads[headIdx].slug
+    const hasHairTone = Boolean(Array.isArray(heads[headIdx].hairTone) && heads[headIdx].hairTone.length >= 3)
+    const fbxFile = join(thingsDir, `${slug}.fbx`)
+    if (!existsSync(fbxFile)) throw Error(`Missing haunt head FBX: ${fbxFile}`)
+    out.push(template(`haunt-head-${headIdx}-glb`, packGlb(extractFbxMeshData(THREE, loader, fbxFile, {needNorm: false, needUv: hasHairTone}))))
+    if (hasHairTone) {
+      const maskFile = join(thingsDir, `${slug}-mask.png`)
+      if (!existsSync(maskFile)) throw Error(`Missing haunt head mask: ${maskFile}`)
+      out.push(template(`haunt-head-${headIdx}-mask`, readFileSync(maskFile)))
+    }
+  }
+
+  out.unshift(template('haunt-things-fit-json', Buffer.from(JSON.stringify({hairs: things.hairs || [], heads, hats}))))
+  return out
+}
 // Embed the 14 exact unmodified JSON files read by transitive sandbox/content/*.cjs loaders,
 // and replace Node globals (__dirname, __filename, process.env) ONLY inside HAUNT_REPO_ROOT/gameplay-dev.
 const escapeRegExp = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
@@ -279,9 +475,10 @@ async function bundleWorld(vite, entry) {
 pinned('package-lock.json')
 const vite = await import(pathToFileURL(cityRequire.resolve('vite')))
 const app = await bundleWorld(vite, join(here, 'src/world/main.js')), worker = await bundle(vite, 'forge/worker.mjs')
+const hairTemplates = await hauntHairAssets()
 const html = text('shell.html')
   .replace('/*STYLE*/', () => text('world.css').replace('FONT_DATA', () => FONT().toString('base64')))
-  .replace('<!--DATA-->', () => [...licences(), ...goreAssets(), ...lbfAssets(), ...godPacks(), ...sceneBoards(), ...Object.keys(TITANS).map(titanPack), ...critterPacks(), ...biomeLife(), ...walkerPacks(), ...hauntBadgeAssets(), ...hauntMonsterSkins(), ...hauntCardLayers(), handTracking(), faceModel()].join('\n'))
+  .replace('<!--DATA-->', () => [...licences(), ...goreAssets(), ...lbfAssets(), ...godPacks(), ...sceneBoards(), ...Object.keys(TITANS).map(titanPack), ...critterPacks(), ...biomeLife(), ...walkerPacks(), ...hauntBadgeAssets(), ...hauntMonsterSkins(), ...hauntCardLayers(), ...hairTemplates, handTracking(), faceModel()].join('\n'))
   .replace('/*APP*/', () => (`const forgeWorkerSource=${JSON.stringify(worker)};\n` + app).replace(/<\/script/gi, '<\\/script').replace(/<!--/g, '<\\!--'))
 for (const forbidden of [root, hauntRepoRoot, hauntNativeRoot, hauntBadgeRoot]) {
   const norm = forbidden.replaceAll('\\', '/')
