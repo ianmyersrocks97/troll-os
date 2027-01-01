@@ -77,6 +77,15 @@ export interface RuntimeConfig {
   moodPreset: MoodPresetId;
 }
 
+export interface CoordinatorStatus {
+  connected: boolean;
+  stopped: boolean;
+  activeJobs: number;
+  baseUrl: string | null;
+  launchUrl: string | null;
+  summary: string;
+}
+
 export type AutonomousState =
   | "WANDER"
   | "PERCH_WINDOW"

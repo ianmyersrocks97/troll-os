@@ -3,6 +3,7 @@ name = "trolly"
 version = "0.1.0"
 description = "Trolly — fluid, organic gooey metaball desktop companion"
 authors = ["Trolly Contributors"]
+license = "MIT OR Apache-2.0"
 edition = "2021"
 
 [lib]

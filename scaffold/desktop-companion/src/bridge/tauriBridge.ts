@@ -1,4 +1,4 @@
-import type { CursorSample, RuntimeConfig, WindowLedge } from "../types";
+import type { CoordinatorStatus, CursorSample, RuntimeConfig, WindowLedge } from "../types";
 
 export interface TrollyBridgeCallbacks {
   onCursor: (sample: CursorSample) => void;
@@ -7,6 +7,7 @@ export interface TrollyBridgeCallbacks {
   onConfig: (config: RuntimeConfig) => void;
   onCenterRequested: () => void;
   onScreenResize: (width: number, height: number) => void;
+  onCoordinatorStatus?: (status: CoordinatorStatus) => void;
 }
 
 export function isTauriRuntime(): boolean {
@@ -60,17 +61,32 @@ export class TrollyBridge {
     const u6 = await listen<{ width: number; height: number }>("trolly://screen", (e) => {
       callbacks.onScreenResize(e.payload.width, e.payload.height);
     });
+    const u7 = await listen<CoordinatorStatus>("trolly://coordinator", (e) => {
+      callbacks.onCoordinatorStatus?.(e.payload);
+    });
 
-    this.unlisteners.push(u1, u2, u3, u4, u5, u6);
+    this.unlisteners.push(u1, u2, u3, u4, u5, u6, u7);
 
-    const [config, ledges] = await Promise.all([
+    const [config, ledges, coord] = await Promise.all([
       invoke<RuntimeConfig>("get_runtime_config"),
       invoke<WindowLedge[]>("get_ledges"),
+      invoke<CoordinatorStatus>("get_coordinator_status").catch(() => null),
     ]);
 
     callbacks.onConfig(config);
     callbacks.onLedges(ledges);
+    if (coord) callbacks.onCoordinatorStatus?.(coord);
     return config;
+  }
+
+  public openAskTrollie(): void {
+    if (!this.invokeFn) return;
+    void this.invokeFn("open_ask_trollie").catch(() => {});
+  }
+
+  public triggerCoordinatorStop(): void {
+    if (!this.invokeFn) return;
+    void this.invokeFn("trigger_coordinator_stop").catch(() => {});
   }
 
   public setClickThrough(ignore: boolean): void {

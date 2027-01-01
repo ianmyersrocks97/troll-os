@@ -1,0 +1,29 @@
+{
+  "name": "trollie-mobile",
+  "version": "0.1.0",
+  "private": false,
+  "license": "MIT OR Apache-2.0",
+  "description": "Standalone full-screen 2.5D/2D voice-first mobile companion for Trollie with 251 3D morphs, 13 Pantheon visual styles, WebGL2 SDF Goo + post shaders, Pipecat voice loop, and Hermes-style PC dispatch bridge.",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview --host",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "sync:upstream": "node scripts/sync-upstream.mjs --check",
+    "cap:sync": "npx cap sync",
+    "cap:android": "npx cap sync android && npx cap open android",
+    "cap:ios": "npx cap sync ios && npx cap open ios"
+  },
+  "dependencies": {
+    "@capacitor/core": "^7.2.0"
+  },
+  "devDependencies": {
+    "@capacitor/android": "^7.2.0",
+    "@capacitor/cli": "^7.2.0",
+    "typescript": "^5.8.2",
+    "vite": "^6.2.0",
+    "vitest": "^3.1.1"
+  }
+}

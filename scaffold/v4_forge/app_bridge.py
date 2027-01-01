@@ -29,6 +29,7 @@ REVIEWED_DISABLE_SCRIPTS_ARGS: dict[str, tuple[str, ...]] = {
     "blender": ("--factory-startup", "--disable-autoexec", "--offline-mode"),
     "libreoffice": ("--norestore", "--safe-mode"),
     "vscodium": ("--disable-extensions",),
+    "vscode": ("--disable-extensions",),
 }
 _FORBIDDEN_EXECUTABLE_EXTS = frozenset({".cmd", ".bat", ".vbs", ".js", ".jse", ".wsf", ".ps1", ".com"})
 _FORBIDDEN_FLAGS = frozenset({"--disable-workspace-trust"})
@@ -65,7 +66,11 @@ def _is_link(path: Path) -> bool:
     return stat.S_ISLNK(st.st_mode) or bool(getattr(st, "st_file_attributes", 0) & reparse_flag)
 
 
-def _locate(executables: list[str], which_fn: Callable[[str], str | None]) -> str | None:
+def _locate(
+    executables: list[str],
+    which_fn: Callable[[str], str | None],
+    known_windows_paths: list[str] | tuple[str, ...] = (),
+) -> str | None:
     forbidden_fallback: str | None = None
     for cand in executables:
         found = which_fn(cand)
@@ -76,6 +81,14 @@ def _locate(executables: list[str], which_fn: Callable[[str], str | None]) -> st
                 forbidden_fallback = found
             continue
         return found
+    if which_fn is shutil.which and os.name == "nt":
+        for raw in known_windows_paths:
+            expanded = os.path.expandvars(str(raw).replace("${LOCALAPPDATA}", "%LOCALAPPDATA%"))
+            cand_path = Path(expanded)
+            if cand_path.suffix.lower() in _FORBIDDEN_EXECUTABLE_EXTS:
+                continue
+            if cand_path.is_file() and not _is_link(cand_path):
+                return str(cand_path)
     return forbidden_fallback
 
 
@@ -88,7 +101,11 @@ def detect_apps(
     apps = load_bridge_config(config_path)
     out: dict[str, dict[str, Any]] = {}
     for app_id, spec in sorted(apps.items()):
-        exe = _locate(list(spec.get("executables", ())), which_fn)
+        exe = _locate(
+            list(spec.get("executables", ())),
+            which_fn,
+            list(spec.get("known_windows_paths", ())),
+        )
         out[app_id] = {
             "app_id": app_id,
             "label": spec.get("label", app_id),
@@ -99,6 +116,8 @@ def detect_apps(
             "allowed_extensions": list(spec.get("allowed_extensions", ())),
             "embedded_script_risk": bool(spec.get("embedded_script_risk", False)),
             "has_disable_scripts_args": bool(spec.get("disable_scripts_args")),
+            "supports_direct_open": bool(spec.get("supports_direct_open", True)),
+            "supports_app_launch": bool(spec.get("supports_app_launch", spec.get("supports_direct_open", True))),
         }
     return out
 
@@ -162,7 +181,11 @@ def prepare_open(
                 f"refusing risky file {resolved.name}: {app_id} lacks reviewed disable_scripts_args"
             )
 
-    exe = _locate(list(spec.get("executables", ())), which_fn)
+    exe = _locate(
+        list(spec.get("executables", ())),
+        which_fn,
+        list(spec.get("known_windows_paths", ())),
+    )
     if exe is None:
         return {
             "ok": False,
@@ -212,3 +235,70 @@ def open_in_app(
         before_launch()
     runner(plan["argv"], shell=False)
     return {**plan, "launched": True, "dry_run": False}
+
+
+def launch_app(
+    app_id: str,
+    *,
+    actor: str = "user",
+    dry_run: bool = True,
+    before_launch: Callable[[], None] | None = None,
+    runner: Callable[..., Any] = subprocess.Popen,
+    apps: dict[str, dict[str, Any]] | None = None,
+    config_path: Path = DEFAULT_CONFIG_PATH,
+    which_fn: Callable[[str], str | None] = shutil.which,
+) -> dict[str, Any]:
+    """Safely launch an allowlisted desktop app with zero file args and shell=False."""
+    if actor != "user":
+        raise PermissionError(f"M3: only actor='user' may launch an external app, got {actor!r}")
+    if not isinstance(dry_run, bool):
+        raise ValueError("dry_run must be a boolean")
+    registry = apps if apps is not None else load_bridge_config(config_path)
+    if app_id not in registry:
+        raise KeyError(f"unknown app_id: {app_id!r}")
+    spec = registry[app_id]
+    if not bool(spec.get("supports_app_launch", spec.get("supports_direct_open", True))):
+        raise ValueError(f"{app_id} does not support standalone app launch")
+    exe = _locate(
+        list(spec.get("executables", ())),
+        which_fn,
+        list(spec.get("known_windows_paths", ())),
+    )
+    if exe is None:
+        return {
+            "ok": False,
+            "app_id": app_id,
+            "installed": False,
+            "status": "not installed",
+            "argv": None,
+            "shell": False,
+            "launched": False,
+            "dry_run": dry_run,
+        }
+    if Path(exe).suffix.lower() in _FORBIDDEN_EXECUTABLE_EXTS:
+        raise PermissionError(f"refusing batch/script launcher executable: {exe}")
+    argv = [exe]
+    if dry_run:
+        return {
+            "ok": True,
+            "app_id": app_id,
+            "installed": True,
+            "status": "ready",
+            "argv": argv,
+            "shell": False,
+            "launched": False,
+            "dry_run": True,
+        }
+    if callable(before_launch):
+        before_launch()
+    runner(argv, shell=False)
+    return {
+        "ok": True,
+        "app_id": app_id,
+        "installed": True,
+        "status": "launched",
+        "argv": argv,
+        "shell": False,
+        "launched": True,
+        "dry_run": False,
+    }

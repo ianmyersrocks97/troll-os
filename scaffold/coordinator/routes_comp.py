@@ -43,7 +43,13 @@ from scaffold.durable.task_undo import JournalSizeError, TaskUndoJournal, UndoCo
 from scaffold.learning.artifact_annotations import ArtifactAnnotationStore
 from scaffold.exec_graph import graph as eg
 from scaffold.gateway.model_packs import select_pack
-from scaffold.v4_forge.app_bridge import detect_apps, open_in_app
+from scaffold.v4_forge.app_bridge import detect_apps, launch_app, open_in_app
+from scaffold.v4_forge.windows_switcher import focus_window, list_windows
+from scaffold.coordinator.agent_escalation import (
+    AgentEscalationBroker,
+    EscalationBlockedError,
+    list_available_agents,
+)
 from scaffold.v4_governance.byok_preview import build_byok_preview
 from scaffold.v4_governance.resource_profiles import ResourceProfileController
 from scaffold.v4_runtime.intent_planner import IntentPlanner
@@ -91,6 +97,7 @@ def build_router(ctx: dict[str, Any]) -> APIRouter:
     pending: dict[tuple[str, str], tuple[float, int | None, str, dict]] = {}
     pending_lock = threading.Lock()
     compose_slots = asyncio.Semaphore(2)
+    escalation_broker = AgentEscalationBroker(ledger_path=state_root / "v4_usage_ledger.sqlite")
 
     def _active_profile() -> str:
         provider = ctx.get("active_profile_id")
@@ -969,6 +976,153 @@ def build_router(ctx: dict[str, Any]) -> APIRouter:
         except PermissionError as exc:
             raise HTTPException(status_code=403, detail=str(exc)) from None
         except (ValueError, FileNotFoundError) as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from None
+        _check_bound(gen)
+        return res
+
+    @router.post("/apps/launch")
+    async def apps_launch(request: Request):
+        guard_mutating(request, ctx)
+        gen, _pid = _snapshot_profile()
+        body = await read_json(
+            request,
+            max_bytes=2048,
+            allowed=("app_id", "dry_run"),
+            required=("app_id",),
+        )
+        raw_dry = body.get("dry_run", True)
+        if not isinstance(raw_dry, bool):
+            raise HTTPException(status_code=400, detail="dry_run must be a boolean")
+        app_id = body["app_id"]
+        if not isinstance(app_id, str) or not app_id.strip() or "\x00" in app_id:
+            raise HTTPException(status_code=400, detail="app_id must be a non-empty string without NUL bytes")
+        _check_bound(gen)
+        try:
+            res = await asyncio.to_thread(
+                lambda: launch_app(
+                    app_id,
+                    actor="user",
+                    dry_run=raw_dry,
+                    before_launch=lambda: _check_bound(gen),
+                )
+            )
+        except KeyError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from None
+        except PermissionError as exc:
+            raise HTTPException(status_code=403, detail=str(exc)) from None
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from None
+        _check_bound(gen)
+        return res
+
+    @router.get("/windows")
+    async def windows_list(request: Request, limit: int = Query(default=40, ge=1, le=100)):
+        guard_user(request, ctx, private=True)
+        return {"windows": await asyncio.to_thread(lambda: list_windows(limit=limit))}
+
+    @router.post("/windows/focus")
+    async def windows_focus(request: Request):
+        guard_mutating(request, ctx)
+        gen, _pid = _snapshot_profile()
+        body = await read_json(
+            request,
+            max_bytes=2048,
+            allowed=("target", "dry_run"),
+            required=("target",),
+        )
+        raw_dry = body.get("dry_run", True)
+        if not isinstance(raw_dry, bool):
+            raise HTTPException(status_code=400, detail="dry_run must be a boolean")
+        _check_bound(gen)
+        try:
+            res = await asyncio.to_thread(
+                lambda: focus_window(
+                    body["target"],
+                    actor="user",
+                    dry_run=raw_dry,
+                    stopped=bool(ctx["is_stopped"]()),
+                    state_dir=state_root,
+                )
+            )
+        except PermissionError as exc:
+            raise HTTPException(status_code=403, detail=str(exc)) from None
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from None
+        _check_bound(gen)
+        return res
+
+    @router.get("/agents/available")
+    async def agents_available(request: Request):
+        guard_user(request, ctx, private=False)
+        return {"agents": await asyncio.to_thread(list_available_agents)}
+
+    @router.post("/agents/escalate/propose")
+    async def agents_escalate_propose(request: Request):
+        guard_mutating(request, ctx)
+        gen, pid = _snapshot_profile()
+        body = await read_json(
+            request,
+            max_bytes=16384,
+            allowed=("objective", "workspace_root", "allowed_paths", "provider", "model"),
+            required=("objective", "allowed_paths"),
+        )
+        ws_root = body.get("workspace_root") or str(_workspace_for(pid))
+        allowed_paths = body["allowed_paths"]
+        if not isinstance(allowed_paths, list) or not all(isinstance(p, str) for p in allowed_paths):
+            raise HTTPException(status_code=400, detail="allowed_paths must be a list of strings")
+        offline = bool(ctx.get("is_offline")()) if callable(ctx.get("is_offline")) else False
+        _check_bound(gen)
+        try:
+            res = await asyncio.to_thread(
+                lambda: escalation_broker.propose(
+                    objective=str(body["objective"]),
+                    workspace_root=ws_root,
+                    allowed_paths=allowed_paths,
+                    provider=str(body.get("provider") or "claude"),
+                    model=body.get("model"),
+                    stopped=bool(ctx["is_stopped"]()),
+                    offline_switch=offline,
+                )
+            )
+        except EscalationBlockedError as exc:
+            raise HTTPException(status_code=423, detail=str(exc)) from None
+        except PermissionError as exc:
+            raise HTTPException(status_code=403, detail=str(exc)) from None
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from None
+        _check_bound(gen)
+        return res
+
+    @router.post("/agents/escalate/confirm")
+    async def agents_escalate_confirm(request: Request):
+        guard_mutating(request, ctx)
+        gen, _pid = _snapshot_profile()
+        body = await read_json(
+            request,
+            max_bytes=4096,
+            allowed=("proposal_id", "proposal_sha256", "confirm_mode", "timeout_s"),
+            required=("proposal_id", "proposal_sha256"),
+        )
+        offline = bool(ctx.get("is_offline")()) if callable(ctx.get("is_offline")) else False
+        _check_bound(gen)
+        try:
+            res = await asyncio.to_thread(
+                lambda: escalation_broker.confirm(
+                    proposal_id=str(body["proposal_id"]),
+                    proposal_sha256=str(body["proposal_sha256"]),
+                    confirm_mode=str(body.get("confirm_mode") or "pointer"),
+                    stopped=bool(ctx["is_stopped"]()),
+                    offline_switch=offline,
+                    timeout_s=float(body.get("timeout_s", 180.0)),
+                )
+            )
+        except KeyError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from None
+        except EscalationBlockedError as exc:
+            raise HTTPException(status_code=403 if "A9:" in str(exc) else 423, detail=str(exc)) from None
+        except PermissionError as exc:
+            raise HTTPException(status_code=403, detail=str(exc)) from None
+        except ValueError as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from None
         _check_bound(gen)
         return res
