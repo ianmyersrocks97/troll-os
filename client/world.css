@@ -78,3 +78,92 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:4px 16px;margin:6px 0}dt{font
 .sb-empty{color:var(--dim);margin:0}
 @media(max-width:900px){#receipts{left:8px;top:14px;width:min(250px,56vw);max-height:28vh}#bar{gap:3px;overflow-x:auto;max-width:calc(100vw - 12px);scrollbar-width:none}#bar button{width:46px;flex:none;height:54px;font-size:11px}#bar kbd{display:none}#side{right:20px;top:150px;width:calc(100vw - 40px);max-height:calc(100vh - 190px)}#sandbox-surface{padding:14px 12px 104px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}.sb-card{transform:none!important}}
+
+/* ---- Horror Haunt Basement: Trolley Cinematic (MOM Inc. Committee letterhead), 3D ID Card, REC HUD & Playtest Lab ---- */
+.hh-cine-overlay{position:fixed;inset:0;z-index:20;display:grid;place-items:center;padding:8px 14px;background:rgba(10,12,20,.82);backdrop-filter:blur(6px)}
+.hh-cine-sheet{width:min(960px,96vw);max-height:calc(100vh - 16px);overflow:auto;display:grid;gap:6px;padding:12px 18px;border-radius:10px;background:#f5f4ed;color:#172138;border:2px solid #5c388f;box-shadow:0 24px 64px rgba(0,0,0,.55)}
+.hh-cine-header{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;padding-bottom:6px;border-bottom:2px solid #5c388f}
+.hh-cine-seal{font:700 12px var(--mono);letter-spacing:.08em;color:#5c388f}
+.hh-cine-badge-tag{font:700 11px var(--mono);padding:3px 9px;border-radius:99px;background:#d1bdff;color:#172138}
+.hh-cine-pips{display:flex;gap:8px}
+.hh-cine-pip{width:28px;height:5px;border-radius:3px;background:#cbd0da}
+.hh-cine-pip[aria-current="step"]{background:#5c388f}
+.hh-cine-step{font:700 11px var(--mono);color:#454d5c;letter-spacing:.06em}
+.hh-cine-title{margin:0;font:700 22px/1.15 var(--name);color:#172138}
+.hh-cine-body{display:grid;gap:5px;color:#172138}
+.hh-cine-lead{margin:0;font-size:14.5px;font-weight:600;color:#172138}
+.hh-cine-body p{margin:0;color:#273044;font-size:14px}
+.hh-cine-meta{margin:0;font:600 12.5px var(--mono);color:#3a4254}
+.hh-cine-rules{margin:0;padding-left:20px;display:grid;gap:6px;color:#172138;font-size:14px}
+.hh-cine-badge-host{display:grid;grid-template-rows:minmax(0,1fr);min-height:320px;height:min(62vh,460px);border-radius:8px;border:1px solid #b9bbb3;background:#e9eae5;overflow:hidden}
+.hh-cine-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;padding-top:6px;border-top:1px solid #d5d7de}
+.hh-cine-fast{display:grid;gap:8px}
+
+.hh-btn{min-height:36px;padding:6px 12px;border-radius:8px;border:1px solid #6b7280;background:#1a2232;color:#f8fafc;font:600 13px var(--sans);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.hh-btn:hover{border-color:#ffc27a;background:#263147}
+.hh-btn:disabled{opacity:.48;cursor:default}
+.hh-btn-primary{background:#5c388f;color:#ffffff;border-color:#3f2268}
+.hh-btn-primary:hover{background:#4b2b77}
+.hh-btn-stop{background:#b91c1c;color:#ffffff;border-color:#ffffff;font:700 13px var(--mono);min-width:108px}
+.hh-btn-stop:hover{background:#991b1b}
+.hh-btn-resume{background:#166534;color:#ffffff;border-color:#ffffff}
+.hh-btn-resume:hover{background:#14532d}
+
+.hh-badge-wrap{position:relative;width:100%;height:100%;min-height:0;min-width:0;display:grid;grid-template-rows:minmax(0,1fr) auto;overflow:hidden}
+.hh-badge-stage{width:100%;height:100%;min-height:0;min-width:0;display:block;touch-action:none;cursor:grab;outline:none}
+.hh-badge-stage:active{cursor:grabbing}
+.hh-badge-note{position:absolute;left:50%;top:10px;translate:-50% 0;padding:4px 10px;border-radius:6px;background:rgba(17,24,39,.9);color:#f8fafc;font-size:12px;pointer-events:none}
+.hh-badge-note:empty{display:none}
+.hh-badge-bar{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;align-items:center;padding:8px;background:rgba(20,27,41,.92);border-top:1px solid #475569;z-index:2}
+.hh-badge-bar button,.hh-badge-bar select{min-height:32px;padding:4px 10px;border-radius:6px;border:1px solid #64748b;background:#0f172a;color:#f8fafc;font-size:12.5px}
+
+.hh-hud{position:fixed;inset:0;z-index:25;pointer-events:none;font-family:var(--sans)}
+.hh-2d-map{position:fixed;inset:0;width:100%;height:100%;z-index:11;background:#10141c;pointer-events:none}
+.hh-hud button,.hh-hud select,.hh-hud input,.hh-lab,.hh-modal-card,.hh-card-modal{pointer-events:auto}
+.hh-rec-bar{position:fixed;left:12px;right:12px;top:10px;padding-right:156px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;z-index:30;pointer-events:none}
+.hh-rec-bar button{pointer-events:auto}
+.hh-rec-left,.hh-rec-right{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:6px 10px;border-radius:8px;background:rgba(10,12,18,.92);border:1px solid #475569;color:#f8fafc;font:700 12.5px var(--mono)}
+.hh-rec-dot{width:11px;height:11px;border-radius:50%;background:#ef4444;display:inline-block}
+.hh-rec-mode{padding:2px 7px;border-radius:4px;background:#334155;color:#fef08a}
+.hh-rec-mode[data-kid="1"]{background:#166534;color:#ffffff}
+.hh-stop-banner{position:fixed;left:50%;top:62px;translate:-50% 0;display:flex;gap:10px;align-items:center;padding:10px 18px;border-radius:8px;background:#991b1b;color:#ffffff;border:2px solid #ffffff;font:700 14px var(--mono);z-index:34}
+
+.hh-stats{position:fixed;left:12px;top:66px;width:min(360px,calc(100vw - 24px));display:grid;gap:4px;padding:10px 12px;border-radius:8px;background:rgba(10,12,18,.84);border:1px solid #475569;color:#f8fafc;font-size:13px}
+.hh-haunt-title{font:700 15px var(--sans);color:#fde68a}
+.hh-phase-line,.hh-vitals{font:600 12px var(--mono);color:#e2e8f0}
+.hh-obj-line{font-size:12px;color:#cbd5e1}
+.hh-allies{font:700 11.5px var(--mono);color:#86efac}
+.hh-fx-row{display:flex;flex-wrap:wrap;gap:4px}
+.hh-fx-good{padding:2px 6px;border-radius:4px;background:#14532d;color:#dcfce7;font:600 11px var(--mono)}
+.hh-fx-bad{padding:2px 6px;border-radius:4px;background:#7f1d1d;color:#fee2e2;font:600 11px var(--mono)}
+.hh-notes{display:grid;gap:3px}
+.hh-note{padding:3px 7px;border-radius:4px;background:rgba(30,41,59,.88);border-left:3px solid #93c5fd;font-size:12px;color:#f1f5f9}
+
+.hh-bottom{position:fixed;left:50%;bottom:12px;translate:-50% 0;display:grid;gap:6px;max-width:96vw;justify-items:center}
+.hh-bag-row,.hh-act-row{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+.hh-slot{min-height:34px;padding:4px 10px;border-radius:7px;border:1px solid #64748b;background:rgba(15,23,42,.9);color:#f8fafc;font:600 12px var(--mono)}
+.hh-slot.held{border-color:#fde047;background:#3b2f10;color:#fef9c3}
+.hh-slot-empty{opacity:.55;display:inline-flex;align-items:center}
+
+.hh-lab{position:fixed;right:12px;top:66px;bottom:86px;width:min(340px,92vw);overflow-x:hidden;overflow-y:auto;display:grid;align-content:start;gap:9px;padding:12px 14px;border-radius:10px;background:rgba(12,16,26,.95);color:#f8fafc;border:1px solid #64748b;z-index:26}
+.hh-lab-sep{font:700 11px var(--mono);text-transform:uppercase;color:#fde68a;border-top:1px solid #334155;padding-top:8px;margin-top:2px}
+.hh-field{display:grid;gap:4px;min-width:0;width:100%;font-size:12.5px;color:#e2e8f0}
+.hh-select,.hh-input{min-width:0;width:100%;max-width:100%;min-height:34px;padding:4px 8px;border-radius:6px;border:1px solid #64748b;background:#0f172a;color:#f8fafc;font-size:12.5px}
+.hh-lab-btns{display:flex;flex-wrap:wrap;gap:6px}
+
+.hh-modal-card{position:fixed;left:50%;top:50%;translate:-50% -50%;width:min(460px,94vw);max-height:80vh;overflow:auto;display:grid;gap:10px;padding:18px 20px;border-radius:10px;background:#111827;color:#f8fafc;border:2px solid #94a3b8;z-index:27}
+.hh-modal-card .hh-cine-lead,.hh-modal-card .hh-cine-meta{color:#e2e8f0}
+.hh-modal-head{display:flex;justify-content:space-between;align-items:center;gap:8px;min-width:0}
+.hh-modal-head h3{margin:0;font-size:17px;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.hh-modal-head button{flex-shrink:0}
+.hh-shop-list{display:grid;gap:6px}
+.hh-shop-item{display:grid;grid-template-columns:1fr auto;gap:2px 8px;align-items:center;padding:7px 9px;border-radius:7px;background:#1e293b;border:1px solid #475569;font-size:13px}
+.hh-shop-item small{grid-column:1;color:#cbd5e1;font-size:11.5px}
+.hh-shop-item button{grid-column:2;grid-row:1 / span 2}
+
+.hh-card-modal{position:fixed;inset:0;z-index:28;display:grid;place-items:center;background:rgba(10,12,20,.82);padding:64px 16px 16px}
+.hh-card-sheet{width:min(620px,95vw);height:min(82vh,650px);min-height:0;display:grid;grid-template-rows:auto minmax(0,1fr);gap:8px;padding:12px 14px;border-radius:10px;background:#f5f4ed;color:#172138;border:2px solid #5c388f}
+.hh-card-host{width:100%;height:100%;min-height:0;min-width:0;overflow:hidden;border-radius:8px;border:1px solid #b9bbb3;background:#e9eae5}
+.hh-ctx-row{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;max-width:96vw;max-height:112px;overflow-y:auto;padding:2px;pointer-events:auto}
+.hh-floating-stop{position:fixed;right:12px;top:10px;z-index:35;pointer-events:auto}
+.hh-minimap{position:fixed;right:12px;bottom:84px;width:240px;height:240px;z-index:26;border-radius:8px;box-shadow:0 12px 32px rgba(0,0,0,.55);pointer-events:none}

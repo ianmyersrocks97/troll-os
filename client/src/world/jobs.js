@@ -27,6 +27,7 @@ const EVENTS = 200, KEEP = 60
 export function checkOrder(o) {
   const {cmd, ...a} = o ?? {}, only = (...k) => { for (const n of Object.keys(a)) if (!k.includes(n)) throw Error(`${cmd} takes no ${n}`) }
   if (cmd === 'order.furniture') { only('item', 'detail'); if (typeof a.item !== 'string' || !['FURNITURE_PROP', 'MOLDED_SCULPTURE'].includes(catalogItem(a.item)?.category)) throw Error('order.furniture: item is one of ' + CATALOG.filter(c => ['FURNITURE_PROP', 'MOLDED_SCULPTURE'].includes(c.category)).map(c => c.id).join(', ')) }
+  else if (cmd === 'order.house') { only('item', 'detail'); if (typeof a.item !== 'string' || !['cottage', 'tower'].includes(a.item) || catalogItem(a.item)?.category !== 'HOUSE_STRUCTURE') throw Error('order.house: item is cottage or tower') }
   else if (cmd === 'order.temple') { only('god', 'detail'); if (!GODS.includes(a.god)) throw Error('order.temple: god is one of ' + GODS.join(', ')) }
   else if (cmd === 'order.room') only('detail')
   else throw Error('There is no order ' + String(cmd).slice(0, 40))

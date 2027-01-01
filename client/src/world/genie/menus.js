@@ -28,7 +28,8 @@ export function createBlobMenuRegistry({act, get, open, genie}) {
       {title: 'Around your base', items: [
         spot('homestead', 'Base', 'The homestead', 'Your couch misses you.'),
         spot('city', 'Troll City', 'Troll City Plaza', 'Troll City! Look both ways. Then look at me.'),
-        spot('meadow', 'Wilds', 'The wilderness', 'Four-legged Space Trolls out there. They count reps in hooves.')]},
+        spot('meadow', 'Wilds', 'The wilderness', 'Four-legged Space Trolls out there. They count reps in hooves.'),
+        {id: 'haunt-basement', label: 'Haunt Basement', hint: 'Solo roguelite Horror Haunt', quip: 'Down the cellar hatch! Mind your badge.', run: () => act.basement?.()}]},
     ]}),
     world: () => { const s = get(); return {title: 'World', groups: [
       {title: 'Biome', key: 'K', items: s.biomes.map(b => ({id: 'biome-' + b.id, label: b.name, on: b.id === s.biome, stay: true, quip: 'New sky, who dis.', run: () => act.biome(b.id)}))},

@@ -90,7 +90,7 @@ export function createPanels({act, jobs, get, genie, menus}) {
       const run = () => { try { const r = act.run(JSON.parse(state.text)); state.answer = r?.diff ? r.diff.slice(0, 12).join('\n') || 'Nothing to change.' : 'Done.' } catch (e) { state.answer = e.message } out.textContent = state.answer }
       return [el('p', {}, 'One JSON command. The world changes at once, and it can be undone.'), box, el('div.row', {}, button('Run', run, {main: true}), button('Undo', act.undo)), out,
         el('h3', {}, 'What was run'), follow(() => get().commands.slice(-14).map(c => JSON.stringify(c).slice(0, 220)).join('\n') || '(nothing yet)'),
-        el('h3', {}, 'Commands'), el('pre', {}, 'block.set  block.fill\nthing.put  thing.remove\npin.put  pin.remove\ntemple.close\norder.furniture  order.temple  order.room\nview.go {"level": "tree|realm|base", "god": "golem"}\n\nblocks: ' + BLOCKS.filter(Boolean).map(b => b.id).join(' '))]
+        el('h3', {}, 'Commands'), el('pre', {}, 'block.set  block.fill\nthing.put  thing.remove\npin.put  pin.remove\ntemple.close\norder.furniture  order.house  order.temple  order.room\nview.go {"level": "tree|realm|base", "god": "golem"}\n\nblocks: ' + BLOCKS.filter(Boolean).map(b => b.id).join(' '))]
     },
   }
   /** Pages of the Genie's own menu: groups of buttons. */
@@ -166,6 +166,7 @@ export function createPanels({act, jobs, get, genie, menus}) {
       if (have.closed.length && !have.closed.includes(state.temple)) state.temple = have.closed[0]
       return ['Workshop', el('p', {}, 'This PC computes everything here while you watch. It is finished when the work is, not when a clock runs out.'), el('div.row', {}, 'Detail', detail),
         el('h3', {}, 'Furniture'), el('p', {}, 'It goes where the crosshair last was.'), el('ul', {}, ...['chair', 'table', 'lamp', 'bench', 'statue'].map(i => good(catalogItem(i).name, i, {cmd: 'order.furniture', item: i}))),
+        el('h3', {}, 'Starter Houses'), el('p', {}, 'Each crafted house includes its own Horror Haunt Basement cellar hatch.'), el('ul', {}, ...['cottage', 'tower'].map(i => good(catalogItem(i).name, i, {cmd: 'order.house', item: i}))),
         el('h3', {}, 'Another room'), have.wing ? el('ul', {}, good(have.wing, 'lamp', {cmd: 'order.room'})) : el('p', {}, 'The house has all three wings, or they are being built.'),
         el('h3', {}, 'Temple portals'), el('p', {}, 'Walk through one and you are in that god’s realm.'),
         ...(have.closed.length ? [gods(state.temple, g => { state.temple = g; paint() }, have.closed), el('ul', {}, good(`Temple of ${nameOf(state.temple)}`, 'arch', {cmd: 'order.temple', god: state.temple}))] : [el('p', {}, 'All 24 stand.')]),

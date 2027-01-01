@@ -172,9 +172,10 @@ export async function createStage({canvas, onFrame, onLost}) {
     renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); post.resize(w, h, ratio)
     viewmodel?.resize?.(camera.aspect)
   }
-  let spellcraft = null, gore = null
+  let spellcraft = null, gore = null, customDraw = null
   function draw() {
     if (!view) return
+    if (customDraw) { customDraw(renderer, view, camera); return }
     if (!spellcraft) return post.render(view, titans?.scene ?? none, camera, null, viewmodel)
     const hands = spellcraft.enabled.build || spellcraft.enabled.spells
     spellcraft.withCamera(() => post.render(view, titans?.scene ?? none, camera, null,
@@ -214,6 +215,8 @@ export async function createStage({canvas, onFrame, onLost}) {
     get viewmodel() { return viewmodel },
     set spellcraft(suite) { spellcraft = suite },
     set gore(fx) { gore = fx },
+    set customDraw(fn) { customDraw = fn },
+    get customDraw() { return customDraw },
     set2dSnapshot() {},
     pick2d() { return null },
     pick2dRealm() { return null },

@@ -108,6 +108,7 @@ export function createTierSurface({
   autoCover = true,
   isHeadless = () => false,
   onBringToLife,
+  onEnterBasement = null,
   onOpenTool,
   onCustomize,
   onSay,
@@ -222,6 +223,7 @@ export function createTierSurface({
         {},
         sectorSel,
         makeEl(doc, 'button', {type: 'button', onclick: () => onCustomize?.()}, 'Customize 2D Grid'),
+        onEnterBasement ? makeEl(doc, 'button', {type: 'button', onclick: () => onEnterBasement()}, 'Horror Haunt Basement') : null,
         !autoCover && manualOpen ? makeEl(doc, 'button', {type: 'button', onclick: () => { manualOpen = false; render() }}, 'Back to 2D Canvas') : null,
         makeEl(doc, 'button.main', {type: 'button', onclick: () => onBringToLife?.()}, 'Bring to Life')
       ),

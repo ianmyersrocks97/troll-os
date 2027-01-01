@@ -48,6 +48,11 @@ import {createHeadLean, createHold, createStanceGate, createClock, createSpeed, 
 import {freeHands} from '../input/handGrip.js'
 import {createHandSignTracker, SIGN_CATALOG, SPELL_TO_SIGN, isLandingSign} from '../input/handSigns.js'
 import {createUnifiedController, PADDLE_KEY_FALLBACKS} from '../input/unifiedController.js'
+import {HAUNT_IMPORTS} from './basement/haunt-imports.js'
+import {createRogueliteDirector} from './basement/roguelite-director.js'
+import {createBasementScene} from './basement/basement-scene.js'
+import {createBasementHud} from './basement/basement-hud.js'
+import {createTrolleyCinematic} from './basement/trolley-cinematic.js'
 
 const COPY = 'hexgenie-world', BAG = BLOCKS.map((b, i) => [b, i]).filter(([b]) => b).slice(0, 10).concat([[BLOCKS[11], 11]]), touch = matchMedia('(pointer: coarse)').matches
 const local = {get() { try { return JSON.parse(localStorage.getItem(COPY)) } catch { return null } }, set(v) { try { localStorage.setItem(COPY, JSON.stringify(v)); return true } catch { return false } }}
@@ -258,7 +263,7 @@ async function start() {
       base.wanted.delete(id)
       const kept = await store.get('builds', id).catch(() => null), t = room.lists.things.find(t => t.id === id); if (!t) continue
       try { if (kept?.look === lookOf(t)) { base.putThing(t, kept.result); continue } } catch { /* a damaged copy is built again */ }
-      if (!jobs.list.some(j => j.extra.again === id && isOpen(j) && lookOf({...j, detail: j.order.detail}) === lookOf(t))) jobs.order({order: {cmd: 'order.furniture', item: t.item, detail: t.detail}, item: t.item, title: catalogItem(t.item).name, god: 'golem', site: {x: t.x, z: t.z}, seed: t.seed, extra: {again: id, item: t.item}}).told = true
+      if (!jobs.list.some(j => j.extra.again === id && isOpen(j) && lookOf({...j, detail: j.order.detail}) === lookOf(t))) jobs.order({order: {cmd: ['cottage', 'tower'].includes(t.item) ? 'order.house' : 'order.furniture', item: t.item, detail: t.detail}, item: t.item, title: catalogItem(t.item).name, god: 'golem', site: {x: t.x, z: t.z}, seed: t.seed, extra: {again: id, item: t.item}}).told = true
     }
   }
   /** What stands in the way of this order. self: the job itself, when it is tried again. */
@@ -381,7 +386,7 @@ async function start() {
       if (!$('aim').hidden) crosshair?.wake?.()
     },
     pin(j, widget) {
-      const again = j.order && ['order.furniture'].includes(j.order.cmd) ? j.order : j.source === 'hive' ? {hive: j.hiveId} : null
+      const again = j.order && ['order.furniture', 'order.house'].includes(j.order.cmd) ? j.order : j.source === 'hive' ? {hive: j.hiveId} : null
       if (widget === 'button' && !again) { panels.say(`${j.title} exists once, so there is nothing for a button to repeat.`); return false }
       try { change({cmd: 'pin.put', id: 'pin-' + Date.now().toString(36), widget, source: j.id, title: j.title.replace(/[\p{Cc}]/gu, ' ').slice(0, 60), body: widget === 'button' ? JSON.stringify(again).slice(0, 400) : (j.lines.at(-1) ?? '').replace(/[\p{Cc}]/gu, ' ').slice(0, 400), ...pinAt()}, 'player') } catch (e) { panels.say(e.message); return false }
       panels.say(level === 'base' ? 'Pinned in front of you. R takes it away.' : 'Pinned in your base.'); return true
@@ -400,6 +405,7 @@ async function start() {
     sound(on) { sound.on = on; acoustics.on = on },
     // What only the old top bar and the row under it could do
     spot: teleportSpot,
+    basement: () => enterBasement('menu'),
     biome: id => setBiome(id),
     time() { setTimeOfDay(base.isNight ? 'day' : 'night') },
     calm() { base.gtaMonsters.reset(); paintWorldBar(); panels.say('Wanted cleared: peaceful city restored.', 1800); genie.react('calm') },
@@ -722,6 +728,7 @@ async function start() {
     autoCover: !stage.is2D,
     isHeadless: () => !stage.is2D && (manualHeadless || gpuLeaseActive),
     onBringToLife: () => act.bringToLife(),
+    onEnterBasement: () => enterBasement('sandbox-card'),
     onOpenTool: openSandboxTool,
     onCustomize: () => panels?.show('sandbox'),
     onSay: (m, ms) => panels?.say(m, ms),
@@ -1245,7 +1252,185 @@ async function start() {
       if (palm(b.palm && !hold.busy('left') && !hold.busy('right'), dt)) panels.say(head.recalibrate() ? 'Centred. Your head rests here.' : 'Palm seen, but no head yet.', 1800)
     }
 
+  // ---------------------------------------------------------------- Horror Haunt Basement (non-AR solo roguelite)
+  let basementDirector = null, basementScene = null, basementHud = null, trolleyCinematic = null
+  let basementReturnSpot = null, basementInCinematic = false, basementKeys = new Set(), basementRefreshT = 0
+  function ensureBasement() {
+    if (!basementDirector) {
+      basementDirector = createRogueliteDirector({
+        imports: HAUNT_IMPORTS,
+        storage: globalThis.localStorage,
+        onChange: st => {
+          basementScene?.syncState(st)
+          trolleyCinematic?.setPaused?.(Boolean(st.allStopped))
+          basementHud?.refresh()
+        },
+      })
+    }
+    if (!basementScene) {
+      basementScene = createBasementScene({renderer: stage.is2D ? null : stage.renderer, imports: HAUNT_IMPORTS, lean})
+    }
+    if (!globalThis.hauntDebug) {
+      globalThis.hauntDebug = {
+        advanceRound: () => {
+          const st = basementScene?.advanceRound?.()
+          basementHud?.toggleMinimap?.(true)
+          basementHud?.refresh?.()
+          const mem = stage?.renderer?.info?.memory
+          return {
+            roundIndex: st?.roundIndex,
+            hubState: st?.hubState,
+            activeDoors: st?.activeDoors,
+            outerCellCount: st?.outerCellCount,
+            mutations: st?.mutations?.summary,
+            memory: mem ? {geometries: mem.geometries, textures: mem.textures} : null,
+          }
+        },
+        startNextRound: () => {
+          const st = basementScene?.startMazeRound?.()
+          basementHud?.refresh?.()
+          basementHud?.drawMinimap?.()
+          return st
+        },
+        triggerExtraction: () => {
+          const st = basementScene?.triggerMazeExtraction?.()
+          basementHud?.refresh?.()
+          basementHud?.drawMinimap?.()
+          return st
+        },
+        runRebuildCycle: () => {
+          const st = basementScene?.runMazeRebuildCycle?.()
+          basementHud?.refresh?.()
+          basementHud?.drawMinimap?.()
+          return st
+        },
+        toggleMinimap: on => basementHud?.toggleMinimap?.(on),
+        getMazeState: () => basementScene?.getMazeState?.() || null,
+      }
+    }
+    if (!basementHud) {
+      basementHud = createBasementHud({
+        host: document.body,
+        imports: HAUNT_IMPORTS,
+        director: basementDirector,
+        basement: basementScene,
+        is2D: Boolean(stage.is2D),
+        onOverlayToggle: open => {
+          if (open && document.pointerLockElement === canvas) document.exitPointerLock?.()
+        },
+        onReplayIntro: () => {
+          basementHud.hide()
+          basementHud.showFloatingStop(true)
+          basementInCinematic = true
+          document.exitPointerLock?.()
+          trolleyCinematic.replay()
+        },
+        onExit: () => exitBasement(),
+        onToast: msg => panels?.say(msg, 3000),
+      })
+    }
+    if (!trolleyCinematic) {
+      trolleyCinematic = createTrolleyCinematic({
+        host: document.body,
+        genie,
+        imports: HAUNT_IMPORTS,
+        director: basementDirector,
+        storage: globalThis.localStorage,
+        onBeginRun: () => {
+          basementInCinematic = false
+          const st = basementDirector.getState()
+          if (st.phase === 'IDLE') basementDirector.startRun({hauntType: 'auto'})
+          basementScene.syncState(basementDirector.getState())
+          basementHud.show()
+          canvas.focus()
+        },
+        onExit: () => exitBasement(),
+        onCardChange: () => basementHud?.refresh(),
+      })
+    }
+  }
+  function enterBasement(source = 'starter-home') {
+    if (level === 'basement') return
+    basementReturnSpot = {x: player.p.x, y: player.p.y, z: player.p.z, yaw: player.yaw, pitch: player.pitch, source}
+    setFlight(false)
+    hold.dropAll()
+    panels?.close(true)
+    film.stop()
+    if (cameraOn || suiteCamera) act.camera(false)
+    if (document.pointerLockElement === canvas) document.exitPointerLock?.()
+    if (genie?.ring?.open) { while (genie.ring.open) genie.ring.back?.() }
+    document.querySelectorAll('.genie-says.on').forEach(el => el.classList.remove('on'))
+    ensureBasement()
+    basementKeys.clear()
+    player.move.x = player.move.z = 0
+    level = 'basement'
+    basementInCinematic = true
+    if (suiteControls) {
+      suiteControls.visible = false
+      stage.spellcraft = null
+      stage.gore = null
+      gore?.stop()
+      suite?.landmarks?.(null, performance.now())
+    }
+    base.viewmodel.visible = false
+    foes.show(false)
+    show([], camera)
+    if (!stage.is2D) {
+      stage.customDraw = (r, s, c) => basementScene.render(r, c)
+    }
+    stage.show(basementScene.scene)
+    basementScene.resetPlayerPose()
+    $('bar').hidden = true
+    $('world-bar').hidden = true
+    $('aim').hidden = true
+    $('receipts').hidden = true
+    $('stick').hidden = !touch
+    $('thumbs').hidden = true
+    $('hint').textContent = ''
+    player.on = false
+    basementHud.showFloatingStop(true)
+    basementHud.refresh()
+    trolleyCinematic.setPaused(Boolean(basementDirector?.getState()?.allStopped))
+    trolleyCinematic.show({replay: false})
+    if (stage.is2D) {
+      stage.set2dSnapshot?.({level: 'basement'})
+      basementHud.update2dMap()
+    }
+  }
+  function exitBasement() {
+    if (level !== 'basement') return
+    trolleyCinematic?.close()
+    basementHud?.hide()
+    basementHud?.showFloatingStop(false)
+    basementInCinematic = false
+    basementKeys.clear()
+    player.move.x = player.move.z = 0
+    if (document.pointerLockElement === canvas) document.exitPointerLock?.()
+    if (!stage.is2D) stage.customDraw = null
+    camera.near = 0.08
+    camera.far = 700
+    camera.rotation.order = 'YXZ'
+    $('receipts').hidden = false
+    go('base')
+    if (basementReturnSpot) {
+      player.put(basementReturnSpot)
+    }
+    panels?.say('Returned from the Horror Haunt Basement.', 2200)
+  }
+
   function go(to, god) {
+    if (level === 'basement' && to !== 'basement') {
+      trolleyCinematic?.close()
+      basementHud?.hide()
+      basementHud?.showFloatingStop(false)
+      basementInCinematic = false
+      basementKeys.clear()
+      player.move.x = player.move.z = 0
+      if (!stage.is2D) stage.customDraw = null
+      camera.near = 0.08
+      camera.far = 700
+      $('receipts').hidden = false
+    }
     const was = level
     if (to !== 'base') { setFlight(false); hold.dropAll() }
     if (to === 'realm') { realmFocusT = 2.4; realm.enter(god ?? realm.god ?? panels.state.god); panels.state.god = realm.god; realm.list(jobs.of(realm.god)) }
@@ -1595,9 +1780,14 @@ async function start() {
     const actor=sliceTarget(o,near)
     if(actor) { crosshair?.shoot(0.95); crosshair?.hit({heavy: false}); return gore.action('slice',actor) }
     if (near && (!o || near.t < o.t)) return hold.press()
-    if (!o) hold.press()                                           // too early for a thing that is on its way
-    if (!o) return
+    if (!o) {
+      const hatch = base.nearBasementEntrance(player.p)
+      if (hatch) return enterBasement(hatch.id)
+      hold.press()                                           // too early for a thing that is on its way
+      return
+    }
     if (o.portal) return go('realm', o.portal)
+    if (o.basementHatch) return enterBasement(o.basementHatch)
     if (o.sandboxProp) return openSandboxTool(o.sandboxProp)
     if (o.bot?.job) return panels.wire(o.bot.job)
     if (o.bot) return panels.show('shop')
@@ -1622,6 +1812,12 @@ async function start() {
     context: 'everywhere',
     onStop() {
       act.stopAll()
+      if (level === 'basement') {
+        basementDirector?.allStop()
+        trolleyCinematic?.setPaused(true)
+        if (document.pointerLockElement === canvas) document.exitPointerLock?.()
+        basementHud?.refresh()
+      }
       panels?.say('Emergency STOP triggered by controller chord.', 3000)
     },
     onAction(ev) {
@@ -1634,14 +1830,19 @@ async function start() {
       else if (ev.action === 'toggle_gesture_bridge') act.camera(!cameraOn)
       else if (ev.action === 'voice_ptt_hold' && ev.phase === 'down') panels?.say('Voice draft active (never auto-runs). Speak or type in Ask Trollie.', 2600)
       else if (ev.action === 'clarify_or_readback') panels?.say(ev.mode === 'edit_draft' ? 'Edit draft mode ready in Ask Trollie (requires Plan Review).' : 'Readback / clarify requested in Ask Trollie.', 2400)
-      else if (ev.action === 'pan_view' && level === 'base' && player.on) {
+      else if (ev.action === 'pan_view' && ((level === 'base' && player.on) || level === 'basement')) {
         if (!stage.running) return
+        if (level === 'basement' && (basementInCinematic || basementHud?.isOverlayOpen || basementDirector?.getState()?.allStopped)) return
         player.move.x = ev.dx
         player.move.z = -ev.dy
         gpDrivingMove = true
       } else if (ev.action === 'orbit_or_scroll') {
         if (!stage.running) return
-        if (level === 'base' && player.on) player.turn(ev.dx * 4, ev.dy * 4, 0.015)
+        if (level === 'basement') {
+          if (!basementInCinematic && !basementHud?.isOverlayOpen && !basementDirector?.getState()?.allStopped) {
+            basementScene?.turn(ev.dx * 4, ev.dy * 4, 0.015)
+          }
+        } else if (level === 'base' && player.on) player.turn(ev.dx * 4, ev.dy * 4, 0.015)
         else if (level === 'realm') realm.orbit(-ev.dx * 0.04, ev.dy * 0.03)
         else { tree.eye.yaw -= ev.dx * 0.04; tree.eye.pitch = Math.max(-0.25, Math.min(1.1, tree.eye.pitch + ev.dy * 0.03)) }
       } else if (ev.action === 'zoom_in') {
@@ -1670,6 +1871,61 @@ async function start() {
   }, true)
   addEventListener('keydown', e => {
     if (Object.hasOwn(PADDLE_KEY_FALLBACKS, e.code)) return
+    if (level === 'basement') {
+      if ((e.code === 'F9' || e.code === 'Pause') && !e.repeat) {
+        e.preventDefault()
+        const st = basementDirector?.getState()
+        if (st?.allStopped) {
+          basementDirector?.resume()
+          trolleyCinematic?.setPaused(false)
+        } else {
+          basementDirector?.allStop()
+          trolleyCinematic?.setPaused(true)
+          if (document.pointerLockElement === canvas) document.exitPointerLock?.()
+        }
+        basementHud?.refresh()
+        return
+      }
+      if (basementInCinematic || trolleyCinematic?.isOpen) return
+      if (typing(e)) { if (e.key === 'Escape') e.target.blur(); return }
+      if (e.code === 'F8') { e.preventDefault(); basementHud?.toggleLab(); return }
+      if (e.code === 'KeyI' && !e.repeat) { e.preventDefault(); basementHud?.toggleCard(); return }
+      if (e.code === 'KeyM' && !e.repeat) { e.preventDefault(); basementHud?.toggleMinimap(); return }
+      if (e.code === 'Escape' && !e.repeat) {
+        if (basementHud?.closeOverlays()) return
+        if (document.pointerLockElement === canvas) document.exitPointerLock?.()
+        return
+      }
+      if (!e.repeat && !basementHud?.isCardOpen && !basementDirector?.getState()?.allStopped) {
+        if (e.code === 'KeyE') {
+          if (basementScene?.nearExit()) exitBasement()
+          else { basementDirector?.interactObjective(); basementHud?.refresh() }
+          return
+        }
+        if (e.code === 'KeyQ') { basementDirector?.bagSay(); basementHud?.refresh(); return }
+        if (e.code === 'KeyR') { basementDirector?.bagJob(); basementHud?.refresh(); return }
+        if (e.code === 'Space') {
+          e.preventDefault()
+          basementScene?.sidestep('left')
+          basementDirector?.sidestep('left')
+          basementHud?.refresh()
+          return
+        }
+        if (/^Digit[1-5]$/.test(e.code)) {
+          const idx = Number(e.code[5]) - 1
+          const it = basementDirector?.getState()?.bag?.items?.[idx]
+          if (it) {
+            if (basementDirector.getState().bag?.heldId === it.instanceId) basementDirector.bagUse(it.instanceId)
+            else basementDirector.bagHold(it.instanceId)
+            basementHud?.refresh()
+          }
+          return
+        }
+      }
+      basementKeys.add(e.code)
+      if (e.code.startsWith('Arrow')) e.preventDefault()
+      return
+    }
     // Closing Effects returns keyboard focus to its launcher. Keep its
     // activation keys accessible without swallowing movement, use or punch.
     if (e.target === suiteControls?.host && (suiteControls.busy || e.code==='Space' || e.code==='Enter')) return
@@ -1727,8 +1983,8 @@ async function start() {
     if (k === 'KeyZ') tilt = -1; if (k === 'KeyX') tilt = 1
     player.keys.add(k); if (k === 'Space' || k.startsWith('Arrow')) e.preventDefault()
   })
-  addEventListener('keyup', e => { if (Object.hasOwn(PADDLE_KEY_FALLBACKS, e.code)) return; player.keys.delete(e.code); if (e.code === 'KeyF') guardKey = false; if (e.code === 'KeyE') hold.release(); if (e.code === 'KeyY') twist = 0; if (e.code === 'KeyZ' && tilt < 0 || e.code === 'KeyX' && tilt > 0) tilt = 0 })
-  addEventListener('blur', () => { guardKey = heavy = false; thumb = {}; tilt = twist = 0; hold.release(); unifiedInput.clearKeyboard() })
+  addEventListener('keyup', e => { basementKeys.delete(e.code); if (Object.hasOwn(PADDLE_KEY_FALLBACKS, e.code)) return; player.keys.delete(e.code); if (e.code === 'KeyF') guardKey = false; if (e.code === 'KeyE') hold.release(); if (e.code === 'KeyY') twist = 0; if (e.code === 'KeyZ' && tilt < 0 || e.code === 'KeyX' && tilt > 0) tilt = 0 })
+  addEventListener('blur', () => { basementKeys.clear(); guardKey = heavy = false; thumb = {}; tilt = twist = 0; hold.release(); unifiedInput.clearKeyboard() })
   addEventListener('gamepaddisconnected', e => unifiedInput.disconnectGamepad(e.gamepad?.index))
   addEventListener('pointerup', e => { if (e.button === 2) heavy = false })
   canvas.addEventListener('contextmenu', e => e.preventDefault())
@@ -1737,6 +1993,25 @@ async function start() {
   addEventListener('blur', letGo)
   canvas.addEventListener('pointerdown', e => {
     sound.wake(); canvas.focus()
+    if (level === 'basement') {
+      if (basementInCinematic || basementHud?.isOverlayOpen || basementDirector?.getState()?.allStopped) return
+      if (e.pointerType === 'mouse' && !stage.is2D && document.pointerLockElement !== canvas) {
+        Promise.resolve(canvas.requestPointerLock?.()).catch(() => {})
+        drag = {id: e.pointerId, x: e.clientX, y: e.clientY, far: 0, button: e.button, lock: true}
+        return
+      }
+      if (e.button === 0 && basementDirector) {
+        basementDirector.strike()
+        basementScene?.triggerDebris(basementScene.bodycam?.getActivePreset()?.hitReaction || 'sparkle_poof')
+        basementScene?.onPlayerStrike?.()
+        basementHud?.refresh()
+      }
+      drag = {id: e.pointerId, x: e.clientX, y: e.clientY, far: 0, button: e.button}
+      if (document.pointerLockElement !== canvas) {
+        try { canvas.setPointerCapture(e.pointerId) } catch { /* ignore */ }
+      }
+      return
+    }
     if (level === 'base' && panels.open) panels.close()
     if (level === 'base' && e.button === 0 && !sky.on && gore?.grabbing) {
       const locked = document.pointerLockElement === canvas
@@ -1748,6 +2023,14 @@ async function start() {
     }
     if (level === 'tree') tree.cancelFlight()
     drag = {id: e.pointerId, x: e.clientX, y: e.clientY, far: 0, button: e.button}; canvas.setPointerCapture(e.pointerId)
+  })
+  document.addEventListener('mousemove', e => {
+    if (level !== 'basement') return
+    if (basementInCinematic || basementHud?.isOverlayOpen || basementDirector?.getState()?.allStopped) return
+    if (document.pointerLockElement !== canvas) return
+    const dx = Math.max(-200, Math.min(200, e.movementX || 0))
+    const dy = Math.max(-200, Math.min(200, e.movementY || 0))
+    basementScene?.turn(dx, dy, 0.0024)
   })
   canvas.addEventListener('pointermove', e => {
     if (grip === e.pointerId) {
@@ -1763,6 +2046,7 @@ async function start() {
     if (drag?.id !== e.pointerId || document.pointerLockElement === canvas) return
     if (!e.buttons) { drag = null; return }               // let go outside the page
     const dx = e.clientX - drag.x, dy = e.clientY - drag.y; drag.x = e.clientX; drag.y = e.clientY; drag.far += Math.hypot(dx, dy)
+    if (level === 'basement') { basementScene?.turn(dx, dy, 0.0032); return }
     if (level === 'base') player.turn(dx, dy, .005)
     else if (level === 'realm') realm.orbit(-dx * .005, dy * .004)
     else { tree.eye.yaw -= dx * .005; tree.eye.pitch = Math.max(-.25, Math.min(1.1, tree.eye.pitch + dy * .004)) }
@@ -1811,7 +2095,7 @@ async function start() {
   addEventListener('pagehide', e => {
     stopCamera()
     gore?.stop()
-    if (!e.persisted) { clearInterval(inputTimer); clearInterval(govTimer); cam.stop(); suiteControls?.dispose(); suite?.dispose() }
+    if (!e.persisted) { clearInterval(inputTimer); clearInterval(govTimer); cam.stop(); suiteControls?.dispose(); suite?.dispose(); trolleyCinematic?.dispose(); basementHud?.dispose(); basementScene?.dispose() }
     acoustics.dispose()
     if (handle) keeper.leave()
   })
@@ -1848,6 +2132,29 @@ async function start() {
   function frame(dt) {
     if (!handle) return
     pollUnifiedInput()
+    if (level === 'basement') {
+      const frozen = Boolean(basementDirector?.getState()?.allStopped || basementInCinematic || basementHud?.isCardOpen)
+      if (!frozen && basementScene && (Math.abs(player.move.x) > 0.04 || Math.abs(player.move.z) > 0.04)) {
+        const speed = 3.8 * Math.max(0, Math.min(0.05, dt || 0))
+        const sinY = Math.sin(basementScene.player.yaw), cosY = Math.cos(basementScene.player.yaw)
+        const fx = -sinY, fz = -cosY, rx = cosY, rz = -sinY
+        basementScene.resolveExternalMove(
+          basementScene.player.x + (fx * player.move.z + rx * player.move.x) * speed,
+          basementScene.player.z + (fz * player.move.z + rz * player.move.x) * speed
+        )
+      }
+      const pose = basementScene?.update(dt, {camera, keys: basementKeys, frozen})
+      if (!basementInCinematic && !basementHud?.isCardOpen && pose) {
+        basementDirector?.step(dt, pose, pose.quat)
+        basementHud?.tickClock(dt, frozen)
+        if ((basementRefreshT -= dt) <= 0) {
+          basementRefreshT = 0.25
+          basementHud?.refresh()
+        }
+      }
+      if (stage.is2D) basementHud?.update2dMap()
+      return
+    }
     if (level === 'base' && suite?.frozen) { suite.update(dt); return }
     const now = performance.now(), still = mode === 'CRITICAL' ? 'all' : mode === 'PRESSURE' ? 'far' : null, frozen = still === 'all'
     warp = Math.max(0, warp - dt * 1.7); stage.post.look.uWarp.value = warp * warp * .8; quake = Math.max(0, quake - dt * 2); stage.post.look.uFlash.value = quake * .12
@@ -1941,7 +2248,7 @@ async function start() {
     // In the air names are the radar.
     if (sky.on) return base.gtaMonsters.active.filter(m => !m.dying).map(m => ({x: m.x, y: m.y + m.arch.height + .5, z: m.z, text: (m === sky.lock ? '◎ ' : '') + m.arch.name, small: `${'■'.repeat(Math.ceil(m.hp / m.maxHp * 6))}${'□'.repeat(6 - Math.ceil(m.hp / m.maxHp * 6))} ${Math.round(Math.hypot(m.x - player.p.x, m.y - player.p.y, m.z - player.p.z))} m`, colour: m === sky.lock ? SKY_SPELL.colour : m.sky?.mode === 'aim' ? '#ff7a5c' : m.arch.eye, first: m === sky.lock ? 99 : 0, far: 80}))
     return [...base.crew.bots.filter(b => b.job).map(b => ({x: b.root.position.x, y: b.root.position.y + 1.85, z: b.root.position.z, text: b.state === 'BLOCKED' ? `Blocked: ${b.job.title}` : b.job.title, small: b.state === 'BLOCKED' ? b.job.reason : b.state === 'WORK' ? b.moving ? 'on the way' : b.job.state === 'queued' ? 'waits for its turn' : `at work, ${Math.round(b.job.progress * 100)} %` : {FETCH: 'fetches wood', DEPOSIT: 'brings it back', REPORT: 'reports'}[b.state], colour: colourOf(b.job.god), bad: b.state === 'BLOCKED', first: b.state === 'BLOCKED' ? 20 : 0, far: 34})),
-      ...room.lists.temples.map(t => ({x: t.x, y: 8.2, z: t.z, text: nameOf(t.god), colour: colourOf(t.god), far: 16})), ...room.lists.pins.map(p => { const r = p.widget === 'button' ? null : reading(p); return {x: p.x, y: p.y + 2.4, z: p.z, text: p.title, small: r?.text ?? 'press E', far: 7} }),
+      ...room.lists.temples.map(t => ({x: t.x, y: 8.2, z: t.z, text: nameOf(t.god), colour: colourOf(t.god), far: 16})), ...[...base.basementEntrances.values()].map(e => ({x: e.x, y: e.y + 1.4, z: e.z, text: e.label, small: 'E enter Horror Haunt', colour: '#68ff9e', far: 14})), ...room.lists.pins.map(p => { const r = p.widget === 'button' ? null : reading(p); return {x: p.x, y: p.y + 2.4, z: p.z, text: p.title, small: r?.text ?? 'press E', far: 7} }),
       ...hold.tags(), {x: 44.5, y: 6.7, z: 36, text: 'Vault', small: T ? `disk ${T.storage.vault_crates_filled * 5} % full` : 'no reading', far: 12}]
   }
   const meterOf = (k, n = 12) => '▮'.repeat(Math.round(k * n)) + '▯'.repeat(n - Math.round(k * n))
@@ -1957,8 +2264,11 @@ async function start() {
     const o = aimed(), n = hold.near
     if(sliceTarget(o,n))return 'E  slice character'
     if (n && (!o || n.t < o.t)) return `E  ${n.verb ?? (n.name === 'dial' ? 'turn' : 'hold')} ${n.proper ? '' : 'the '}${n.name}`
-    if (!o || shot && shot.t < o.t - .1) return ''
-    return o.portal ? `E  enter ${nameOf(o.portal)}’s realm` : o.sandboxProp ? `E  open ${o.sandboxProp.custom_label}` : o.bot ? o.bot.job ? 'E  look inside' : 'E  give work' : o.pin ? room.lists.pins.find(p => p.id === o.pin)?.widget === 'button' ? 'E  press' : 'E  look inside' : o.thing ? 'R  take away' : ''
+    if (!o || shot && shot.t < o.t - .1) {
+      const hatch = base.nearBasementEntrance(player.p)
+      return hatch ? `E  enter ${hatch.label || 'Horror Haunt Basement'}` : ''
+    }
+    return o.portal ? `E  enter ${nameOf(o.portal)}’s realm` : o.basementHatch ? `E  enter ${o.basementLabel || 'Horror Haunt Basement'}` : o.sandboxProp ? `E  open ${o.sandboxProp.custom_label}` : o.bot ? o.bot.job ? 'E  look inside' : 'E  give work' : o.pin ? room.lists.pins.find(p => p.id === o.pin)?.widget === 'button' ? 'E  press' : 'E  look inside' : o.thing ? 'R  take away' : ''
   }
 
   // ---------------------------------------------------------------- first picture
@@ -1987,7 +2297,7 @@ async function start() {
     setPerspective: next => setCameraPerspective(next),
     getPerspective: () => dynCam.perspective,
   })
-  if (globalThis.location.hash.includes('dev')) globalThis.dev = {setPantheonStyle: genie.setStyle, crosshair, cursor: genie.cursor, suite, suiteControls, gore, hold, perfGovernor, sectorLayout, tierSurface, propStage, diegeticChar, focusEngine, see: (raw, t, fresh, aspect) => seeBody(readBody(raw, aspect), t, fresh), film, dynCam, setPerspective: setCameraPerspective, handMotion: globalThis.trollHandMotion, sky, setFlight, stage, room, jobs, tree, realm, base, player, aimBlock, foes, panels, genie, menus, act, keeper, gate, clock, head, link, handSigns, unifiedInput, go, strike, punch: punchAction, weaveSpellSign, setBuildMode, setTheme, setLook, cycleLook, focusZone, castSpell: castCurrentSpell, teleport: teleportSpot, setSpellMode, setPrint, setBiome, cycleBiome, setTimeOfDay, syncPostAscii, addHeat: (n, r) => { const t = base.gtaMonsters.addHeat(n, r || 'dev', player.p); paintWorldBar(); return t }, spawnMonster: (k) => base.gtaMonsters.spawn(k, player.p), clearHeat: () => { base.gtaMonsters.reset(); paintWorldBar() }, feed: d => { T = last = d; tide() }, get level() { return level }, get mode() { return mode }, get tags() { return tags }, get theme() { return theme }, get worldAscii() { return worldAsciiOn }, get spellMode() { return spellMode }, get buildMode() { return buildMode }, get biomeId() { return base.biomeId }, get isNight() { return base.isNight }, get wantedStars() { return base.gtaMonsters.stars }, get wantedHeat() { return base.gtaMonsters.heat }}
+  if (globalThis.location.hash.includes('dev')) globalThis.dev = {enterBasement, exitBasement, get basementDirector() { return basementDirector }, get basementScene() { return basementScene }, get basementHud() { return basementHud }, get trolleyCinematic() { return trolleyCinematic }, basementEntrances: base.basementEntrances, setPantheonStyle: genie.setStyle, crosshair, cursor: genie.cursor, suite, suiteControls, gore, hold, perfGovernor, sectorLayout, tierSurface, propStage, diegeticChar, focusEngine, see: (raw, t, fresh, aspect) => seeBody(readBody(raw, aspect), t, fresh), film, dynCam, setPerspective: setCameraPerspective, handMotion: globalThis.trollHandMotion, sky, setFlight, stage, room, jobs, tree, realm, base, player, aimBlock, foes, panels, genie, menus, act, keeper, gate, clock, head, link, handSigns, unifiedInput, go, strike, punch: punchAction, weaveSpellSign, setBuildMode, setTheme, setLook, cycleLook, focusZone, castSpell: castCurrentSpell, teleport: teleportSpot, setSpellMode, setPrint, setBiome, cycleBiome, setTimeOfDay, syncPostAscii, addHeat: (n, r) => { const t = base.gtaMonsters.addHeat(n, r || 'dev', player.p); paintWorldBar(); return t }, spawnMonster: (k) => base.gtaMonsters.spawn(k, player.p), clearHeat: () => { base.gtaMonsters.reset(); paintWorldBar() }, feed: d => { T = last = d; tide() }, get level() { return level }, get mode() { return mode }, get tags() { return tags }, get theme() { return theme }, get worldAscii() { return worldAsciiOn }, get spellMode() { return spellMode }, get buildMode() { return buildMode }, get biomeId() { return base.biomeId }, get isNight() { return base.isNight }, get wantedStars() { return base.gtaMonsters.stars }, get wantedHeat() { return base.gtaMonsters.heat }}
   if (hive.isLive()) { askStages(); setInterval(askStages, 30_000) }
   const startInBox = new URLSearchParams(globalThis.location.search).get('sandbox')==='1'
   if (pantheonWorld) onWorldStyle(pantheonWorld)

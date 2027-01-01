@@ -261,14 +261,103 @@ export function createBase({lean, room, onState, stage = null, onSpellHit = null
     m.position.set(x + .5, FLOOR + 1.45, z + .5); m.rotation.y = Math.atan2(facing[0], facing[1]); m.userData.portal = god; m.userData.preserveTexture = true; scene.add(m)
     portals.set(god, m)
   }
+  // ---- basement cellar hatches: mounted inside starter homestead, built wings, and crafted houses (never carves x=24 wall)
+  const basementEntrances = new Map()
+  const hatchFrameMat = new THREE.MeshStandardMaterial({color: '#463222', roughness: 0.82})
+  const hatchDoorMat = new THREE.MeshStandardMaterial({color: '#6b4d32', roughness: 0.72, emissive: '#1e1308', emissiveIntensity: 0.35})
+  const hatchGlowMat = new THREE.MeshBasicMaterial({color: '#68ff9e'})
+  function buildBasementHatch(id, labelText, x, y, z, yaw = 0) {
+    if (basementEntrances.has(id)) return basementEntrances.get(id)
+    const g = new THREE.Group()
+    g.position.set(x, y, z)
+    g.rotation.y = yaw
+    g.userData.basementHatch = id
+    g.userData.basementLabel = labelText
+    const frame = stick(g, hatchFrameMat, 0, 0.08, 0, 1.56, 0.16, 1.56)
+    const door = stick(g, hatchDoorMat, 0, 0.17, 0, 1.24, 0.08, 1.24)
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.14, 0.028, 8, 20), gold)
+    ring.rotation.x = Math.PI / 2
+    ring.position.set(0, 0.24, 0.28)
+    const strip = stick(g, hatchGlowMat, 0, 0.22, -0.58, 0.9, 0.03, 0.06)
+    g.add(ring)
+    if (typeof document !== 'undefined') {
+      const signTex = label(labelText, {w: 384, h: 96, size: 34, colour: '#eafff3', back: '#142621', middle: true})
+      const sign = new THREE.Mesh(new THREE.PlaneGeometry(1.18, 0.3), new THREE.MeshBasicMaterial({map: signTex, side: THREE.DoubleSide}))
+      sign.position.set(0, 0.95, -0.62)
+      sign.userData.own = true
+      g.add(sign)
+    }
+    g.traverse(o => { o.userData.basementHatch = id; o.userData.basementLabel = labelText })
+    cast(g)
+    scene.add(g)
+    basementEntrances.set(id, {id, label: labelText, x, y, z, group: g, frame, door, strip})
+    return basementEntrances.get(id)
+  }
+  function removeBasementHatch(id) {
+    const entry = basementEntrances.get(id)
+    if (!entry) return
+    entry.group.traverse(o => {
+      if (o.isMesh && !shared.has(o.geometry)) o.geometry.dispose()
+      if (o.userData.own) { o.material.map?.dispose(); o.material.dispose() }
+    })
+    entry.group.removeFromParent()
+    basementEntrances.delete(id)
+  }
+  // Starter voxel homestead hatch (interior clear spot, zero overlap with x=24 wall, doorway, or trophy shelf)
+  buildBasementHatch('starter-home', 'HAUNT BASEMENT', 27.5, FLOOR, 25.0, 0)
+  const WING_HATCHES = Object.freeze([
+    ['wing-0', 'EAST WING CELLAR', 44.5, FLOOR, 25.5, 0],
+    ['wing-1', 'WEST WING CELLAR', 17.5, FLOOR, 25.5, 0],
+    ['wing-2', 'NORTH WING CELLAR', 31.5, FLOOR, 15.5, 0],
+  ])
+  function syncWingHatches() {
+    for (const [id, title, hx, hy, hz, yaw] of WING_HATCHES) {
+      const built = room.lists.trophies.some(t => (typeof t === 'string' ? t : t?.id) === id)
+      if (built) buildBasementHatch(id, title, hx, hy, hz, yaw)
+      else removeBasementHatch(id)
+    }
+  }
+  syncWingHatches()
+
+  function houseHatchPose(t) {
+    const spec = catalogItem(t.item)
+    if (!spec || spec.category !== 'HOUSE_STRUCTURE' || (t.item !== 'cottage' && t.item !== 'tower')) return null
+    const cosY = Math.cos(t.yaw || 0), sinY = Math.sin(t.yaw || 0)
+    // Place hatch outside the house push radius (foot + 1.1m) on local +Z (front door side)
+    const oz = spec.foot + 1.1
+    return {
+      spec,
+      x: t.x + oz * sinY,
+      y: t.y,
+      z: t.z + oz * cosY,
+      yaw: t.yaw || 0,
+    }
+  }
+  function syncHouseHatch(t) {
+    const pose = houseHatchPose(t)
+    if (!pose) return
+    const id = 'house-' + t.id
+    const existing = basementEntrances.get(id)
+    if (existing) {
+      existing.x = pose.x; existing.y = pose.y; existing.z = pose.z
+      existing.group.position.set(pose.x, pose.y, pose.z)
+      existing.group.rotation.y = pose.yaw
+    } else {
+      buildBasementHatch(id, `${pose.spec.name.toUpperCase()} CELLAR`, pose.x, pose.y, pose.z, pose.yaw)
+    }
+  }
   // ---- things from the workshop
   const things = new Map(), wanted = new Set(), lookOf = t => [t.item, t.seed, t.detail].join('/')
   function putThing(t, result) {
     drop(things, t.id)
     const m = meshOf(result); cast(m); m.position.set(t.x, t.y - .03, t.z); m.rotation.y = t.yaw; if (t.item === 'arch') m.scale.setScalar(.92)
     m.userData.thing = t.id; m.userData.own = true; m.userData.look = lookOf(t); m.geometry.computeBoundingBox(); scene.add(m); things.set(t.id, m)
+    syncHouseHatch(t)
   }
-  function drop(map, id) { const m = map.get(id); if (!m) return; m.traverse(o => { if (o.isMesh && !shared.has(o.geometry)) o.geometry.dispose(); if (o.userData.own) { o.material.map?.dispose(); o.material.dispose() } }); m.removeFromParent(); map.delete(id) }
+  function drop(map, id) {
+    if (map === things) removeBasementHatch('house-' + id)
+    const m = map.get(id); if (!m) return; m.traverse(o => { if (o.isMesh && !shared.has(o.geometry)) o.geometry.dispose(); if (o.userData.own) { o.material.map?.dispose(); o.material.dispose() } }); m.removeFromParent(); map.delete(id)
+  }
   // ---- pinned instruments
   const pins = new Map(), cap = new THREE.CylinderGeometry(.24, .26, .12, 20), ring = new THREE.TorusGeometry(.5, .05, 8, 40), hand = new THREE.BoxGeometry(.045, .42, .03).translate(0, .19, 0), shared = new Set([box, sheet, cap, ring, hand])
   function putPin(p) {
@@ -451,12 +540,19 @@ export function createBase({lean, room, onState, stage = null, onSpellHit = null
     changed(command) {
       const kind = command?.cmd.split('.')[0]
       if (!command || kind.startsWith('block')) stale = true
-      if (!command || kind === 'thing') { for (const id of [...things.keys()]) if (!room.lists.things.some(t => t.id === id)) drop(things, id); for (const t of room.lists.things) { const m = things.get(t.id); if (m) { m.position.set(t.x, t.y - .03, t.z); m.rotation.y = t.yaw } if (m?.userData.look !== lookOf(t)) wanted.add(t.id) } }
+      if (!command || kind === 'thing') { for (const id of [...things.keys()]) if (!room.lists.things.some(t => t.id === id)) drop(things, id); for (const t of room.lists.things) { const m = things.get(t.id); if (m) { m.position.set(t.x, t.y - .03, t.z); m.rotation.y = t.yaw; syncHouseHatch(t) } if (m?.userData.look !== lookOf(t)) wanted.add(t.id) } }
       if (!command || kind === 'pin') { for (const id of [...pins.keys()]) if (!room.lists.pins.some(p => p.id === id)) drop(pins, id); for (const p of room.lists.pins) if (!pins.has(p.id) || command?.id === p.id) putPin(p) }
       if (!command || kind === 'temple') { for (const [g, m] of portals) if (!room.lists.temples.some(t => t.god === g)) { m.material.dispose(); m.removeFromParent(); portals.delete(g) } for (const t of room.lists.temples) if (!portals.has(t.god)) portal(t.god) }
-      if (!command || kind === 'trophy') { const list = room.lists.trophies.slice(-40); list.forEach((_, i) => { o3.position.set(26.6 + i % 20 * .52, i < 20 ? 6.3 : 5.4, 23.25); o3.rotation.set(0, 0, 0); o3.scale.setScalar(1); o3.updateMatrix(); cups.setMatrixAt(i, o3.matrix) }); cups.count = list.length; cups.instanceMatrix.needsUpdate = true }
+      if (!command || kind === 'trophy') { const list = room.lists.trophies.slice(-40); list.forEach((_, i) => { o3.position.set(26.6 + i % 20 * .52, i < 20 ? 6.3 : 5.4, 23.25); o3.rotation.set(0, 0, 0); o3.scale.setScalar(1); o3.updateMatrix(); cups.setMatrixAt(i, o3.matrix) }); cups.count = list.length; cups.instanceMatrix.needsUpdate = true; syncWingHatches() }
     },
     putThing,
+    basementEntrances,
+    nearBasementEntrance(p, radius = 2.0) {
+      for (const entry of basementEntrances.values()) {
+        if (Math.abs(p.y - entry.y) < 1.8 && Math.hypot(p.x - entry.x, p.z - entry.z) <= radius) return entry
+      }
+      return null
+    },
     crates(n) { crates.forEach(([c, l], i) => { c.visible = n !== null && i < n; l.visible = !c.visible }) },
     /** reading: what a dial or a monitor shows. {value: 0..1 | null, text, lines} */
     read(reading) {
@@ -475,11 +571,11 @@ export function createBase({lean, room, onState, stage = null, onSpellHit = null
     /** What he looks at and could use, nearest first; blocks are asked separately. */
     look(camera, far) {
       ray.set(camera.position, camera.getWorldDirection(V())); ray.near = 0; ray.far = far; near.length = 0
-      near.push(...things.values(), ...pins.values(), ...portals.values(), ...crew.bots.map(b => b.hit))
+      near.push(...things.values(), ...pins.values(), ...portals.values(), ...[...basementEntrances.values()].map(e => e.group), ...crew.bots.map(b => b.hit))
       // Broad test first: a baked thing has many triangles.
       const hit = ray.intersectObjects(near.filter(m => m.getWorldPosition(o3.position).distanceTo(camera.position) < far + 3), true)[0]
       let o = hit?.object
-      while (o && !(o.userData.thing || o.userData.pin || o.userData.portal || o.userData.bot)) o = o.parent
+      while (o && !(o.userData.thing || o.userData.pin || o.userData.portal || o.userData.basementHatch || o.userData.bot)) o = o.parent
       return o ? {...o.userData, t: hit.distance, at: hit.point} : null
     },
     /** Furniture stands in the way. */
