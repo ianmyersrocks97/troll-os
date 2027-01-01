@@ -1,0 +1,13 @@
+node_modules/
+dist/
+android/
+ios/
+pc-bridge/.venv/
+pc-bridge/__pycache__/
+pc-bridge/**/__pycache__/
+pc-bridge/*.sqlite*
+*.sqlite*
+.pytest_cache/
+*.apk
+*.log
+.DS_Store

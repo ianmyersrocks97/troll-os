@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#07050f" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Trollie</title>
+</head>
+<body>
+  <main id="trollie-viewport" aria-label="Trollie full-screen living companion">
+    <!-- Layer 0: Mobile-optimized WebGL2 SDF Goo + Pantheon Post-Processing Shaders -->
+    <canvas id="layer-webgl" aria-hidden="true"></canvas>
+    <!-- Layer 1: 2.5D Symbol-Swarm Morph3D (251 models) + 40 2D Forms + Wisp + Crisp Goo Eyes -->
+    <canvas id="layer-body" aria-hidden="true"></canvas>
+    <!-- Layer 2: Dedicated full-screen Dual-Wave Style Ripple overlay (cleared independently) -->
+    <canvas id="layer-ripple" aria-hidden="true"></canvas>
+    <!-- Layer 3: Ambient zero-chrome audio/state halo & screen-reader live status -->
+    <div id="voice-halo" aria-hidden="true"></div>
+    <p id="sr-status" class="sr-only" role="status" aria-live="polite">Trollie is ready. Speak naturally or long-press for menu.</p>
+    <!-- Subtle transient caption that fades away automatically; never blocks full-screen presence -->
+    <div id="whisper-caption" aria-hidden="true"></div>
+    <!-- Hidden-by-default transient radial gesture menu (long-press or two-finger tap) -->
+    <div id="radial-overlay" hidden role="dialog" aria-modal="true" aria-label="Trollie Menu"></div>
+  </main>
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>

@@ -1,0 +1,168 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://trollos.local/schemas/cartridge-v1.json",
+  "title": "Trollie Mobile OS Cartridge Manifest",
+  "description": "Strict versioned schema for hot-swappable specialist packages pushed from Troll OS / HIVE v4 Cartridge Studio to Trollie Mobile.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "id",
+    "name",
+    "version",
+    "slot_type",
+    "min_ram_gb",
+    "estimated_vram_mb",
+    "recommended_ctx",
+    "engine",
+    "weights_url",
+    "system_prompt",
+    "tool_definitions",
+    "ui_skin_ref",
+    "thermal_fallback_mode",
+    "license"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "const": "1.0"
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9._-]{1,63}$"
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120
+    },
+    "version": {
+      "type": "string",
+      "pattern": "^\\d+\\.\\d+\\.\\d+(?:-[0-9A-Za-z.-]+)?$"
+    },
+    "slot_type": {
+      "type": "string",
+      "enum": [
+        "orchestrator",
+        "heavy_worker",
+        "lora_persona",
+        "micro_verifier",
+        "media_worker"
+      ]
+    },
+    "min_ram_gb": {
+      "type": "number",
+      "minimum": 1,
+      "maximum": 128
+    },
+    "estimated_vram_mb": {
+      "type": "integer",
+      "minimum": 16,
+      "maximum": 65536
+    },
+    "recommended_ctx": {
+      "type": "integer",
+      "minimum": 256,
+      "maximum": 131072
+    },
+    "engine": {
+      "type": "string",
+      "enum": [
+        "llama_cpp",
+        "litert",
+        "mlx",
+        "onnx",
+        "webgpu"
+      ]
+    },
+    "params_billions": {
+      "type": "number",
+      "minimum": 0.01,
+      "maximum": 120
+    },
+    "quantization": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_.-]{2,24}$"
+    },
+    "base_model_sha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "weights_sha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "weights_url": {
+      "type": "string",
+      "minLength": 8,
+      "maxLength": 1024
+    },
+    "system_prompt": {
+      "type": "string",
+      "maxLength": 16384
+    },
+    "tool_definitions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["name", "description"],
+        "properties": {
+          "name": { "type": "string", "minLength": 1, "maxLength": 64 },
+          "description": { "type": "string", "minLength": 1, "maxLength": 512 },
+          "parameters": { "type": "object" },
+          "requires_approval": { "type": "boolean" }
+        }
+      }
+    },
+    "ui_skin_ref": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128
+    },
+    "thermal_fallback_mode": {
+      "type": "string",
+      "enum": [
+        "drop_3d",
+        "queue_to_pc",
+        "throttle_batch"
+      ]
+    },
+    "license": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64,
+      "pattern": "\\S"
+    },
+    "license_isolation": {
+      "type": "string",
+      "enum": ["in_process", "cli", "local_port"]
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": { "slot_type": { "const": "lora_persona" } }
+      },
+      "then": {
+        "required": ["base_model_sha256"]
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "license": {
+            "pattern": "(^|[^A-Za-z])[Aa]?[Gg][Pp][Ll]([^A-Za-z]|[Vv]?[0-9]|$)|[Gg][Ee][Nn][Ee][Rr][Aa][Ll]\\s+[Pp][Uu][Bb][Ll][Ii][Cc]\\s+[Ll][Ii][Cc][Ee][Nn][CcSs][Ee]"
+          }
+        }
+      },
+      "then": {
+        "required": ["license_isolation"],
+        "properties": {
+          "license_isolation": {
+            "enum": ["cli", "local_port"]
+          }
+        }
+      }
+    }
+  ]
+}

@@ -26,3 +26,7 @@
 | `config/litellm.config.yaml`, `config/llama-swap.yaml` | YAML-valid only; **not run** (S0-03). |
 
 Nothing here touched your workstation, repos, LM Studio or OBS.
+
+## License
+
+Dual-licensed under your choice of the [MIT License](LICENSE-MIT) or the [Apache License, Version 2.0](LICENSE-APACHE).
